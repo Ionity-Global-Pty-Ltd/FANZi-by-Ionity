@@ -14,7 +14,6 @@ public static class AppLog
 {
     internal const string FilePrefix = "fanzi-";
     internal const string FileExtension = ".log";
-    internal const int RetentionDays = 7;
 
     private static readonly object Sync = new();
 
@@ -64,11 +63,20 @@ public static class AppLog
     /// </summary>
     public static event Action<string, string>? Logged;
 
-    public static void Info(string message) => Write("INFO", message, null);
+    /// <summary>v12: log retention window in days (1–30, set from Settings → Logs; default 7).</summary>
+    public static int RetentionDays { get; set; } = 7;
 
-    public static void Warn(string message, Exception? ex = null) => Write("WARN", message, ex);
+    /// <summary>v12: master switch — when false nothing is written to disk (local log settings).</summary>
+    public static bool Enabled { get; set; } = true;
 
-    public static void Error(string message, Exception? ex = null) => Write("ERROR", message, ex);
+    /// <summary>v12: minimum level written to disk (0 = Info, 1 = Warn, 2 = Error).</summary>
+    public static int MinimumLevel { get; set; } = 0;
+
+    public static void Info(string message) { if (Enabled && MinimumLevel <= 0) Write("INFO", message, null); }
+
+    public static void Warn(string message, Exception? ex = null) { if (Enabled && MinimumLevel <= 1) Write("WARN", message, ex); }
+
+    public static void Error(string message, Exception? ex = null) { if (Enabled && MinimumLevel <= 2) Write("ERROR", message, ex); }
 
     /// <summary>Redirects logging (tests only). Passing null keeps the current value.</summary>
     internal static void Configure(string? directory = null, Func<DateTime>? clock = null)
@@ -89,6 +97,9 @@ public static class AppLog
             _directory = _baselineDirectory ?? DefaultDirectory;
             _now = DefaultClock;
             _currentFileDate = DateTime.MinValue;
+            Enabled = true;
+            MinimumLevel = 0;
+            RetentionDays = 7;
         }
     }
 
@@ -147,7 +158,8 @@ public static class AppLog
     {
         try
         {
-            DateTime cutoff = today.AddDays(-(RetentionDays - 1));
+            int keepDays = Math.Clamp(RetentionDays, 1, 30);
+            DateTime cutoff = today.AddDays(-(keepDays - 1));
             foreach (string file in Directory.EnumerateFiles(_directory, FilePrefix + "*" + FileExtension))
             {
                 string stamp = Path.GetFileNameWithoutExtension(file).Substring(FilePrefix.Length);

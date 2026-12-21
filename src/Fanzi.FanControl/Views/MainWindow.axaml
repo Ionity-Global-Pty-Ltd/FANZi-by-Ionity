@@ -88,7 +88,7 @@
                             Classes="primary" FontSize="10" FontWeight="SemiBold"
                             Padding="8,2" CornerRadius="9" VerticalAlignment="Center" Cursor="Hand"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel x:Name="TitleSubtitlePanel" Grid.Column="1" Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Ellipse Classes="live-beacon" Width="5.5" Height="5.5" Fill="#38BDF8" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding Loc.AiThermalSubtitle}" FontSize="10.5" FontWeight="Bold" LetterSpacing="2" Foreground="#567DA8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
@@ -112,6 +112,17 @@
                                        VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
+                    <!-- v12: quick desktop overlay button (same action as Ctrl+O) -->
+                    <Button x:Name="QuickOverlayButton" Command="{Binding ToggleMiniOverlayCommand}"
+                            Classes="title-overlay" Classes.active="{Binding MiniOverlayVisible}"
+                            Padding="10,6" CornerRadius="10" Margin="0,0,8,0" VerticalAlignment="Center"
+                            ToolTip.Tip="Toggle the desktop Mini Overlay card (Ctrl+O)"
+                            AutomationProperties.Name="Toggle desktop overlay">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Image Source="/Assets/Icons/ionity-aedi.png" Width="18" Height="18" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                            <TextBlock Text="Overlay" FontSize="11.5" FontWeight="Black" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <!-- Universal Multi-Language Quick Badge (auto-detects OS language or 1-click switch in Gear) -->
                     <Button x:Name="LanguageBadgeButton" Command="{Binding ToggleSettingsGearCommand}"
                             Content="{Binding ActiveLanguageBadgeText}"
@@ -488,47 +499,51 @@
                                             </Border.Background>
                                         </Border>
 
-                                        <Grid ColumnDefinitions="1.1*,2*,1.3*" ColumnSpacing="20" Margin="24,20">
+                                        <Grid ColumnDefinitions="3.45*,1.3*" ColumnSpacing="18" Margin="24,20">
 
-                                            <!-- LEFT: IO-nity health gauge (inverted scale: high = cool) -->
-                                            <StackPanel Grid.Column="0" Spacing="10" VerticalAlignment="Center">
-                                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" ClipToBounds="False">
-                                                    <controls:ThermalGauge Value="{Binding HealthScoreValue}"
-                                                                           ValueText="{Binding HealthScore}"
-                                                                           Minimum="0" Maximum="100" IsInverted="True"
-                                                                           Size="172" Thickness="13"
-                                                                           Label="IO-NITY HEALTH" Unit="/100"/>
-                                                </Viewbox>
-                                                <Border Classes="pill" Background="{StaticResource AccentGradient}" BorderThickness="0"
-                                                        Padding="16,4" HorizontalAlignment="Center" BoxShadow="0 0 16 1 #4D7C3AED">
-                                                    <TextBlock Text="{Binding HealthGrade}" FontSize="16" FontWeight="Black" Foreground="#FFFFFF"
-                                                               HorizontalAlignment="Center"/>
-                                                </Border>
-                                                <TextBlock Text="{Binding HealthSummary}" FontSize="11" Foreground="#6A8FC0"
-                                                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-                                                <!-- Capped at 2 lines so the hero stays calm at the hot state; the full insights are the tooltip -->
-                                                <TextBlock x:Name="HealthInsightsText" Text="{Binding HealthInsights}" FontSize="10" Classes="muted"
-                                                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
-                                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HealthInsights}"/>
-                                            </StackPanel>
+                                            <!-- v12: three related instrument dials — same diameter (170), ring thickness (12), typography and accent language -->
+                                            <Grid Grid.Column="0" ColumnDefinitions="*,*,*" ColumnSpacing="10" VerticalAlignment="Center">
 
-                                            <!-- MIDDLE: CPU + GPU temperature gauges -->
-                                            <Grid Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="12" VerticalAlignment="Center">
-                                                <StackPanel Grid.Column="0" Spacing="8">
+                                                <!-- SYSTEM HEALTH (inverted scale: high = cool) -->
+                                                <StackPanel Grid.Column="0" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
+                                                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" ClipToBounds="False">
+                                                        <controls:ThermalGauge Value="{Binding HealthScoreValue}"
+                                                                               ValueText="{Binding HealthScore}"
+                                                                               Minimum="0" Maximum="100" IsInverted="True"
+                                                                               Size="170" Thickness="12"
+                                                                               Label="IO-NITY HEALTH" Unit="/100"/>
+                                                    </Viewbox>
+                                                    <Border CornerRadius="11" Background="#141F3A" BorderBrush="#3B82F6" BorderThickness="1"
+                                                            Padding="14,3" HorizontalAlignment="Center" BoxShadow="0 0 14 0 #332563EB">
+                                                        <TextBlock Text="{Binding HealthGrade}" FontSize="13" FontWeight="Black" Foreground="#BFDBFE"
+                                                                   HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding HealthSummary}" FontSize="11" Foreground="#8FB0D6"
+                                                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                                                    <!-- Capped at 2 lines so the hero stays calm at the hot state; the full insights are the tooltip -->
+                                                    <TextBlock x:Name="HealthInsightsText" Text="{Binding HealthInsights}" FontSize="10" Classes="muted"
+                                                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
+                                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HealthInsights}"/>
+                                                </StackPanel>
+
+                                                <!-- CPU TEMPERATURE -->
+                                                <StackPanel Grid.Column="1" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
                                                     <Viewbox Stretch="Uniform" StretchDirection="DownOnly" ClipToBounds="False">
                                                         <!-- Package → hotspot → average core; shows a dash placeholder when no CPU sensor exists -->
                                                         <controls:ThermalGauge Value="{Binding CpuGaugeTempValue}"
-                                                                               Size="160" Thickness="12" Label="CPU" Unit="°C"/>
+                                                                               Size="170" Thickness="12" Label="CPU" Unit="°C"/>
                                                     </Viewbox>
                                                     <!-- Wraps to 2 lines so long model names ("…8-Core Processor", "RTX 4080 SUPER") stay readable at MinWidth -->
                                                     <TextBlock x:Name="HeroCpuNameText" Text="{Binding CpuName}" Classes="metric-caption" HorizontalAlignment="Center"
                                                                TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                                ToolTip.Tip="{Binding CpuName}"/>
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="1" Spacing="8">
+
+                                                <!-- GPU TEMPERATURE -->
+                                                <StackPanel Grid.Column="2" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
                                                     <Viewbox Stretch="Uniform" StretchDirection="DownOnly" ClipToBounds="False">
                                                         <controls:ThermalGauge Value="{Binding GpuCoreTempValue}"
-                                                                               Size="160" Thickness="12" Label="GPU" Unit="°C"/>
+                                                                               Size="170" Thickness="12" Label="GPU" Unit="°C"/>
                                                     </Viewbox>
                                                     <TextBlock x:Name="HeroGpuNameText" Text="{Binding GpuName}" Classes="metric-caption" HorizontalAlignment="Center"
                                                                TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
@@ -537,7 +552,7 @@
                                             </Grid>
 
                                             <!-- RIGHT: compact Game Mode + AI Coach cards -->
-                                            <StackPanel Grid.Column="2" Spacing="12" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Center">
 
                                                 <Border Classes="tile" Background="#CC091326" Padding="14,12">
                                                     <StackPanel Spacing="6">
@@ -1293,7 +1308,8 @@
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <Image Source="/Assets/Icons/ionity-fans.png" Width="28" Height="28" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Loc.FansTitle}" FontSize="20" FontWeight="Black" Foreground="#E8F0FF"/>
+                                            <TextBlock Text="{Binding Loc.FansTitle}" Classes="h1"/>
+                                            <Border Classes="h1-flare"/>
                                             <TextBlock Text="{Binding FanCountLabel}" Foreground="#4A6A8F" FontSize="12"/>
                                         </StackPanel>
                                     </StackPanel>
@@ -2489,15 +2505,22 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- 4.8 Logs & KB-Capped Telemetry (Local + Optional Firebase) -->
+                                <!-- v12 Logs & Diagnostics — LOCAL ONLY: log level, retention, local telemetry, viewer -->
                                 <Border x:Name="LogsTelemetryCard" Classes="card">
                                     <StackPanel Spacing="12">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                                <Image Source="/Assets/Icons/ionity-dashboard.png" Width="22" Height="22" VerticalAlignment="Center"
-                                                       RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                                <StackPanel>
-                                                    <TextBlock Text="FANZi Logs &amp; Telemetry (KB Budget)" FontSize="16" FontWeight="Black" Foreground="#E8F0FF"/>
+                                                <Border Classes="pill info" Padding="6,3" VerticalAlignment="Center">
+                                                    <Image Source="/Assets/Icons/ionity-dashboard.png" Width="18" Height="18" VerticalAlignment="Center"
+                                                           RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                                </Border>
+                                                <StackPanel Spacing="1">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="Logs &amp; Diagnostics" FontSize="16" FontWeight="Black" Foreground="#E8F0FF" VerticalAlignment="Center"/>
+                                                        <Border CornerRadius="7" Background="#0A2419" BorderBrush="#1C6E4E" BorderThickness="1" Padding="7,1.5" VerticalAlignment="Center">
+                                                            <TextBlock Text="LOCAL ONLY" FontSize="9" FontWeight="Black" LetterSpacing="1" Foreground="#34D399"/>
+                                                        </Border>
+                                                    </StackPanel>
                                                     <TextBlock Text="{Binding LocalTelemetrySizeText}" Foreground="#5A7899" FontSize="11"/>
                                                 </StackPanel>
                                             </StackPanel>
@@ -2508,29 +2531,49 @@
                                             </StackPanel>
                                         </Grid>
 
-                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="10">
-                                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
-                                                <TextBlock Text="Save local FANZi telemetry logs" Foreground="#C8E0FA" FontSize="13" FontWeight="SemiBold"/>
-                                                <TextBlock Text="Stores compact rolling thermal &amp; health JSONL locally (hard-capped at 512 KB — never GBs)." Foreground="{StaticResource FanziTextMutedBrush}" FontSize="10.5" TextWrapping="Wrap"/>
-                                            </StackPanel>
-                                            <ToggleSwitch Grid.Row="0" Grid.Column="1" IsChecked="{Binding LocalTelemetryLogsEnabled}" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="Logs and telemetry are stored only on this PC (%APPDATA%\\FANZi). Nothing is uploaded or shared — there is no cloud logging."
+                                                   Foreground="#7EA3CC" FontSize="11" TextWrapping="Wrap"/>
 
-                                            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
-                                                <TextBlock Text="Optional: Share anonymous KB telemetry with Ionity Firebase" Foreground="#C8E0FA" FontSize="13" FontWeight="SemiBold"/>
-                                                <TextBlock Text="Strictly opt-in (off by default). Sends tiny ~1–2 KB anonymized hardware/temp summaries every 30 min (max 4 KB/upload, zero personal data)." Foreground="{StaticResource FanziTextMutedBrush}" FontSize="10.5" TextWrapping="Wrap"/>
+                                        <Grid ColumnDefinitions="1.5*,Auto,1*,1*" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="Save local diagnostic logs" Foreground="#C8E0FA" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Daily rolling log files (fanzi-YYYYMMDD.log) in %APPDATA%\\FANZi\\logs for troubleshooting."
+                                                           Foreground="{StaticResource FanziTextMutedBrush}" FontSize="10.5" TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <ToggleSwitch Grid.Row="1" Grid.Column="1" IsChecked="{Binding ShareTelemetryWithFirebase}" HorizontalAlignment="Right"/>
+                                            <ToggleSwitch Grid.Column="1" x:Name="LocalAppLogToggle" IsChecked="{Binding LocalAppLogEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="Save local diagnostic logs"/>
+                                            <StackPanel Grid.Column="2" Spacing="3">
+                                                <TextBlock Text="LOG DETAIL" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6"/>
+                                                <ComboBox x:Name="LogLevelCombo" ItemsSource="{Binding LogLevelChoices}" SelectedIndex="{Binding AppLogLevelIndex, Mode=TwoWay}"
+                                                          HorizontalAlignment="Stretch" FontSize="11.5" Padding="9,5" AutomationProperties.Name="Local log level"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Spacing="3">
+                                                <TextBlock Text="KEEP LOGS" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6"/>
+                                                <ComboBox x:Name="LogRetentionCombo" ItemsSource="{Binding LogRetentionChoices}" SelectedIndex="{Binding AppLogRetentionIndex, Mode=TwoWay}"
+                                                          HorizontalAlignment="Stretch" FontSize="11.5" Padding="9,5" AutomationProperties.Name="Local log retention"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="Local telemetry snapshots (KB budget)" Foreground="#C8E0FA" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Compact rolling thermal &amp; health samples (JSONL) in %APPDATA%\\FANZi\\telemetry — hard-capped at 512 KB, never GBs."
+                                                           Foreground="{StaticResource FanziTextMutedBrush}" FontSize="10.5" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" x:Name="LocalTelemetryToggle" IsChecked="{Binding LocalTelemetryLogsEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="Local telemetry"/>
                                         </Grid>
 
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <TextBlock Text="SHOW:" FontSize="9.5" FontWeight="Black" Foreground="#6484AA" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                                 <Button Content="All" Command="{Binding SetLogFilterCommand}" CommandParameter="All" Classes="ghost" Padding="8,3" FontSize="10.5"/>
                                                 <Button Content="Info" Command="{Binding SetLogFilterCommand}" CommandParameter="INFO" Classes="ghost" Padding="8,3" FontSize="10.5"/>
                                                 <Button Content="Warn" Command="{Binding SetLogFilterCommand}" CommandParameter="WARN" Classes="ghost" Padding="8,3" FontSize="10.5"/>
                                                 <Button Content="Error" Command="{Binding SetLogFilterCommand}" CommandParameter="ERROR" Classes="ghost" Padding="8,3" FontSize="10.5"/>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding FirebaseTelemetryStatus}" Foreground="#38BDF8" FontSize="10.5" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                            <Button Grid.Column="2" Content="Save / Sync Snapshot" Command="{Binding SyncTelemetryNowCommand}" IsEnabled="{Binding !IsSyncingTelemetry}"
+                                            <TextBlock x:Name="LocalLogsStatusText" Grid.Column="1" Text="{Binding FirebaseTelemetryStatus}" Foreground="#38BDF8" FontSize="10.5" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <Button Grid.Column="2" x:Name="SaveLocalLogSnapshotButton" Content="Save Local Snapshot" Command="{Binding SyncTelemetryNowCommand}" IsEnabled="{Binding !IsSyncingTelemetry}"
                                                     Classes="primary" Padding="11,5" FontSize="11" FontWeight="Bold"/>
                                         </Grid>
 
@@ -2547,7 +2590,6 @@
                                         </Border>
                                     </StackPanel>
                                 </Border>
-
                                 <!-- Profile Manager (disk) -->
                                 <Border Classes="card">
                                     <StackPanel Spacing="14">

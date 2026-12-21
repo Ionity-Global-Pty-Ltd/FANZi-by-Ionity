@@ -11,6 +11,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                 <StackPanel Grid.Column="0">
                     <TextBlock DataContext="{x:Static svc:LocalizationService.Instance}" x:DataType="svc:LocalizationService" Text="{Binding BenchTitle}" Classes="h1"/>
+                        <Border Classes="h1-flare"/>
                     <TextBlock Text="A repeatable cooling benchmark: all cores at 100 %, then watch how far the temperature climbs, how fast the fans answer and how quickly it recovers. Bench, change the fan curve, bench again."
                                TextWrapping="Wrap" Foreground="#4A6A8F" FontSize="11" MaxWidth="760"/>
                 </StackPanel>

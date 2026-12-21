@@ -385,7 +385,7 @@
 
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="RGB STUDIO" FontSize="22" FontWeight="Black" Foreground="{StaticResource RgbRainbow}" VerticalAlignment="Center"/>
+                        <TextBlock Text="RGB STUDIO" Classes="h1" VerticalAlignment="Center"/>
                         <Border Classes="pill" Padding="10,3" VerticalAlignment="Center" BorderBrush="{Binding AiModeColor}" Background="#0A1322"
                                 ToolTip.Tip="What AEDi lighting is doing right now">
                             <StackPanel Orientation="Horizontal" Spacing="6">

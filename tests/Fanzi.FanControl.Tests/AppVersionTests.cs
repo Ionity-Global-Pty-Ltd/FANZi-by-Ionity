@@ -7,10 +7,10 @@ public sealed class AppVersionTests
     [Fact]
     public void Display_ComesFromTheAssembly_AndIs400()
     {
-        Assert.Equal("11.2.0", AppVersion.Display);
-        Assert.Equal("v11.2", AppVersion.ShortLabel);
-        Assert.Equal("FANZi IO-nity v11.2.0", AppVersion.ProductTitle);
-        Assert.Equal(new Version(11, 2, 0, 0), typeof(AppVersion).Assembly.GetName().Version);
+        Assert.Equal("12.0.0", AppVersion.Display);
+        Assert.Equal("v12.0", AppVersion.ShortLabel);
+        Assert.Equal("FANZi IO-nity v12.0.0", AppVersion.ProductTitle);
+        Assert.Equal(new Version(12, 0, 0, 0), typeof(AppVersion).Assembly.GetName().Version);
     }
 
     [Theory]

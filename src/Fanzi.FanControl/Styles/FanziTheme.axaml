@@ -197,6 +197,14 @@
             </LinearGradientBrush>
             <SolidColorBrush x:Key="PeakBrush" Color="#F97316"/>
 
+            <!-- v12: luminous heading flare — crisp white-ice text with a bright cyan sweep + glowing underline -->
+            <LinearGradientBrush x:Key="HeadingFlareBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Color="#FFFFFF" Offset="0"/>
+                <GradientStop Color="#E0F2FE" Offset="0.38"/>
+                <GradientStop Color="#7DD3FC" Offset="0.72"/>
+                <GradientStop Color="#38BDF8" Offset="1"/>
+            </LinearGradientBrush>
+
             <!-- TemperatureColorScale stops 30 / 45 / 60 / 75 / 85 / 95 °C, left to right — heatmap legend -->
             <LinearGradientBrush x:Key="TemperatureScaleGradient" StartPoint="0%,0%" EndPoint="100%,0%">
                 <GradientStop Color="#38BDF8" Offset="0"/>
@@ -545,10 +553,21 @@
     </Style>
 
     <!-- ═══ TEXT STYLES ═══ -->
+    <!-- v12: page headings flare brighter when a tab opens — larger luminous gradient text + glowing flare bar underneath -->
     <Style Selector="TextBlock.h1">
-        <Setter Property="FontSize" Value="21"/>
+        <Setter Property="FontSize" Value="25"/>
         <Setter Property="FontWeight" Value="Black"/>
-        <Setter Property="Foreground" Value="{StaticResource FanziTextPrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource HeadingFlareBrush}"/>
+        <Setter Property="LetterSpacing" Value="0.2"/>
+    </Style>
+    <Style Selector="Border.h1-flare">
+        <Setter Property="Height" Value="3"/>
+        <Setter Property="Width" Value="76"/>
+        <Setter Property="CornerRadius" Value="2"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Margin" Value="1,5,0,2"/>
+        <Setter Property="Background" Value="{StaticResource HeadingFlareBrush}"/>
+        <Setter Property="BoxShadow" Value="0 0 14 1 #8838BDF8"/>
     </Style>
     <Style Selector="TextBlock.h2">
         <Setter Property="FontSize" Value="16"/>

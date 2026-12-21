@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-11.2.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-12.0.0-green"/>
 </p>
 
 <p align="center">
@@ -72,6 +72,19 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | ⌨ **Typing FX (4.3)** | Keystrokes become light: Ripple, Pulse, Line, Area, Fireworks, Typewriter, Matrix rain, Typing heat — on the keyboard where you hit the key and across RAM, GPU, strips and mouse |
 | 🔥 **Thermal Bench (4.3)** | Repeatable all-core cooling benchmark with a 0–100 score, grade, fan-lag / recovery metrics, run history and CSV export |
 | ▤ **RAM lighting that sticks (4.3)** | ENE DRAM mirrored on two SMBus ports is driven exactly once, SMBus writes are rate-limited, and **Re-sync RAM** recovers a stuck controller without a reboot |
+
+### What's new in v12.0.0 — Professional Edition (preview, local only)
+
+- **Matched instrument dials.** The Dashboard's three gauges now share one diameter (170 px), ring thickness (12 px),
+  typography and accent language. The spinning rainbow aura and heavy glow are dialled back to a soft halo, major scale
+  ticks inherit the dial's accent colour, and the health grade is a calm glass chip instead of a loud gradient pill.
+- **Headings that flare.** Page headings are now 25 px luminous ice-white→cyan gradient titles with a glowing flare bar
+  underneath, so the tab you opened is unmistakable.
+- **Logs & Diagnostics — local only.** A dedicated Settings card: local diagnostic log switch, log detail (All /
+  Warnings & Errors / Errors only), retention (3 / 7 / 14 / 30 days), KB-capped local telemetry snapshots, filter chips,
+  live log viewer and *Save Local Snapshot* — everything stays in `%APPDATA%\FANZi`; the cloud/Firebase sharing toggle is gone.
+- **Quick Overlay button.** A one-click *Overlay* button now sits in the title bar next to the Gear (same as Ctrl+O),
+  lighting up while the desktop overlay is visible.
 
 ### What's new in v11.2.0 (border & identity fix)
 

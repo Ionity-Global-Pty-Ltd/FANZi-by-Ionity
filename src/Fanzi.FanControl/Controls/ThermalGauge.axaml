@@ -27,7 +27,7 @@
 
         <!-- Living gradient aura: conic ring (value heat colour + brand violet / cyan), masked to a soft band -->
         <Ellipse x:Name="PART_Aura" Classes="gauge-aura" Margin="-10" IsHitTestVisible="False"
-                 Opacity="0.8" RenderTransformOrigin="50%,50%">
+                 Opacity="0.42" RenderTransformOrigin="50%,50%">
             <Ellipse.RenderTransform>
                 <RotateTransform Angle="0"/>
             </Ellipse.RenderTransform>

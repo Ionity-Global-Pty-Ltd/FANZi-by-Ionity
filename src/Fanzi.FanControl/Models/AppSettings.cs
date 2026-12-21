@@ -277,6 +277,17 @@ public sealed class AppSettings
     /// <summary>11.0: saved automation rules (daily schedules and event triggers).</summary>
     public List<AutomationRule> AutomationRules { get; set; } = new();
 
+    // ── 12.0 Local-only log settings ──────────────────────────────────────────
+
+    /// <summary>12.0: write daily local diagnostic log files (%APPDATA%\FANZi\logs) — local only, default on.</summary>
+    public bool LocalAppLogEnabled { get; set; } = true;
+
+    /// <summary>12.0: detail written to the local log file: "All" (Info+Warn+Error), "Warn" (Warn+Error) or "Error".</summary>
+    public string LogLevel { get; set; } = "All";
+
+    /// <summary>12.0: how many days of local log files are kept (1–30, default 7).</summary>
+    public int LogRetentionDays { get; set; } = 7;
+
     /// <summary>4.6: SMTP password protected with Windows DPAPI ("dpapi:…"); never clear text. Null = not saved.</summary>
     public string? SmtpPasswordProtected { get; set; }
 
@@ -353,6 +364,10 @@ public sealed class AppSettings
             if (!AutomationTriggers.IsValid(rule.Trigger)) rule.Trigger = AutomationTriggers.Daily;
             rule.Hour = Math.Clamp(rule.Hour, 0, 23);
         }
+        if (LogLevel is not ("All" or "Warn" or "Error")) LogLevel = "All";
+        LogRetentionDays = Math.Clamp(LogRetentionDays, 1, 30);
+        // 12.0: logs and telemetry are local only — never upload.
+        ShareTelemetryWithFirebase = false;
         SmtpHost ??= string.Empty;
         SmtpUser ??= string.Empty;
         if (SmtpPort is < 1 or > 65535) SmtpPort = 587;

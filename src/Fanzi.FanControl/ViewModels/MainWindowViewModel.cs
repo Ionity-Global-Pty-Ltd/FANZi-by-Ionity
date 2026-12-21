@@ -104,9 +104,47 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     public ObservableCollection<string> LogEntries { get; } = new();
     [ObservableProperty] private bool _localTelemetryLogsEnabled = true;
     [ObservableProperty] private bool _shareTelemetryWithFirebase;
+
+    // ── v12: local-only log settings (Settings → Logs & Diagnostics) ─────────
+    /// <summary>v12: log detail choices for the local log file (index 0 = All, 1 = Warnings &amp; Errors, 2 = Errors only).</summary>
+    public IReadOnlyList<string> LogLevelChoices { get; } = new[] { "All (Info + Warn + Error)", "Warnings & Errors", "Errors only" };
+
+    /// <summary>v12: how many days of local log files are kept.</summary>
+    public IReadOnlyList<string> LogRetentionChoices { get; } = new[] { "Keep 3 days", "Keep 7 days", "Keep 14 days", "Keep 30 days" };
+
+    [ObservableProperty] private bool _localAppLogEnabled = true;
+    [ObservableProperty] private int _appLogLevelIndex;
+    [ObservableProperty] private int _appLogRetentionIndex = 1;
+
+    partial void OnLocalAppLogEnabledChanged(bool value)
+    {
+        AppLog.Enabled = value;
+        if (_suppressProfileSync) return;
+        _appSettings.LocalAppLogEnabled = value;
+        _ = SaveSettingsAsync();
+        RefreshLogs();
+    }
+
+    partial void OnAppLogLevelIndexChanged(int value)
+    {
+        AppLog.MinimumLevel = Math.Clamp(value, 0, 2);
+        if (_suppressProfileSync) return;
+        _appSettings.LogLevel = value switch { 1 => "Warn", 2 => "Error", _ => "All" };
+        _ = SaveSettingsAsync();
+        RefreshLogs();
+    }
+
+    partial void OnAppLogRetentionIndexChanged(int value)
+    {
+        int days = value switch { 0 => 3, 2 => 14, 3 => 30, _ => 7 };
+        AppLog.RetentionDays = days;
+        if (_suppressProfileSync) return;
+        _appSettings.LogRetentionDays = days;
+        _ = SaveSettingsAsync();
+    }
     [ObservableProperty] private string _logFilterLevel = "All";
     [ObservableProperty] private string _localTelemetrySizeText = "0.0 KB / 512 KB max";
-    [ObservableProperty] private string _firebaseTelemetryStatus = "Optional sharing is OFF — all logs & telemetry stay strictly on your PC.";
+    [ObservableProperty] private string _firebaseTelemetryStatus = "Local only — logs and telemetry stay on this PC in %APPDATA%\\FANZi and are never uploaded.";
     [ObservableProperty] private bool _isSyncingTelemetry;
 
     // ── 4.8: First-run & post-update Terms & Conditions gate ──
@@ -1211,7 +1249,15 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             ShowToolsTab = _appSettings.ShowToolsTab;
             ShowBenchTab = _appSettings.ShowBenchTab;
             LocalTelemetryLogsEnabled = _appSettings.LocalTelemetryLogsEnabled;
-            ShareTelemetryWithFirebase = _appSettings.ShareTelemetryWithFirebase;
+            // 12.0: logs and telemetry are LOCAL ONLY — never share/upload.
+            _appSettings.ShareTelemetryWithFirebase = false;
+            ShareTelemetryWithFirebase = false;
+            LocalAppLogEnabled = _appSettings.LocalAppLogEnabled;
+            AppLog.Enabled = _appSettings.LocalAppLogEnabled;
+            AppLogLevelIndex = _appSettings.LogLevel switch { "Warn" => 1, "Error" => 2, _ => 0 };
+            AppLog.MinimumLevel = AppLogLevelIndex;
+            AppLogRetentionIndex = _appSettings.LogRetentionDays switch { <= 3 => 0, >= 30 => 3, >= 14 => 2, _ => 1 };
+            AppLog.RetentionDays = _appSettings.LogRetentionDays;
             if (string.IsNullOrWhiteSpace(_appSettings.TelemetryInstallId))
                 _appSettings.TelemetryInstallId = TelemetryLogService.CreateAnonymousInstallId();
             RefreshLogs();
@@ -1522,9 +1568,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         RefreshLogs();
     }
 
-    private async Task SyncTelemetryNowAsync()
+    /// <summary>v12: saves a compact snapshot to the local KB-capped telemetry file only — nothing leaves this PC.</summary>
+    private Task SyncTelemetryNowAsync()
     {
-        if (IsSyncingTelemetry) return;
+        if (IsSyncingTelemetry) return Task.CompletedTask;
         IsSyncingTelemetry = true;
         try
         {
@@ -1532,59 +1579,28 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             if (LocalTelemetryLogsEnabled)
                 _telemetryLogs.RecordLocalSample(sample);
 
-            if (!ShareTelemetryWithFirebase)
-            {
-                FirebaseTelemetryStatus = LocalTelemetryLogsEnabled
-                    ? $"Saved compact snapshot locally ({DateTime.Now:HH:mm:ss}). Enable Firebase sharing above to also sync ~1 KB to server."
-                    : "Both local telemetry and Firebase sharing are OFF.";
-                RefreshLogs();
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(_appSettings.TelemetryInstallId))
-                _appSettings.TelemetryInstallId = TelemetryLogService.CreateAnonymousInstallId();
-
-            var issues = _telemetryLogs.ReadRecentAppLogs(30, "WARN")
-                .Concat(_telemetryLogs.ReadRecentAppLogs(30, "ERROR"))
-                .TakeLast(4)
-                .ToList();
-
-            FirebaseTelemetryStatus = "Sending compact KB summary to Ionity Firebase...";
-            var res = await _telemetryLogs.UploadCompactTelemetryAsync(
-                _appSettings.FirebaseProjectId,
-                _appSettings.TelemetryInstallId,
-                sample,
-                issues);
-            FirebaseTelemetryStatus = res.Message;
+            FirebaseTelemetryStatus = LocalTelemetryLogsEnabled
+                ? $"Saved local snapshot at {DateTime.Now:HH:mm:ss} — stored only in %APPDATA%\\FANZi on this PC (never uploaded)."
+                : "Local telemetry logging is OFF — no snapshot saved. App log settings above still apply.";
             RefreshLogs();
         }
         finally
         {
             IsSyncingTelemetry = false;
         }
+        return Task.CompletedTask;
     }
 
-    /// <summary>Called periodically from the live telemetry loop; respects 60s local & 30m Firebase KB budgets.</summary>
+    /// <summary>Called periodically from the live telemetry loop; writes one compact local sample a minute, local only.</summary>
     private void TickTelemetryLogs()
     {
-        if (!LocalTelemetryLogsEnabled && !ShareTelemetryWithFirebase) return;
+        if (!LocalTelemetryLogsEnabled) return;
         var now = DateTime.UtcNow;
         if (now - _lastLocalTelemetryUtc < TimeSpan.FromSeconds(60)) return;
         _lastLocalTelemetryUtc = now;
 
         var sample = BuildCurrentTelemetrySample();
-        if (LocalTelemetryLogsEnabled)
-            _telemetryLogs.RecordLocalSample(sample);
-
-        if (ShareTelemetryWithFirebase && _telemetryLogs.IsAutoUploadDue() && !string.IsNullOrWhiteSpace(_appSettings.TelemetryInstallId))
-        {
-            var issues = _telemetryLogs.ReadRecentAppLogs(20, "ERROR").TakeLast(4).ToList();
-            _ = Task.Run(() => _telemetryLogs.UploadCompactTelemetryAsync(
-                _appSettings.FirebaseProjectId,
-                _appSettings.TelemetryInstallId,
-                sample,
-                issues));
-        }
+        _telemetryLogs.RecordLocalSample(sample);
     }
 
     partial void OnAiAutoFanEnabledChanged(bool value)

@@ -4,7 +4,7 @@
 
 #define MyAppName "FANZi by IONITY"
 #ifndef MyAppVersion
-#define MyAppVersion "11.2.0"
+#define MyAppVersion "12.0.0"
 #endif
 #define MyAppPublisher "Ionity Global (Pty) Ltd — www.ionity.co.za"
 #define MyAppURL "https://www.ionity.co.za"

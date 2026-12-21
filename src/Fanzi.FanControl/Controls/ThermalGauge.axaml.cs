@@ -213,13 +213,13 @@ public partial class ThermalGauge : UserControl
         {
             GradientStops =
             {
-                new GradientStop(TemperatureColorScale.WithAlpha(glowColor, 0.12), 0),
-                new GradientStop(TemperatureColorScale.WithAlpha(glowColor, 0.18), 0.58),
-                new GradientStop(TemperatureColorScale.WithAlpha(glowColor, 0.48), 0.77),
+                new GradientStop(TemperatureColorScale.WithAlpha(glowColor, 0.06), 0),
+                new GradientStop(TemperatureColorScale.WithAlpha(glowColor, 0.09), 0.58),
+                new GradientStop(TemperatureColorScale.WithAlpha(glowColor, 0.26), 0.77),
                 new GradientStop(TemperatureColorScale.WithAlpha(glowColor, 0), 1),
             },
         };
-        PART_Glow.Opacity = value.HasValue ? 1 : 0.35;
+        PART_Glow.Opacity = value.HasValue ? 0.82 : 0.30;
         UpdateAura(glowColor, animate);
 
         PART_ValueText.Foreground = value.HasValue
@@ -248,11 +248,11 @@ public partial class ThermalGauge : UserControl
     {
         GradientStops =
         {
-            new GradientStop(TemperatureColorScale.WithAlpha(valueColor, 0.85), 0),
-            new GradientStop(TemperatureColorScale.WithAlpha(AuraViolet, 0.55), 0.25),
-            new GradientStop(TemperatureColorScale.WithAlpha(valueColor, 0.20), 0.5),
-            new GradientStop(TemperatureColorScale.WithAlpha(AuraBlue, 0.55), 0.75),
-            new GradientStop(TemperatureColorScale.WithAlpha(valueColor, 0.85), 1),
+            new GradientStop(TemperatureColorScale.WithAlpha(valueColor, 0.62), 0),
+            new GradientStop(TemperatureColorScale.WithAlpha(AuraViolet, 0.34), 0.25),
+            new GradientStop(TemperatureColorScale.WithAlpha(valueColor, 0.10), 0.5),
+            new GradientStop(TemperatureColorScale.WithAlpha(AuraBlue, 0.34), 0.75),
+            new GradientStop(TemperatureColorScale.WithAlpha(valueColor, 0.62), 1),
         },
     };
 
@@ -302,8 +302,11 @@ public sealed class GaugeDialFace : Control
     public static readonly StyledProperty<Color> AccentColorProperty =
         AvaloniaProperty.Register<GaugeDialFace, Color>(nameof(AccentColor), Color.FromRgb(0x38, 0xBD, 0xF8));
 
-    private static readonly IPen MajorTickPen = new Pen(new SolidColorBrush(Color.FromArgb(0x70, 0x94, 0xB8, 0xE0)), 1.35, lineCap: PenLineCap.Round);
-    private static readonly IPen MinorTickPen = new Pen(new SolidColorBrush(Color.FromArgb(0x34, 0x70, 0x94, 0xC0)), 1.0, lineCap: PenLineCap.Round);
+    private static Color Mix(Color a, Color b, double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return Color.FromRgb((byte)Math.Round(a.R + (b.R - a.R) * t), (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
+    }
 
     static GaugeDialFace()
     {
@@ -364,17 +367,24 @@ public sealed class GaugeDialFace : Control
             };
             context.DrawEllipse(innerAmbient, null, center, innerRadius, innerRadius);
 
+            // v12: fine instrument hairline ring inside the tick scale ties the three dials together
+            var hairline = new Pen(new SolidColorBrush(Color.FromArgb(0x1C, 0x9F, 0xD6, 0xFF)), 1.0);
+            context.DrawEllipse(null, hairline, center, innerRadius - 12.5, innerRadius - 12.5);
+
+            // v12: the five major ticks inherit the dial's accent colour (professional, cohesive scale readout)
+            var majorPen = new Pen(new SolidColorBrush(TemperatureColorScale.WithAlpha(Mix(AccentColor, Color.FromRgb(0xE2, 0xF2, 0xFF), 0.45), 0.78)), 1.35, lineCap: PenLineCap.Round);
+            var minorPen = new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0x8F, 0xB4, 0xE0)), 1.0, lineCap: PenLineCap.Round);
             const int steps = 25;
-            double rOuter = innerRadius - 3.5;
+            double rOuter = innerRadius - 4.5;
             for (int i = 0; i <= steps; i++)
             {
                 bool major = i % 5 == 0;
                 double deg = ThermalGauge.ArcStartAngle + (ThermalGauge.ArcSweep * i / steps);
                 double rad = deg * Math.PI / 180.0;
-                double rInner = rOuter - (major ? 6.5 : 3.5);
+                double rInner = rOuter - (major ? 7.0 : 3.5);
                 var p0 = new Point(cx + Math.Cos(rad) * rInner, cy + Math.Sin(rad) * rInner);
                 var p1 = new Point(cx + Math.Cos(rad) * rOuter, cy + Math.Sin(rad) * rOuter);
-                context.DrawLine(major ? MajorTickPen : MinorTickPen, p0, p1);
+                context.DrawLine(major ? majorPen : minorPen, p0, p1);
             }
         }
     }
@@ -419,19 +429,19 @@ public sealed class GaugeTipBeacon : Control
         double rad = deg * Math.PI / 180.0;
         var pt = new Point(size / 2.0 + Math.Cos(rad) * radius, size / 2.0 + Math.Sin(rad) * radius);
 
-        double haloR = thickness * 1.15;
+        double haloR = thickness * 0.85;
         var halo = new RadialGradientBrush
         {
             GradientStops =
             {
-                new GradientStop(Color.FromArgb(0xEE, 0xFF, 0xFF, 0xFF), 0),
-                new GradientStop(TemperatureColorScale.WithAlpha(TipColor, 0.85), 0.35),
-                new GradientStop(TemperatureColorScale.WithAlpha(TipColor, 0.25), 0.68),
+                new GradientStop(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), 0),
+                new GradientStop(TemperatureColorScale.WithAlpha(TipColor, 0.62), 0.35),
+                new GradientStop(TemperatureColorScale.WithAlpha(TipColor, 0.16), 0.68),
                 new GradientStop(TemperatureColorScale.WithAlpha(TipColor, 0), 1),
             },
         };
         context.DrawEllipse(halo, null, pt, haloR, haloR);
-        double coreR = Math.Max(2.2, thickness * 0.26);
+        double coreR = Math.Max(2.0, thickness * 0.22);
         context.DrawEllipse(Brushes.White, null, pt, coreR, coreR);
     }
 }

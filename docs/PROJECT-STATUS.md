@@ -1,40 +1,34 @@
-# FANZi by Ionity — Project Status: v11.2.0 (local, NOT pushed yet)
+# FANZi by Ionity — Project Status: v12.0.0 Professional Edition (PREVIEW — local only, not published)
 
 Saved 2026-12-21 · © Ionity Global (Pty) Ltd · proprietary, not open source · https://www.ionity.co.za
 
-## v11.2.0 — border & logo review fixes
+## v12.0.0 — Professional yet sleek (preview for review)
 
 | Area | State |
 |------|-------|
-| Border glow fixed | `NeonRgbEdgeFrame.GlowWidth` 22 → 8 px, glow opacity 0.46/0.24 → 0.34/0.13 × GlowIntensity. All three glow layers are now narrower than 2 × FrameRadius (widths 1.75 / 4.75 / 9.75 vs radius 7), so every layer gets rounded corner arcs — no more blocky patches over the title-bar corners or the left studio rail with Neon RGB / custom colours |
-| IONITY logo | Title-bar logo now at its true 3:2 aspect ratio: 92×62 px (was a squashed 56×56) inside a 104×84 blurred halo; title bar 64 → 78 px, content offset updated |
-| Version | 11.2.0 (app, installer, MSIX default, About card, update text, README, Store listing) |
-| Tests | Unit tests incl. new `V112_NeonRgbEdgeFrame_GlowIsSubtleAndAllGlowLayersHaveRoundedCornerArcs` |
-| Local only | Committed locally on `Root-Main`. **Not** pushed to `origin` / `ionity`, no release or Store package published |
+| Instrument dials | Three matched Dashboard gauges: same 170 px diameter, 12 px ring thickness, typography and accent language. Spinning rainbow aura and heavy glow dialled back to a soft halo; five major scale ticks inherit the dial's accent colour plus a fine inner hairline ring; smaller tip beacon; health grade is now a calm glass chip |
+| Heading flare | Page headings (`h1` in Tools, Network, Power, Cleaner, Tasks, Bench, RGB Studio, Fans) are 25 px luminous ice-white→cyan gradient text with a glowing 76 px flare bar underneath (`HeadingFlareBrush`, `Border.h1-flare`) |
+| Logs & Diagnostics (local only) | New Settings card: local diagnostic log switch, log detail dropdown (All / Warnings & Errors / Errors only), retention dropdown (3 / 7 / 14 / 30 days), local telemetry snapshots toggle + KB budget, filter chips, viewer, *Save Local Snapshot*. `AppLog.Enabled / MinimumLevel / RetentionDays` are driven from these settings; Firebase/cloud sharing toggle removed and uploads disabled |
+| Quick Overlay button | Title-bar *Overlay* button (same as Ctrl+O), lights up while the mini overlay is visible |
+| Title bar | Centred tagline auto-hides below 1300 px so it never collides with the thermal chip / Overlay / Gear |
+| Version | 12.0.0 (app, installer csproj, Inno script, MSIX default 12.0.0.0, About card, README, Store listing) |
+| Tests | Unit tests pass; normal-state render harness pass |
+| Distribution | Local preview only — **not** pushed to GitHub, **not** uploaded to Microsoft Store |
 
-## v11.1.0 — refinement from review
+## MSIX / Microsoft Store notes
 
-| Area | State |
-|------|-------|
-| Mouse-following aura | Just a faint, soft radial light (≈ 8 % peak opacity, 240 px radius, lazy 0.18 follow); reticle ring, lines and dot nodes removed |
-| Tabs | Large refined glass chips on windows ≥ 1384 px (10.8 px bold, 15.5 px icons, rounded 11 px, accent border + glow on the selected tab); below 1384 px the `compact-tabs` class keeps all twelve on one row at 1100 px |
-| Dashboard Automation bar | Live summary, one-click quick-add presets and a jump to the Automation Center |
+- `packaging/msstore/package-msix.ps1` builds the Store package (`dist/msstore/FANZi-by-Ionity-v12.0.0.0-win-x64.msix`) using Windows SDK `makeappx.exe`; Partner Center signs it. The Package Name / Publisher defaults in the script should match Partner Center → Product management → Product identity.
+- Microsoft Store is upload-by-package (a new `.msix` per submission, version must increase). GitHub is separate: releases/updates for the direct-download exe. Uploading once does not update the Store listing automatically.
 
-## v11.0.0 — feature release
+## Earlier releases (local history)
 
-| Area | State |
-|------|-------|
-| Automation Center | Settings card + `AutomationEngine`: daily / startup / on-game / on-hot / on-idle rules; add / enable / run-now / remove; persisted in `AppSettings.AutomationRules` (schema v9) |
-| Languages | 22 options (+ Auto). Ten main global languages first and fully translated (English, 简体中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو) |
-| Tab icon watermarks | All 12 tabs carry a large translucent IONITY icon watermark |
-| RGB fixes | Manual slider / brightness / speed / mood / studio-scene changes pause Smart Ambient; rainbow brightness applied once; `DirectRgbController` tracks per-LED and per-zone frames |
-| MSIX manifest | Added `bn-BD` and `ur-PK` resource languages |
+- v11.0.0 — Automation Center, 22 languages (10 main global fully translated), tab icon watermarks, RGB + dropdown fixes.
+- v11.1.0 — subtle mouse light, larger glass-chip tabs with compact breakpoint, Dashboard Automation quick-add bar.
+- v11.2.0 — fixed running-border glow (8 px subtle halo, rounded glow arcs), larger 92×62 IONITY logo, 78 px title bar.
 
 ## Still open (needs a person in Partner Center / release)
 
-1. Review the v11.2.0 local build and screenshots.
-2. Push to GitHub and build the v11 installer / `.msix` when approved.
-3. Upload the new `.msix` on the Packages page of the current Store submission.
-4. Add the store images and descriptions (see `packaging/msstore/STORE-LISTING.md`).
-5. Pricing: free now, then 2.99 USD (39.00 ZAR in South Africa) after one month.
-6. Set the privacy policy URL, then submit.
+1. Review the v12.0.0 preview screenshots.
+2. Push to GitHub when approved.
+3. Upload the v12 `.msix` on the Packages page of the current Store submission.
+4. Store images / descriptions (`packaging/msstore/STORE-LISTING.md`), pricing, privacy URL, then submit.

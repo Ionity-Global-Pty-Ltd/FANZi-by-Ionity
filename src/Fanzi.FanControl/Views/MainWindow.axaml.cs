@@ -75,7 +75,15 @@ public partial class MainWindow : Window
         bool has = Classes.Contains("compact-tabs");
         if (compact && !has) Classes.Add("compact-tabs");
         else if (!compact && has) Classes.Remove("compact-tabs");
+
+        // v12: the centred "AI THERMAL INTELLIGENCE" tagline hides when the title bar gets narrow so it never
+        // collides with the thermal chip / Overlay / Gear buttons.
+        if (this.FindControl<StackPanel>("TitleSubtitlePanel") is { } subtitle)
+            subtitle.IsVisible = width >= TitleSubtitleMinWidth;
     }
+
+    /// <summary>v12: below this window width the title-bar tagline is hidden to keep the right controls clear.</summary>
+    internal const double TitleSubtitleMinWidth = 1300;
 
     // ── Mouse-Following Sensing Aura + Ionity Mario Hover/Click Relations ──
     private Control? _lastHoveredInteractive;
