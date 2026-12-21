@@ -13,6 +13,8 @@ Saved 2026-12-21 · © Ionity Global (Pty) Ltd · proprietary, not open source �
 | Title bar | Centred tagline auto-hides below 1300 px so it never collides with the thermal chip / Overlay / Gear |
 | Version | 12.0.0 (app, installer csproj, Inno script, MSIX default 12.0.0.0, About card, README, Store listing) |
 | Tests | Unit tests pass; normal-state render harness pass |
+| Installer (normal EXE) | `dist/FANZi-by-Ionity-Setup-v12.0.0-win-x64.exe` (52 MB) built with Inno Setup 6.7.3 from `publish/win-x64` (v12.0.0 unpacked) and signed with the Ionity Global code-signing certificate (SHA256 `7B48213C716312C2A0969D6CF0C0A5AA24BBD2D1CBAF3A081BD62DC18F7C5473`) |
+| MSIX (Store) | `dist/msstore/FANZi-by-Ionity-v12.0.0.0-win-x64.msix` (58 MB, SHA256 `C4E708087E1FBDA33E2C0909958505777F100EBFDBE6D18F5A13C4101BEEF090`) |
 | Distribution | Local preview only — **not** pushed to GitHub, **not** uploaded to Microsoft Store |
 
 ## MSIX / Microsoft Store notes
