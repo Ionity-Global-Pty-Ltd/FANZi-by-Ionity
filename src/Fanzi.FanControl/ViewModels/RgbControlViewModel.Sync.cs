@@ -137,8 +137,13 @@ public partial class RgbControlViewModel
 
             if (FollowWindowsLighting && state.Color is RgbColor c && _aiOverride is null && c != PrimaryColor)
             {
-                PrimaryColor = c;
-                SyncPrimarySliders();
+                _syncingLookFromExternal = true;
+                try
+                {
+                    PrimaryColor = c;
+                    SyncPrimarySliders();
+                }
+                finally { _syncingLookFromExternal = false; }
                 AiLightingStatus = $"Following Windows {(state.UsesAccentColor ? "accent colour" : "Dynamic Lighting colour")} {c.ToHex()}.";
             }
         }

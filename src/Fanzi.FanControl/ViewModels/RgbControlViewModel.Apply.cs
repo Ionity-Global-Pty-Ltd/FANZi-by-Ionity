@@ -172,11 +172,29 @@ public partial class RgbControlViewModel
         }
     }
 
+    /// <summary>Set while an external source (e.g. Follow Windows Dynamic Lighting) updates the look — not a manual choice.</summary>
+    internal bool _syncingLookFromExternal;
+    private bool _pausingAmbient;
+
+    /// <summary>
+    /// v11: any manual change to the effect, colours, speed or brightness pauses Smart Ambient so the change
+    /// actually shows on the lights. Before v11 only the swatch / effect chips did this, so with Auto on
+    /// (the default) dragging the R/G/B, brightness or speed sliders appeared to do nothing.
+    /// </summary>
+    private void PauseAmbientForManualLook()
+    {
+        if (!SmartAmbientEnabled || _pausingAmbient || _applyingLookSettings || _syncingAuto || _syncingLookFromExternal) return;
+        _pausingAmbient = true;
+        try { TakeManualControl(); }
+        finally { _pausingAmbient = false; }
+    }
+
     private void OnLookPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
             case nameof(SelectedEffect) or nameof(PrimaryColor) or nameof(SecondaryColor) or nameof(SpeedMultiplier) or nameof(Brightness):
+                PauseAmbientForManualLook();
                 RefreshPending();
                 break;
             case nameof(SmartAmbientEnabled) when !_syncingAuto && !_applyingLookSettings:

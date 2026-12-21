@@ -356,11 +356,11 @@
                 <Panel Grid.Row="1">
                     <Button Command="{Binding OmniVm.ToggleSidebarCommand}" Classes="primary"
                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" ZIndex="15"
-                            Padding="9,3.5" CornerRadius="8"
+                            Padding="7,3" CornerRadius="8"
                             ToolTip.Tip="Pull out the Left-Side IONITY Studios &amp; Tools Drawer (all 27 Studios with Custom Icons, Dropdowns &amp; Slidebars)">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <Image Source="/Assets/Icons/ionity-tools.png" Width="12.5" Height="12.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                            <TextBlock Text="{Binding Loc.StudiosButtonLabel}" FontSize="10.5" FontWeight="Black" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Image Source="/Assets/Icons/ionity-tools.png" Width="12" Height="12" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                            <TextBlock Text="{Binding Loc.StudiosButtonLabel}" FontSize="10" FontWeight="Black" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 <LayoutTransformControl>
@@ -1255,6 +1255,10 @@
 
                             </StackPanel>
                         </ScrollViewer>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-dashboard.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.055" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1675,6 +1679,10 @@
                                 </ItemsControl>
                             </StackPanel>
                         </ScrollViewer>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-fans.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1855,6 +1863,10 @@
                             </Grid>
                             </StackPanel>
                         </ScrollViewer>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-sensors.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1864,6 +1876,10 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-rgb.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                             <views:RgbControlView DataContext="{Binding RgbControl}" Margin="0,12,0,0"/>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-rgb.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1873,6 +1889,10 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-tasks.png" Stretch="UniformToFill" Opacity="0.58" IsHitTestVisible="False"/>
                             <views:TaskManagerView DataContext="{Binding TaskManagerVm}" Margin="0,12,0,0"/>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-tasks.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1882,6 +1902,10 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-network.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                             <views:NetworkManagerView DataContext="{Binding NetworkManagerVm}" Margin="0,12,0,0"/>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-network.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1891,6 +1915,10 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-power.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                             <views:PowerMonitorView DataContext="{Binding PowerMonitorVm}" Margin="0,12,0,0"/>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-power.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1900,6 +1928,10 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-cleaner.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                             <views:SystemCleanerView DataContext="{Binding SystemCleanerVm}" Margin="0,12,0,0"/>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-cleaner.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1909,6 +1941,10 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-tools.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                             <views:ToolsView DataContext="{Binding ToolsVm}" Margin="0,12,0,0"/>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-tools.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -1918,6 +1954,10 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-bench.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                             <views:ThermalBenchView DataContext="{Binding BenchVm}" Margin="0,12,0,0"/>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-bench.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -2002,6 +2042,10 @@
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-alerts.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 
@@ -2047,28 +2091,123 @@
                                                     Classes="primary" Padding="14,7" FontSize="11.5" FontWeight="Bold"/>
                                         </Grid>
 
+                                        <!-- v11: the ten main global languages first (English, Mandarin, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu) -->
+                                        <TextBlock Text="{Binding Loc.AutomationMainLanguagesTag}" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#38BDF8"/>
                                         <WrapPanel Orientation="Horizontal">
                                             <Button Content="🌐 Auto" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="auto" Classes="ping-chip"/>
                                             <Button Content="🇬🇧 English" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="en" Classes="ping-chip"/>
+                                            <Button Content="🇨🇳 简体中文" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="zh-CN" Classes="ping-chip"/>
+                                            <Button Content="🇮🇳 हिन्दी" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="hi" Classes="ping-chip"/>
+                                            <Button Content="🇪🇸 Español" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="es" Classes="ping-chip"/>
+                                            <Button Content="🇫🇷 Français" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="fr" Classes="ping-chip"/>
+                                            <Button Content="🇸🇦 العربية" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ar" Classes="ping-chip"/>
+                                            <Button Content="🇧🇩 বাংলা" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="bn" Classes="ping-chip"/>
+                                            <Button Content="🇧🇷 Português" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="pt" Classes="ping-chip"/>
+                                            <Button Content="🇷🇺 Русский" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ru" Classes="ping-chip"/>
+                                            <Button Content="🇵🇰 اردو" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ur" Classes="ping-chip"/>
+                                        </WrapPanel>
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Button Content="🇩🇪 Deutsch" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="de" Classes="ping-chip"/>
+                                            <Button Content="🇯🇵 日本語" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ja" Classes="ping-chip"/>
+                                            <Button Content="🇰🇷 한국어" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ko" Classes="ping-chip"/>
+                                            <Button Content="🇹🇼 繁體中文" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="zh-TW" Classes="ping-chip"/>
                                             <Button Content="🇿🇦 Afrikaans" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="af" Classes="ping-chip"/>
                                             <Button Content="🇿🇦 isiZulu" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="zu" Classes="ping-chip"/>
-                                            <Button Content="🇩🇪 Deutsch" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="de" Classes="ping-chip"/>
-                                            <Button Content="🇫🇷 Français" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="fr" Classes="ping-chip"/>
-                                            <Button Content="🇪🇸 Español" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="es" Classes="ping-chip"/>
-                                            <Button Content="🇧🇷 Português" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="pt" Classes="ping-chip"/>
                                             <Button Content="🇳🇱 Nederlands" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="nl" Classes="ping-chip"/>
                                             <Button Content="🇮🇹 Italiano" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="it" Classes="ping-chip"/>
                                             <Button Content="🇵🇱 Polski" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="pl" Classes="ping-chip"/>
-                                            <Button Content="🇷🇺 Русский" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ru" Classes="ping-chip"/>
+                                            <Button Content="🇺🇦 Українська" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="uk" Classes="ping-chip"/>
                                             <Button Content="🇹🇷 Türkçe" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="tr" Classes="ping-chip"/>
-                                            <Button Content="🇸🇦 العربية" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ar" Classes="ping-chip"/>
-                                            <Button Content="🇮🇳 हिन्दी" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="hi" Classes="ping-chip"/>
-                                            <Button Content="🇨🇳 简体中文" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="zh-CN" Classes="ping-chip"/>
-                                            <Button Content="🇹🇼 繁體中文" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="zh-TW" Classes="ping-chip"/>
-                                            <Button Content="🇯🇵 日本語" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ja" Classes="ping-chip"/>
-                                            <Button Content="🇰🇷 한국어" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ko" Classes="ping-chip"/>
                                         </WrapPanel>
                                     </StackPanel>
+                                </Border>
+
+                                <!-- v11 Automation Center: schedule cooling, RGB, cleaner, power & safety to run by themselves -->
+                                <Border Classes="card-accent" x:Name="AutomationCenterCard" Padding="18,14" ClipToBounds="True">
+                                    <Panel>
+                                        <Image Source="/Assets/Icons/ionity-autopilot.png" Width="150" Height="150"
+                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-24,-36"
+                                               Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Classes="pill info" Padding="6,3" VerticalAlignment="Center">
+                                                    <Image Source="/Assets/Icons/ionity-autopilot.png" Width="18" Height="18" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Loc.AutomationTitle}" FontSize="16" FontWeight="Black" Foreground="#E8F0FF"/>
+                                                    <TextBlock Text="{Binding Loc.AutomationSubtitle}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="2" x:Name="AutomationEnabledToggle" IsChecked="{Binding AutomationEnabled, Mode=TwoWay}"
+                                                              OnContent="On" OffContent="Off" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                              ToolTip.Tip="{Binding Loc.AutomationEnableLabel}" AutomationProperties.Name="Scheduled automation"/>
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="1.7*,1.35*,Auto,Auto" ColumnSpacing="8">
+                                                <StackPanel Grid.Column="0" Spacing="3">
+                                                    <TextBlock Text="{Binding Loc.AutomationActionLabel}" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6"/>
+                                                    <ComboBox x:Name="AutomationActionCombo" ItemsSource="{Binding Loc.AutomationActionChoices}"
+                                                              SelectedIndex="{Binding NewAutomationActionIndex, Mode=TwoWay}"
+                                                              HorizontalAlignment="Stretch" FontSize="11.5" Padding="9,5"
+                                                              AutomationProperties.Name="Automation action"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Spacing="3">
+                                                    <TextBlock Text="{Binding Loc.AutomationTriggerLabel}" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6"/>
+                                                    <ComboBox x:Name="AutomationTriggerCombo" ItemsSource="{Binding Loc.AutomationTriggerChoices}"
+                                                              SelectedIndex="{Binding NewAutomationTriggerIndex, Mode=TwoWay}"
+                                                              HorizontalAlignment="Stretch" FontSize="11.5" Padding="9,5"
+                                                              AutomationProperties.Name="Automation trigger"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="3">
+                                                    <TextBlock Text="{Binding Loc.AutomationTimeLabel}" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6"/>
+                                                    <ComboBox x:Name="AutomationHourCombo" Width="88" ItemsSource="{Binding Loc.AutomationHourChoices}"
+                                                              SelectedIndex="{Binding NewAutomationHourIndex, Mode=TwoWay}"
+                                                              HorizontalAlignment="Stretch" FontSize="11.5" Padding="9,5"
+                                                              AutomationProperties.Name="Automation hour"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="3" x:Name="AutomationAddButton" Content="{Binding Loc.AutomationAddButton}"
+                                                        Command="{Binding AddAutomationRuleCommand}" Classes="primary"
+                                                        Padding="14,7" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Bottom"
+                                                        ToolTip.Tip="{Binding Loc.AutomationSubtitle}"/>
+                                            </Grid>
+
+                                            <TextBlock Text="{Binding Loc.AutomationEnableHint}" Classes="muted" FontSize="10.5" TextWrapping="Wrap"/>
+
+                                            <Border IsVisible="{Binding ShowAutomationEmpty}" Classes="tile" Padding="12,9" Background="#AA071020">
+                                                <TextBlock x:Name="AutomationEmptyText" Text="{Binding Loc.AutomationEmpty}" FontSize="11" Foreground="#88A8CC" TextWrapping="Wrap"/>
+                                            </Border>
+
+                                            <ItemsControl x:Name="AutomationRulesList" ItemsSource="{Binding AutomationRules}" IsVisible="{Binding HasAutomationRules}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="model:AutomationRule">
+                                                        <Border Classes="tile" Padding="12,8" Margin="0,0,0,6" Background="#CC091326">
+                                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                                                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" VerticalAlignment="Center"
+                                                                          ToolTip.Tip="Enable or pause this rule" AutomationProperties.Name="Enable automation rule"/>
+                                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Summary}" FontSize="12" FontWeight="Bold" Foreground="#E8F0FF" TextWrapping="Wrap"/>
+                                                                    <TextBlock Text="{Binding LastRunStatus}" FontSize="10" Foreground="#34D399" TextWrapping="Wrap"
+                                                                               IsVisible="{Binding LastRunStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                                </StackPanel>
+                                                                <Button Grid.Column="2" Classes="ghost" Padding="10,4" FontSize="10.5" VerticalAlignment="Center"
+                                                                        Content="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).Loc.AutomationRunNow}"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RunAutomationRuleNowCommand}"
+                                                                        CommandParameter="{Binding}"/>
+                                                                <Button Grid.Column="3" Classes="danger" Padding="10,4" FontSize="10.5" VerticalAlignment="Center"
+                                                                        Content="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).Loc.AutomationRemove}"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RemoveAutomationRuleCommand}"
+                                                                        CommandParameter="{Binding}"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <TextBlock x:Name="AutomationStatusText" Text="{Binding AutomationStatusText}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="1" x:Name="AutomationMessageText" Text="{Binding AutomationMessage}" FontSize="11" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Panel>
                                 </Border>
 
                                 <!-- 4.5.1 Updates: check, update in place, automatic check on/off -->
@@ -2517,6 +2656,10 @@
 
                             </StackPanel>
                         </ScrollViewer>
+                            <!-- v11: translucent IONITY icon watermark (same glass language as the main page) -->
+                            <Image Source="/Assets/Icons/ionity-settings.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
 

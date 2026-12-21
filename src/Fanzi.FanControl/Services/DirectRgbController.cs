@@ -118,10 +118,30 @@ public sealed class DirectRgbController : IRgbService, IDisposable
     public Task SetDeviceColorsAsync(int deviceIndex, RgbColor[] colors, CancellationToken cancellationToken = default)
     {
         _frameCounter++;
+        if (colors is { Length: > 0 })
+            StoreVirtualColor(deviceIndex, AverageColor(colors));
         if (_bridge?.IsConnected == true)
             return _bridge.SetDeviceColorsAsync(deviceIndex, colors, cancellationToken);
 
         return Task.CompletedTask;
+    }
+
+    private void StoreVirtualColor(int deviceIndex, RgbColor color)
+    {
+        lock (_lock)
+        {
+            if (deviceIndex >= 0 && deviceIndex < _virtualDevices.Count)
+                _virtualDevices[deviceIndex].CurrentColor = color;
+        }
+    }
+
+    internal static RgbColor AverageColor(IReadOnlyList<RgbColor> colors)
+    {
+        if (colors.Count == 0) return RgbColor.Black;
+        long r = 0, g = 0, b = 0;
+        foreach (var c in colors) { r += c.R; g += c.G; b += c.B; }
+        int n = colors.Count;
+        return new RgbColor((byte)((r + n / 2) / n), (byte)((g + n / 2) / n), (byte)((b + n / 2) / n));
     }
 
     public Task SetAllDevicesColorAsync(RgbColor color, CancellationToken cancellationToken = default)
@@ -142,6 +162,8 @@ public sealed class DirectRgbController : IRgbService, IDisposable
     public Task SetDeviceZoneColorsAsync(int deviceIndex, RgbColor[] zoneColors, CancellationToken cancellationToken = default)
     {
         _frameCounter++;
+        if (zoneColors is { Length: > 0 })
+            StoreVirtualColor(deviceIndex, AverageColor(zoneColors));
         if (_bridge?.IsConnected == true)
             return _bridge.SetDeviceZoneColorsAsync(deviceIndex, zoneColors, cancellationToken);
 

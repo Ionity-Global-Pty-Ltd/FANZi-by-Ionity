@@ -54,6 +54,59 @@ public sealed class RgbControlViewModelOpenRgbTests : IDisposable
     }
 
     [Fact]
+    public void V11_Manual_sliders_and_brightness_pause_Smart_Ambient_so_changes_show()
+    {
+        using var vm = CreateVm();
+        vm.SmartAmbientEnabled = true;
+
+        // Brightness slider (direct two-way binding) used to be swallowed by Smart Ambient.
+        vm.Brightness = 0.4;
+        Assert.False(vm.SmartAmbientEnabled);
+        Assert.Equal(0.4, vm.Brightness);
+
+        vm.SmartAmbientEnabled = true;
+        vm.PrimaryR = 12; vm.PrimaryG = 34; vm.PrimaryB = 56;
+        vm.OnPrimarySliderChanged();
+        Assert.False(vm.SmartAmbientEnabled);
+        Assert.Equal(new RgbColor(12, 34, 56), vm.PrimaryColor);
+
+        vm.SmartAmbientEnabled = true;
+        vm.SecondaryR = 70; vm.SecondaryG = 80; vm.SecondaryB = 90;
+        vm.OnSecondarySliderChanged();
+        Assert.False(vm.SmartAmbientEnabled);
+        Assert.Equal(new RgbColor(70, 80, 90), vm.SecondaryColor);
+
+        // An external (Follow Windows) colour push must NOT pause Smart Ambient.
+        vm.SmartAmbientEnabled = true;
+        vm._syncingLookFromExternal = true;
+        vm.PrimaryColor = RgbColor.Teal;
+        vm._syncingLookFromExternal = false;
+        Assert.True(vm.SmartAmbientEnabled);
+    }
+
+    [Fact]
+    public void V11_Rainbow_brightness_is_applied_once()
+    {
+        var full = RgbEffectsEngine.Tick(1.2, RgbEffectType.Rainbow, RgbColor.Blue, RgbColor.Cyan, 1.0, 1.0, null, null, null);
+        var half = RgbEffectsEngine.Tick(1.2, RgbEffectType.Rainbow, RgbColor.Blue, RgbColor.Cyan, 1.0, 0.5, null, null, null);
+        Assert.InRange(Math.Abs(half.R - full.R * 0.5), 0, 1.0);
+        Assert.InRange(Math.Abs(half.G - full.G * 0.5), 0, 1.0);
+        Assert.InRange(Math.Abs(half.B - full.B * 0.5), 0, 1.0);
+    }
+
+    [Fact]
+    public async Task V11_DirectRgbController_tracks_frames_for_virtual_devices()
+    {
+        using var controller = new DirectRgbController();
+        controller.AutoDiscoverFromFanChannels(Array.Empty<FanChannelSnapshot>());
+        await controller.SetDeviceColorsAsync(0, new[] { RgbColor.Red, RgbColor.Blue });
+        Assert.Equal(new RgbColor(128, 50, 128), controller.VirtualDevices[0].CurrentColor);
+
+        await controller.SetDeviceZoneColorsAsync(0, new[] { RgbColor.Green });
+        Assert.Equal(RgbColor.Green, controller.VirtualDevices[0].CurrentColor);
+    }
+
+    [Fact]
     public void AllowDownload_AutomaticThrottled_UserActionsBypassAndRestartWindow()
     {
         using var vm = CreateVm();

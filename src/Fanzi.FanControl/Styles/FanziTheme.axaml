@@ -214,6 +214,15 @@
                         BoxShadow="0 0 12 1 #AA3B82F6" IsHitTestVisible="False" AdornerLayer.IsClipEnabled="False"/>
             </FocusAdornerTemplate>
 
+            <!-- v11: dark ComboBox dropdown resources (Fluent's defaults fall back to light surfaces) -->
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#0A1529"/>
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2B4B80"/>
+            <SolidColorBrush x:Key="ComboBoxDropDownForeground" Color="#E2EEFF"/>
+            <SolidColorBrush x:Key="ComboBoxDropDownSeparatorBrush" Color="#1C3359"/>
+            <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#D6E6FA"/>
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#15294D"/>
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#1E3A6E"/>
+
             <!-- ── Converters ────────────────────────────────────────────── -->
             <conv:TemperatureToBrushConverter x:Key="TemperatureToBrush"/>
             <conv:TemperatureToGradientConverter x:Key="TemperatureToGradient"/>
@@ -801,13 +810,32 @@
     <Style Selector="ComboBox:focus /template/ Border#Background">
         <Setter Property="BorderBrush" Value="#3B82F6"/>
     </Style>
+    <!-- v11 dropdown refinement: dark obsidian popup, clear hover + selected rows -->
+    <Style Selector="ComboBox /template/ Border#PopupBorder">
+        <Setter Property="Background" Value="#0A1529"/>
+        <Setter Property="BorderBrush" Value="#2B4B80"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="BoxShadow" Value="0 12 32 0 #99000000, inset 0 1 0 0 #22FFFFFF"/>
+    </Style>
     <Style Selector="ComboBoxItem">
         <Setter Property="Foreground" Value="#D6E6FA"/>
-        <Setter Property="CornerRadius" Value="6"/>
-        <Setter Property="Margin" Value="3,1"/>
+        <Setter Property="CornerRadius" Value="7"/>
+        <Setter Property="Margin" Value="2,1"/>
+        <Setter Property="Padding" Value="9,6"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#15294D"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
     <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
         <Setter Property="Background" Value="#1E3A6E"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#254887"/>
     </Style>
 
     <Style Selector="NumericUpDown">
@@ -1040,11 +1068,12 @@
             </LinearGradientBrush>
         </Setter>
         <Setter Property="Foreground" Value="#7A9BC0"/>
-        <Setter Property="FontSize" Value="9.8"/>
+        <Setter Property="FontSize" Value="9.2"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <!-- Tactile beveled folder-button tabs: all twelve stay on one row down to 1100 px and connect seamlessly into the folder below -->
-        <Setter Property="Padding" Value="2,5.5"/>
-        <Setter Property="Margin" Value="0,0,1,-1"/>
+        <!-- v11: balanced icon-to-label spacing with tighter outer padding so all twelve tabs stay fully visible at 1100 px -->
+        <Setter Property="Padding" Value="1,5.5"/>
+        <Setter Property="Margin" Value="0,0,0.5,-1"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
         <Setter Property="CornerRadius" Value="8,8,0,0"/>
@@ -1054,8 +1083,8 @@
         <Setter Property="ZIndex" Value="0"/>
         <Setter Property="HeaderTemplate">
             <DataTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <Image Classes="tab-icon-img" Width="13" Height="13" VerticalAlignment="Center"
+                <StackPanel Orientation="Horizontal" Spacing="2.25" VerticalAlignment="Center">
+                    <Image Classes="tab-icon-img" Width="13.5" Height="13.5" VerticalAlignment="Center"
                            RenderOptions.BitmapInterpolationMode="HighQuality"
                            Source="{Binding $parent[TabItem].(controls:TabIcon.Image)}"
                            IsVisible="{Binding $parent[TabItem].(controls:TabIcon.Image), Converter={x:Static ObjectConverters.IsNotNull}}"/>

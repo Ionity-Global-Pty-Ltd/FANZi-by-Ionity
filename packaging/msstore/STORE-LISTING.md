@@ -49,8 +49,8 @@ Because FANZi reads hardware thermal sensors & fan controllers via LibreHardware
   > - **RGB Studio & App Coexistence**: Unified OpenRGB lighting control with Smart Ambient scenes, Typing FX, and peaceful per-device sharing with vendor apps and Windows Dynamic Lighting.
   > - **Thermal Bench & System Tools**: Repeatable all-core cooling benchmark with grading, plus disk optimiser, drive health, task/network/power monitors, and a customizable floating Mini Overlay.
   > - **Privacy-First**: Zero ads, zero tracking, zero mandatory accounts. All sensor history and settings stay locally on your PC.
-- **What's New in Version 9.0.0**:
-  > Flagship v9.0.0 release of FANZi by Ionity: Signature Light Blue & Custom RGB running perimeter tracer, top-right Quick Settings & About Gear, Floating Ball Form overlay (1-click expand, minimize button & inline settings), 100% automated zero-lock Native Clipboard with smart Markdown/CSV transforms & Privacy Guard, Dual-Sensor CPU+VRM cooling safety guard, Universal Any-Board RGB sync, and 1-click automation dropdowns + carousels across all 12 tabs.
+- **What's New in Version 11.0.0**:
+  > FANZi by Ionity v11.0.0: the new Automation Center schedules cooling profiles, RGB scenes, cleaner tune-ups, power plans and the safety guard (daily, at startup, or on game-start / hot-CPU / idle events); the ten main global languages (English, 简体中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو — 22 languages in total) are fully localised with live switching; every tab now carries the translucent IONITY icon watermark; RGB responsiveness is fixed (manual slider and brightness changes pause Smart Ambient, rainbow brightness is accurate) and dropdowns, tabs and icon spacing are refined.
 - **Search Terms (7 max)**:
   `fan control`, `hardware monitor`, `cpu temperature`, `rgb control`, `gpu temp`, `cooling benchmark`, `pc telemetry`
 - **Privacy Policy URL**:
@@ -62,7 +62,7 @@ Because FANZi reads hardware thermal sensors & fan controllers via LibreHardware
 
 ## 3. Notes for Certification (Paste into Partner Center — `allowElevation` Removed!)
 
-> FANZi by Ionity v9.0 is a desktop hardware monitoring, thermal telemetry, fan curve, and RGB lighting utility for Windows 10/11.
+> FANZi by Ionity v11.0 is a desktop hardware monitoring, thermal telemetry, fan curve, and RGB lighting utility for Windows 10/11.
 >
 > **Resolution of 10.6.3 Capabilities (`allowElevation` removed)**:
 > Per certification feedback, the restricted `allowElevation` capability has been completely removed from `AppxManifest.xml` (only standard Desktop Bridge `runFullTrust` is declared), and the application manifest now runs cleanly at standard user level (`asInvoker`) with zero UAC elevation required to launch or use the app.

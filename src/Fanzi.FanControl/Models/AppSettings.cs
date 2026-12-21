@@ -269,11 +269,19 @@ public sealed class AppSettings
     /// <summary>9.1: Universal multi-language preference ("auto" = auto-detect OS language, or ISO code e.g. "en", "af", "de", "fr", "es", "zh-CN", "ja").</summary>
     public string LanguagePreference { get; set; } = "auto";
 
+    // ── 11.0 Automation Center ────────────────────────────────────────────────
+
+    /// <summary>11.0: master switch for the Automation Center — scheduled and event-driven rules run only while on.</summary>
+    public bool AutomationEnabled { get; set; } = true;
+
+    /// <summary>11.0: saved automation rules (daily schedules and event triggers).</summary>
+    public List<AutomationRule> AutomationRules { get; set; } = new();
+
     /// <summary>4.6: SMTP password protected with Windows DPAPI ("dpapi:…"); never clear text. Null = not saved.</summary>
     public string? SmtpPasswordProtected { get; set; }
 
     /// <summary>Settings schema version written by this build.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     /// <summary>
     /// Applies one-time migrations for settings created by older builds.
@@ -336,6 +344,15 @@ public sealed class AppSettings
         if (RgbSmbusPolicy is not ("Auto" or "Vendor" or "Fanzi")) RgbSmbusPolicy = "Auto";
         if (AutopilotGoal is not ("Quiet" or "Balanced" or "Cool")) AutopilotGoal = "Balanced";
         LanguagePreference = Fanzi.FanControl.Services.LocalizationService.NormalizePreferenceCode(LanguagePreference);
+        // v11 Automation Center: drop null / invalid rules and clamp the hour to a real clock hour.
+        AutomationRules = (AutomationRules ?? new List<AutomationRule>()).Where(r => r is not null).ToList();
+        foreach (var rule in AutomationRules)
+        {
+            if (string.IsNullOrWhiteSpace(rule.Id)) rule.Id = Guid.NewGuid().ToString("N");
+            if (!AutomationActions.IsValid(rule.Action)) rule.Action = AutomationActions.Balanced;
+            if (!AutomationTriggers.IsValid(rule.Trigger)) rule.Trigger = AutomationTriggers.Daily;
+            rule.Hour = Math.Clamp(rule.Hour, 0, 23);
+        }
         SmtpHost ??= string.Empty;
         SmtpUser ??= string.Empty;
         if (SmtpPort is < 1 or > 65535) SmtpPort = 587;

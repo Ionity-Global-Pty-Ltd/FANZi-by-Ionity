@@ -216,7 +216,7 @@ public sealed class OmniV60Tests
         string json = await http.GetStringAsync(server.BaseUrl + "api/status");
         Assert.Contains("\"ok\":true", json);
         Assert.Contains($"\"version\":\"{AppVersion.Display}\"", json);
-        Assert.Contains("\"version\":\"9.0.0\"", json);
+        Assert.Contains("\"version\":\"11.0.0\"", json);
         Assert.Contains("gearPopover", html);
         Assert.Contains("v9TabEnhancerBar", html);
 

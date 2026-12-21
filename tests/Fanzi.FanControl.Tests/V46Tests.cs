@@ -679,7 +679,7 @@ public sealed class V46RgbTakeOverTests
         Assert.True(upgraded.RgbSimpleMode);
         Assert.False(upgraded.RgbAuto);
         Assert.False(upgraded.RgbSmartAmbient);
-        Assert.Equal(8, upgraded.SettingsVersion);
+        Assert.Equal(AppSettings.CurrentVersion, upgraded.SettingsVersion);
     }
 }
 

@@ -55,7 +55,7 @@ public static class RgbEffectsEngine
         {
             RgbEffectType.Static          => primary,
             RgbEffectType.Pulse           => ComputePulse(t, primary, secondary),
-            RgbEffectType.Rainbow         => ComputeRainbow(t, brightness),
+            RgbEffectType.Rainbow         => ComputeRainbow(t),
             RgbEffectType.ColorWave       => ComputeWave(t, primary, secondary, deviceIndex, deviceCount),
             RgbEffectType.TemperatureReactive => ComputeTempReactive(cpuTempC, gpuTempC, t),
             RgbEffectType.CpuLoadReactive => ComputeLoadReactive(t, cpuLoadPct),
@@ -77,10 +77,12 @@ public static class RgbEffectsEngine
         return RgbColor.Lerp(secondary.Scale(0.05), primary, phase);
     }
 
-    private static RgbColor ComputeRainbow(double t, double brightness)
+    private static RgbColor ComputeRainbow(double t)
     {
+        // v11 fix: brightness is applied once by Tick() — before v11 rainbow included it again, so a
+        // 50 % brightness setting showed at 25 % (and Night dimming made it almost invisible).
         double hue = (t / RainbowPeriodSec * 360.0) % 360.0;
-        return RgbColor.FromHsv(hue, 1.0, brightness);
+        return RgbColor.FromHsv(hue, 1.0, 1.0);
     }
 
     private static RgbColor ComputeWave(

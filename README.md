@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-4.6.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-11.0.0-green"/>
 </p>
 
 <p align="center">
@@ -55,6 +55,8 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | Category | Details |
 |---|---|
 | 🌡️ **Temperature Monitoring** | CPU package, average, and hotspot temperatures; GPU core & hotspot temps |
+| ⏰ **Automation Center (v11)** | Scheduled & event-driven rules: cooling profiles, RGB scenes, cleaner, power plans and safety guard — daily, startup, game-start, hot-CPU or idle |
+| 🌐 **Languages (v11)** | 22 languages with OS auto-detect and live zero-restart switching; the world's ten main languages are fully translated |
 | ⚡ **Load & Clock Tracking** | CPU total load %, per-core readings, average clock MHz, package power (W) |
 | 🎮 **GPU Telemetry** | GPU load %, core clock MHz, power draw, VRAM usage |
 | 🌀 **Fan Telemetry** | Per-channel RPM display for all fans detected by LibreHardwareMonitor |
@@ -70,6 +72,33 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | ⌨ **Typing FX (4.3)** | Keystrokes become light: Ripple, Pulse, Line, Area, Fireworks, Typewriter, Matrix rain, Typing heat — on the keyboard where you hit the key and across RAM, GPU, strips and mouse |
 | 🔥 **Thermal Bench (4.3)** | Repeatable all-core cooling benchmark with a 0–100 score, grade, fan-lag / recovery metrics, run history and CSV export |
 | ▤ **RAM lighting that sticks (4.3)** | ENE DRAM mirrored on two SMBus ports is driven exactly once, SMBus writes are rate-limited, and **Re-sync RAM** recovers a stuck controller without a reboot |
+
+### What's new in v11.0.0
+
+**Automation Center.** A new card at the top of Settings schedules FANZi to run by itself: pick an action
+(cooling profile, RGB scene, cleaner tune-up, power plan or the safety guard), a trigger (every day at a chosen
+hour, at FANZi startup, when a game starts, when the CPU reaches 80 °C, or when the PC goes idle) and press
+*Add rule*. Rules can be switched on/off individually, run now, removed, and survive restarts. The scheduling
+logic is pure and unit-tested (`AutomationEngine`).
+
+**Ten main global languages — 22 languages in total.** The world's ten most-spoken languages — English, 简体中文,
+हिन्दी, Español, Français, العربية, বাংলা, Português, Русский and اردو — are listed first and fully translated
+(including the new Automation Center), followed by Deutsch, 日本語, 한국어, 繁體中文, Afrikaans, isiZulu, Nederlands,
+Italiano, Polski, Українська and Türkçe. OS auto-detect now maps `bn`/`ur` cultures too, and Urdu joins Arabic as
+right-to-left.
+
+**Translucent icon watermarks on every tab.** All twelve tabs now show their own large, low-opacity IONITY icon
+in the glass background — the same visual language as the dashboard hero and HUD tiles.
+
+**RGB fixes.**
+- Dragging the R/G/B, brightness or speed sliders (or picking a mood / studio scene) now pauses Smart Ambient so
+  the change shows immediately. Before, Auto — which is on by default — kept overriding manual edits.
+- Rainbow brightness is applied once (it was squared, so 50 % showed at 25 %); night dimming no longer dims
+  rainbow to near-black.
+- The built-in `DirectRgbController` now tracks per-LED and per-zone frames on its virtual devices.
+
+**Refined controls.** Dark, consistent ComboBox dropdown popups with clear hover/selected rows; roomier tab
+headers with larger, properly spaced icons; the Settings language picker shows the ten main languages first.
 
 ### What's new in v4.6.0
 

@@ -828,7 +828,7 @@ public sealed partial class ToolsViewModel
         string snippet = value switch
         {
             1 => "Ionity Global (Pty) Ltd — Official Technical Readout · https://www.ionity.co.za · ai@ionity.today",
-            2 => "| System / Module | Status | Notes |\n| --- | --- | --- |\n| Core Node | Online | Verified by FANZi v9.0 |",
+            2 => $"| System / Module | Status | Notes |\n| --- | --- | --- |\n| Core Node | Online | Verified by FANZi {AppVersion.ShortLabel} |",
             3 => "ipconfig /flushdns; netsh winsock reset; netsh int ip reset",
             4 => $"[Verified {DateTime.Now:yyyy-MM-dd HH:mm}] — FANZi IO-nity Automated Diagnostic Pass.",
             _ => ""

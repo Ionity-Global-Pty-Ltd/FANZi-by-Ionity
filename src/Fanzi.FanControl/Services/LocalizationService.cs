@@ -20,29 +20,42 @@ public sealed class LocalizationService : ObservableObject
 
     public const string AutoCode = "auto";
 
+    // v11: the ten most-spoken languages on Earth come first (English, Mandarin Chinese, Hindi, Spanish,
+    // French, Arabic, Bengali, Portuguese, Russian, Urdu), followed by the regional favourites.
+    // Order inside the list is also the order of the Settings dropdown and quick-switch chips.
     public static IReadOnlyList<LanguageOption> SupportedLanguages { get; } = new List<LanguageOption>
     {
         new("auto",  "🌐 Auto (Detect System Language)", "AUTO", "System"),
         new("en",    "🇬🇧 English",                       "EN",   "English"),
+        new("zh-CN", "🇨🇳 简体中文 (Chinese Simplified)",  "ZH",   "简体中文"),
+        new("hi",    "🇮🇳 हिन्दी (Hindi)",                 "HI",   "हिन्दी"),
+        new("es",    "🇪🇸 Español (Spanish)",             "ES",   "Español"),
+        new("fr",    "🇫🇷 Français (French)",             "FR",   "Français"),
+        new("ar",    "🇸🇦 العربية (Arabic)",              "AR",   "العربية"),
+        new("bn",    "🇧🇩 বাংলা (Bengali)",               "BN",   "বাংলা"),
+        new("pt",    "🇧🇷 Português (Portuguese)",        "PT",   "Português"),
+        new("ru",    "🇷🇺 Русский (Russian)",             "RU",   "Русский"),
+        new("ur",    "🇵🇰 اردو (Urdu)",                  "UR",   "اردو"),
+        // Regional & additional languages
+        new("de",    "🇩🇪 Deutsch (German)",              "DE",   "Deutsch"),
+        new("ja",    "🇯🇵 日本語 (Japanese)",              "JA",   "日本語"),
+        new("ko",    "🇰🇷 한국어 (Korean)",                "KO",   "한국어"),
+        new("zh-TW", "🇹🇼 繁體中文 (Chinese Traditional)", "ZHT",  "繁體中文"),
         new("af",    "🇿🇦 Afrikaans",                     "AF",   "Afrikaans"),
         new("zu",    "🇿🇦 isiZulu",                       "ZU",   "isiZulu"),
-        new("de",    "🇩🇪 Deutsch (German)",              "DE",   "Deutsch"),
-        new("fr",    "🇫🇷 Français (French)",             "FR",   "Français"),
-        new("es",    "🇪🇸 Español (Spanish)",             "ES",   "Español"),
-        new("pt",    "🇧🇷 Português (Portuguese)",        "PT",   "Português"),
         new("nl",    "🇳🇱 Nederlands (Dutch)",            "NL",   "Nederlands"),
         new("it",    "🇮🇹 Italiano (Italian)",            "IT",   "Italiano"),
         new("pl",    "🇵🇱 Polski (Polish)",               "PL",   "Polski"),
-        new("ru",    "🇷🇺 Русский (Russian)",             "RU",   "Русский"),
         new("uk",    "🇺🇦 Українська (Ukrainian)",        "UK",   "Українська"),
         new("tr",    "🇹🇷 Türkçe (Turkish)",              "TR",   "Türkçe"),
-        new("ar",    "🇸🇦 العربية (Arabic)",              "AR",   "العربية"),
-        new("hi",    "🇮🇳 हिन्दी (Hindi)",                 "HI",   "हिन्दी"),
-        new("zh-CN", "🇨🇳 简体中文 (Chinese Simplified)",  "ZH",   "简体中文"),
-        new("zh-TW", "🇹🇼 繁體中文 (Chinese Traditional)", "ZHT",  "繁體中文"),
-        new("ja",    "🇯🇵 日本語 (Japanese)",              "JA",   "日本語"),
-        new("ko",    "🇰🇷 한국어 (Korean)",                "KO",   "한국어"),
     };
+
+    /// <summary>v11: the ten main global languages, in order (excluding "auto").</summary>
+    public static IReadOnlyList<string> MainGlobalLanguageCodes { get; } = new[] { "en", "zh-CN", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur" };
+
+    /// <summary>True when <paramref name="code"/> is one of the ten main global languages.</summary>
+    public static bool IsMainGlobalLanguage(string? code) =>
+        code is not null && MainGlobalLanguageCodes.Contains(code, StringComparer.OrdinalIgnoreCase);
 
     private string _preferenceCode = AutoCode;
     private string _resolvedCode = "en";
@@ -57,7 +70,8 @@ public sealed class LocalizationService : ObservableObject
 
     public string PreferenceCode => _preferenceCode;
     public string ResolvedCode => _resolvedCode;
-    public bool IsRightToLeft => string.Equals(_resolvedCode, "ar", StringComparison.OrdinalIgnoreCase);
+    public bool IsRightToLeft => string.Equals(_resolvedCode, "ar", StringComparison.OrdinalIgnoreCase)
+                              || string.Equals(_resolvedCode, "ur", StringComparison.OrdinalIgnoreCase);
 
     public string ActiveBadgeText
     {
@@ -139,6 +153,8 @@ public sealed class LocalizationService : ObservableObject
             "tr" => "tr",
             "ar" => "ar",
             "hi" => "hi",
+            "bn" => "bn",
+            "ur" => "ur",
             "ja" => "ja",
             "ko" => "ko",
             _ => "en"
@@ -200,6 +216,10 @@ public sealed class LocalizationService : ObservableObject
     {
         if (Translations.TryGetValue(_resolvedCode, out var table) && table.TryGetValue(key, out var val))
             return val;
+        if (V11Translations.TryGetValue(_resolvedCode, out var v11) && v11.TryGetValue(key, out var v11Val))
+            return v11Val;
+        if (V11Translations.TryGetValue("en", out var enV11) && enV11.TryGetValue(key, out var enV11Val))
+            return enV11Val;
         if (Translations["en"].TryGetValue(key, out var fallback))
             return fallback;
         return key;
@@ -287,6 +307,99 @@ public sealed class LocalizationService : ObservableObject
     public string RgbTitle                => Get("RgbTitle");
     public string FansTitle               => Get("FansTitle");
     public string SensorsTitle            => Get("SensorsTitle");
+
+    // v11 Automation Center & language refinements
+    public string AutomationTitle            => Get("AutomationTitle");
+    public string AutomationSubtitle         => Get("AutomationSubtitle");
+    public string AutomationEnableLabel      => Get("AutomationEnableLabel");
+    public string AutomationEnableHint       => Get("AutomationEnableHint");
+    public string AutomationActionLabel      => Get("AutomationActionLabel");
+    public string AutomationTriggerLabel     => Get("AutomationTriggerLabel");
+    public string AutomationTimeLabel        => Get("AutomationTimeLabel");
+    public string AutomationAddButton        => Get("AutomationAddButton");
+    public string AutomationEmpty            => Get("AutomationEmpty");
+    public string AutomationRunNow           => Get("AutomationRunNow");
+    public string AutomationRemove           => Get("AutomationRemove");
+    public string AutomationStatusIdle       => Get("AutomationStatusIdle");
+    public string AutomationStatusPaused     => Get("AutomationStatusPaused");
+    public string AutomationStatusNext       => Get("AutomationStatusNext");
+    public string AutomationSaved            => Get("AutomationSaved");
+    public string AutomationRan              => Get("AutomationRan");
+    public string AutomationMainLanguagesTag => Get("AutomationMainLanguagesTag");
+    public string TriggerDaily               => Get("TriggerDaily");
+    public string TriggerStartup             => Get("TriggerStartup");
+    public string TriggerOnGame              => Get("TriggerOnGame");
+    public string TriggerOnHot               => Get("TriggerOnHot");
+    public string TriggerOnIdle              => Get("TriggerOnIdle");
+    public string ActionBalanced             => Get("ActionBalanced");
+    public string ActionQuiet                => Get("ActionQuiet");
+    public string ActionCool                 => Get("ActionCool");
+    public string ActionRgbIonity            => Get("ActionRgbIonity");
+    public string ActionRgbViolet            => Get("ActionRgbViolet");
+    public string ActionRgbThermal           => Get("ActionRgbThermal");
+    public string ActionRgbRainbow           => Get("ActionRgbRainbow");
+    public string ActionRgbBlackout          => Get("ActionRgbBlackout");
+    public string ActionClean                => Get("ActionClean");
+    public string ActionTrimRam              => Get("ActionTrimRam");
+    public string ActionSelfHeal             => Get("ActionSelfHeal");
+    public string ActionPowerEco             => Get("ActionPowerEco");
+    public string ActionPowerPerf            => Get("ActionPowerPerf");
+    public string AutomationNever            => Get("AutomationNever");
+
+    /// <summary>Localized choices for the Automation Center "Action" dropdown (same order as <see cref="Models.AutomationActions.All"/>).</summary>
+    public IReadOnlyList<string> AutomationActionChoices => new[]
+    {
+        ActionBalanced, ActionQuiet, ActionCool,
+        ActionRgbIonity, ActionRgbViolet, ActionRgbThermal, ActionRgbRainbow, ActionRgbBlackout,
+        ActionClean, ActionTrimRam, ActionSelfHeal,
+        ActionPowerEco, ActionPowerPerf,
+    };
+
+    /// <summary>Localized choices for the Automation Center "When" dropdown (same order as <see cref="Models.AutomationTriggers.All"/>).</summary>
+    public IReadOnlyList<string> AutomationTriggerChoices => new[]
+    {
+        TriggerDaily, TriggerStartup, TriggerOnGame, TriggerOnHot, TriggerOnIdle,
+    };
+
+    /// <summary>24 clock hours ("00:00" … "23:00") for the Automation Center hour dropdown.</summary>
+    public IReadOnlyList<string> AutomationHourChoices { get; } = CreateHourChoices();
+
+    private static IReadOnlyList<string> CreateHourChoices()
+    {
+        var hours = new string[24];
+        for (int h = 0; h < 24; h++) hours[h] = $"{h:D2}:00";
+        return hours;
+    }
+
+    /// <summary>Localized display label for a rule action key.</summary>
+    public string AutomationActionLabelFor(string? action) => action switch
+    {
+        Models.AutomationActions.Balanced => ActionBalanced,
+        Models.AutomationActions.Quiet => ActionQuiet,
+        Models.AutomationActions.Cool => ActionCool,
+        Models.AutomationActions.RgbIonity => ActionRgbIonity,
+        Models.AutomationActions.RgbViolet => ActionRgbViolet,
+        Models.AutomationActions.RgbThermal => ActionRgbThermal,
+        Models.AutomationActions.RgbRainbow => ActionRgbRainbow,
+        Models.AutomationActions.RgbBlackout => ActionRgbBlackout,
+        Models.AutomationActions.Clean => ActionClean,
+        Models.AutomationActions.TrimRam => ActionTrimRam,
+        Models.AutomationActions.SelfHeal => ActionSelfHeal,
+        Models.AutomationActions.PowerEco => ActionPowerEco,
+        Models.AutomationActions.PowerPerf => ActionPowerPerf,
+        _ => action ?? "",
+    };
+
+    /// <summary>Localized display label for a rule trigger key.</summary>
+    public string AutomationTriggerLabelFor(string? trigger) => trigger switch
+    {
+        Models.AutomationTriggers.Daily => TriggerDaily,
+        Models.AutomationTriggers.Startup => TriggerStartup,
+        Models.AutomationTriggers.OnGame => TriggerOnGame,
+        Models.AutomationTriggers.OnHot => TriggerOnHot,
+        Models.AutomationTriggers.OnIdle => TriggerOnIdle,
+        _ => trigger ?? "",
+    };
 
     private static Dictionary<string, string> MakeTable(
         string aiSubtitle, string gearBtn, string studiosBtn,
@@ -602,5 +715,428 @@ public sealed class LocalizationService : ObservableObject
             "엣지 오라 및 테두리 라인", "라인 속도", "안전 가드 작동", "자동 프로필", "전체 보드 RGB 동기화", "트레이로 닫기", "토스트 알림", "보관함 저장", "모든 설정 →",
             "업데이트", "지금 확인", "릴리스 노트", "자동으로 업데이트 확인", "경고 및 알림", "팝업 알림", "모양 및 접근성", "모션 줄이기",
             "네트워크 관리자 및 속도 제한기", "전원, 절전 및 배터리 허브", "시스템 클리너 및 최적화", "도구 및 유지보수 허브", "써멀 쿨링 벤치마크", "작업 및 프로세스 관리자", "유니버설 RGB 스튜디오", "팬 및 펌프 채널", "써멀 히트맵 및 센서"),
+
+        ["bn"] = MakeTable(
+            "AI থার্মাল ইন্টেলিজেন্স", "সেটিংস ▾", "স্টুডিও ▸",
+            "CPU তাপমাত্রা", "GPU তাপমাত্রা", "CPU লোড", "GPU লোড", "CPU ফ্যান", "RAM", "স্বাস্থ্য", "প্রোফাইল",
+            "ড্যাশবোর্ড", "ফ্যান", "সেন্সর", "RGB", "টাস্ক", "নেটওয়ার্ক", "পাওয়ার", "ক্লিনার", "টুলস", "বেঞ্চ", "অ্যালার্ট", "সেটিংস",
+            "অটোপাইলট", "শান্ত", "ভারসাম্যপূর্ণ", "ঠান্ডা", "গেম মোড AI", "AI থার্মাল কোচ", "AEDI কুলিং ফিঙ্গারপ্রিন্ট", "AEDI সেলফ-ডক্টর",
+            "আপনি কী করতে চান? — স্মার্ট কুইক-স্টার্ট", "সব ২৭টি স্টুডিও ▸",
+            "কো-পাইলট · অনুসন্ধান ও টেলিমেট্রি", "• সাথে সাথে অটোমেট করতে যেকোনো আইটেমে ক্লিক করুন:", "↔ সরাসরি ট্যাব সম্পর্ক", "• লাইভ পালস", "ক্লাউড সিঙ্ক", "Google দিয়ে সাইন ইন করুন",
+            "কুইক মেনু · ভাষা · ওভারলে · আউরা", "সর্বজনীন ভাষা ও অঞ্চল", "Windows সিস্টেম ভাষা স্বয়ংক্রিয়ভাবে শনাক্ত করে বা রিস্টার্ট ছাড়াই সাথে সাথে ভাষা বদলায়।", "সিস্টেম ভাষা ব্যবহার করুন",
+            "এজ আউরা ও বর্ডার লাইন", "লাইনের গতি", "সেফটি গার্ড সক্রিয়", "অটো-প্রোফাইল", "গ্লোবাল বোর্ড RGB", "ট্রেতে বন্ধ করুন", "টোস্ট অ্যালার্ট", "ভল্ট সংরক্ষণ", "সব সেটিংস →",
+            "আপডেট", "এখনই যাচাই করুন", "রিলিজ নোট", "স্বয়ংক্রিয়ভাবে আপডেট যাচাই করুন", "অ্যালার্ট ও বিজ্ঞপ্তি", "পপ-আপ বিজ্ঞপ্তি", "চেহারা ও অ্যাক্সেসিবিলিটি", "গতি কমিয়ে দিন",
+            "নেটওয়ার্ক ম্যানেজার ও ব্যান্ডউইথ লিমিটার", "পাওয়ার, স্লিপ ও ব্যাটারি হাব", "সিস্টেম ক্লিনার ও অপটিমাইজার", "টুলস ও রক্ষণাবেক্ষণ হাব", "থার্মাল কুলিং বেঞ্চমার্ক", "টাস্ক ও প্রসেস ম্যানেজার", "ইউনিভার্সাল RGB স্টুডিও", "ফ্যান ও পাম্প চ্যানেল", "থার্মাল হিটম্যাপ ও সেন্সর"),
+
+        ["ur"] = MakeTable(
+            "AI تھرمل انٹیلیجنس", "سیٹنگز ▾", "اسٹوڈیوز ▸",
+            "CPU درجہ حرارت", "GPU درجہ حرارت", "CPU لوڈ", "GPU لوڈ", "CPU فین", "ریم", "صحت", "پروفائل",
+            "ڈیش بورڈ", "فینز", "سینسرز", "RGB", "ٹاسکس", "نیٹ ورک", "پاور", "کلینر", "ٹولز", "بینچ", "الرٹس", "سیٹنگز",
+            "آٹو پائلٹ", "خاموش", "متوازن", "ٹھنڈا", "گیم موڈ AI", "AI تھرمل کوچ", "AEDI کولنگ فنگر پرنٹ", "AEDI سیلف ڈاکٹر",
+            "آپ کیا کرنا چاہیں گے؟ — سمارٹ کوئیک اسٹارٹ", "تمام 27 اسٹوڈیوز ▸",
+            "کو-پائلٹ · تلاش اور ٹیلی میٹری", "• فوری آٹومیشن کے لیے کسی بھی آئٹم پر کلک کریں:", "↔ براہ راست ٹیب تعلقات", "• لائیو پلس", "کلاؤڈ سنک", "Google سے سائن ان کریں",
+            "کوئیک مینو · زبان · اوورلے · آؤرا", "عالمی زبان اور علاقہ", "Windows سسٹم زبان خود بخود پہچانتا ہے یا ری اسٹارٹ کے بغیر فوراً تبدیل کریں۔", "سسٹم زبان استعمال کریں",
+            "ایج آؤرا اور بارڈر لائن", "لائن کی رفتار", "سیفٹی گارڈ فعال", "آٹو پروفائلز", "گلوبل بورڈ RGB", "ٹرے میں بند کریں", "ٹوسٹ الرٹس", "والٹ محفوظ کریں", "تمام سیٹنگز →",
+            "اپ ڈیٹس", "ابھی چیک کریں", "ریلیز نوٹس", "خودکار طور پر اپ ڈیٹس چیک کریں", "الرٹس اور اطلاعات", "پاپ اپ اطلاعات", "ظاہری شکل اور رسائی", "حرکت کم کریں",
+            "نیٹ ورک مینیجر اور بینڈوتھ لمیٹر", "پاور، سلیپ اور بیٹری ہب", "سسٹم کلینر اور آپٹیمائزر", "ٹولز اور مینٹیننس ہب", "تھرمل کولنگ بینچ مارک", "ٹاسک اور پروسیس مینیجر", "یونیورسل RGB اسٹوڈیو", "فین اور پمپ چینلز", "تھرمل ہیٹ میپ اور سینسرز"),
+    };
+
+    /// <summary>
+    /// v11: translations of the newer UI strings (Automation Center and friends). Kept separately so the
+    /// original positional table stays easy to extend. Every one of the ten main global languages has a
+    /// complete table; other languages fall back to English.
+    /// </summary>
+    private static readonly Dictionary<string, Dictionary<string, string>> V11Translations = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["en"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "Automation Center",
+            ["AutomationSubtitle"] = "Schedule FANZi actions — cooling profiles, RGB scenes, cleaner tune-ups and safety — so they run by themselves.",
+            ["AutomationEnableLabel"] = "Enable scheduled automation",
+            ["AutomationEnableHint"] = "Runs enabled rules in the background. Daily rules fire once per day at the chosen hour.",
+            ["AutomationActionLabel"] = "Action",
+            ["AutomationTriggerLabel"] = "When",
+            ["AutomationTimeLabel"] = "Hour",
+            ["AutomationAddButton"] = "Add rule",
+            ["AutomationEmpty"] = "No automation rules yet — pick an action, a trigger and an hour above, then press Add rule.",
+            ["AutomationRunNow"] = "Run now",
+            ["AutomationRemove"] = "Remove",
+            ["AutomationStatusIdle"] = "Automation ready — no rules scheduled yet.",
+            ["AutomationStatusPaused"] = "Automation is paused — rules stay saved but do not run.",
+            ["AutomationStatusNext"] = "Next automation:",
+            ["AutomationSaved"] = "Automation rules saved.",
+            ["AutomationRan"] = "Ran:",
+            ["AutomationMainLanguagesTag"] = "10 main global languages · 22 total",
+            ["TriggerDaily"] = "Every day at",
+            ["TriggerStartup"] = "At FANZi startup",
+            ["TriggerOnGame"] = "When a game starts",
+            ["TriggerOnHot"] = "When CPU ≥ 80 °C",
+            ["TriggerOnIdle"] = "When CPU load is under 15%",
+            ["ActionBalanced"] = "Cooling: Balanced profile",
+            ["ActionQuiet"] = "Cooling: Quiet (Whisper)",
+            ["ActionCool"] = "Cooling: Maximum boost",
+            ["ActionRgbIonity"] = "RGB: Signature Ionity Blue",
+            ["ActionRgbViolet"] = "RGB: Cyber Violet Wave",
+            ["ActionRgbThermal"] = "RGB: Thermal Reactive",
+            ["ActionRgbRainbow"] = "RGB: Hyper Rainbow",
+            ["ActionRgbBlackout"] = "RGB: Night Stealth Blackout",
+            ["ActionClean"] = "Cleaner: Express RAM + DNS tune-up",
+            ["ActionTrimRam"] = "Cleaner: Trim system memory",
+            ["ActionSelfHeal"] = "Alerts: Arm safety guard + self-heal",
+            ["ActionPowerEco"] = "Power: Ultra Eco saver",
+            ["ActionPowerPerf"] = "Power: High Performance",
+            ["AutomationNever"] = "Never",
+        },
+        ["zh-CN"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "自动化中心",
+            ["AutomationSubtitle"] = "定时执行 FANZi 操作：散热方案、RGB 灯效、清理优化与安全防护自动运行。",
+            ["AutomationEnableLabel"] = "启用定时自动化",
+            ["AutomationEnableHint"] = "后台运行已启用的规则；每日规则在所选小时触发一次。",
+            ["AutomationActionLabel"] = "动作",
+            ["AutomationTriggerLabel"] = "触发条件",
+            ["AutomationTimeLabel"] = "小时",
+            ["AutomationAddButton"] = "添加规则",
+            ["AutomationEmpty"] = "暂无自动化规则——请选择动作、触发条件和小时，然后点击“添加规则”。",
+            ["AutomationRunNow"] = "立即运行",
+            ["AutomationRemove"] = "移除",
+            ["AutomationStatusIdle"] = "自动化就绪——尚未安排规则。",
+            ["AutomationStatusPaused"] = "自动化已暂停——规则仍会保存但不会运行。",
+            ["AutomationStatusNext"] = "下一步自动化：",
+            ["AutomationSaved"] = "自动化规则已保存。",
+            ["AutomationRan"] = "已运行：",
+            ["AutomationMainLanguagesTag"] = "全球十大主要语言 · 共 22 种",
+            ["TriggerDaily"] = "每天于",
+            ["TriggerStartup"] = "FANZi 启动时",
+            ["TriggerOnGame"] = "游戏启动时",
+            ["TriggerOnHot"] = "CPU ≥ 80 °C 时",
+            ["TriggerOnIdle"] = "CPU 负载低于 15% 时",
+            ["ActionBalanced"] = "散热：均衡配置",
+            ["ActionQuiet"] = "散热：静音（低噪）",
+            ["ActionCool"] = "散热：强冷加速",
+            ["ActionRgbIonity"] = "RGB：Ionity 标志蓝",
+            ["ActionRgbViolet"] = "RGB：赛博紫波纹",
+            ["ActionRgbThermal"] = "RGB：温度响应",
+            ["ActionRgbRainbow"] = "RGB：炫彩彩虹",
+            ["ActionRgbBlackout"] = "RGB：夜间熄灭",
+            ["ActionClean"] = "清理：极速内存 + DNS 优化",
+            ["ActionTrimRam"] = "清理：整理系统内存",
+            ["ActionSelfHeal"] = "警报：启用安全卫士 + 自愈",
+            ["ActionPowerEco"] = "电源：超级节能",
+            ["ActionPowerPerf"] = "电源：高性能",
+            ["AutomationNever"] = "从未",
+        },
+        ["hi"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "ऑटोमेशन केंद्र",
+            ["AutomationSubtitle"] = "FANZi क्रियाओं को शेड्यूल करें — कूलिंग प्रोफ़ाइल, RGB दृश्य, क्लीनर ट्यून-अप और सुरक्षा — अपने आप चलें।",
+            ["AutomationEnableLabel"] = "शेड्यूल्ड ऑटोमेशन सक्षम करें",
+            ["AutomationEnableHint"] = "सक्षम नियम पृष्ठभूमि में चलते हैं। दैनिक नियम चुने घंटे पर दिन में एक बार चलते हैं।",
+            ["AutomationActionLabel"] = "क्रिया",
+            ["AutomationTriggerLabel"] = "कब",
+            ["AutomationTimeLabel"] = "घंटा",
+            ["AutomationAddButton"] = "नियम जोड़ें",
+            ["AutomationEmpty"] = "अभी कोई ऑटोमेशन नियम नहीं — ऊपर क्रिया, ट्रिगर और घंटा चुनें, फिर नियम जोड़ें दबाएं।",
+            ["AutomationRunNow"] = "अभी चलाएं",
+            ["AutomationRemove"] = "हटाएं",
+            ["AutomationStatusIdle"] = "ऑटोमेशन तैयार — अभी कोई नियम शेड्यूल नहीं।",
+            ["AutomationStatusPaused"] = "ऑटोमेशन रुका हुआ है — नियम सहेजे रहते हैं पर चलते नहीं।",
+            ["AutomationStatusNext"] = "अगला ऑटोमेशन:",
+            ["AutomationSaved"] = "ऑटोमेशन नियम सहेजे गए।",
+            ["AutomationRan"] = "चलाया:",
+            ["AutomationMainLanguagesTag"] = "10 मुख्य वैश्विक भाषाएं · कुल 22",
+            ["TriggerDaily"] = "हर दिन",
+            ["TriggerStartup"] = "FANZi शुरू होने पर",
+            ["TriggerOnGame"] = "गेम शुरू होने पर",
+            ["TriggerOnHot"] = "CPU ≥ 80 °C होने पर",
+            ["TriggerOnIdle"] = "CPU लोड 15% से कम होने पर",
+            ["ActionBalanced"] = "कूलिंग: संतुलित प्रोफ़ाइल",
+            ["ActionQuiet"] = "कूलिंग: शांत (व्हिस्पर)",
+            ["ActionCool"] = "कूलिंग: अधिकतम बूस्ट",
+            ["ActionRgbIonity"] = "RGB: सिग्नेचर Ionity ब्लू",
+            ["ActionRgbViolet"] = "RGB: साइबर वायलेट वेव",
+            ["ActionRgbThermal"] = "RGB: थर्मल रिएक्टिव",
+            ["ActionRgbRainbow"] = "RGB: हाइपर रेनबो",
+            ["ActionRgbBlackout"] = "RGB: नाइट स्टेल्थ ब्लैकआउट",
+            ["ActionClean"] = "क्लीनर: एक्सप्रेस RAM + DNS ट्यून-अप",
+            ["ActionTrimRam"] = "क्लीनर: सिस्टम मेमोरी ट्रिम",
+            ["ActionSelfHeal"] = "अलर्ट: सेफ़्टी गार्ड + सेल्फ़-हील सक्रिय",
+            ["ActionPowerEco"] = "पावर: अल्ट्रा इको",
+            ["ActionPowerPerf"] = "पावर: हाई परफ़ॉर्मेंस",
+            ["AutomationNever"] = "कभी नहीं",
+        },
+        ["es"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "Centro de Automatización",
+            ["AutomationSubtitle"] = "Programa acciones de FANZi: perfiles de refrigeración, escenas RGB, limpieza y seguridad se ejecutan solas.",
+            ["AutomationEnableLabel"] = "Activar automatización programada",
+            ["AutomationEnableHint"] = "Las reglas activas se ejecutan en segundo plano. Las diarias se lanzan una vez al día a la hora elegida.",
+            ["AutomationActionLabel"] = "Acción",
+            ["AutomationTriggerLabel"] = "Cuándo",
+            ["AutomationTimeLabel"] = "Hora",
+            ["AutomationAddButton"] = "Añadir regla",
+            ["AutomationEmpty"] = "Aún no hay reglas — elige una acción, un disparador y una hora arriba y pulsa Añadir regla.",
+            ["AutomationRunNow"] = "Ejecutar ahora",
+            ["AutomationRemove"] = "Quitar",
+            ["AutomationStatusIdle"] = "Automatización lista — aún no hay reglas programadas.",
+            ["AutomationStatusPaused"] = "La automatización está en pausa — las reglas se guardan pero no se ejecutan.",
+            ["AutomationStatusNext"] = "Próxima automatización:",
+            ["AutomationSaved"] = "Reglas de automatización guardadas.",
+            ["AutomationRan"] = "Ejecutado:",
+            ["AutomationMainLanguagesTag"] = "10 idiomas globales principales · 22 en total",
+            ["TriggerDaily"] = "Todos los días a las",
+            ["TriggerStartup"] = "Al iniciar FANZi",
+            ["TriggerOnGame"] = "Al iniciar un juego",
+            ["TriggerOnHot"] = "Cuando la CPU ≥ 80 °C",
+            ["TriggerOnIdle"] = "Cuando la carga de CPU es inferior al 15 %",
+            ["ActionBalanced"] = "Refrigeración: perfil Equilibrado",
+            ["ActionQuiet"] = "Refrigeración: Silencioso (Whisper)",
+            ["ActionCool"] = "Refrigeración: Potencia máxima",
+            ["ActionRgbIonity"] = "RGB: Azul Ionity característico",
+            ["ActionRgbViolet"] = "RGB: Onda violeta ciber",
+            ["ActionRgbThermal"] = "RGB: Reactivo a la temperatura",
+            ["ActionRgbRainbow"] = "RGB: Súper arcoíris",
+            ["ActionRgbBlackout"] = "RGB: Apagado nocturno",
+            ["ActionClean"] = "Limpiador: RAM exprés + renovación DNS",
+            ["ActionTrimRam"] = "Limpiador: Liberar memoria del sistema",
+            ["ActionSelfHeal"] = "Alertas: Activar guardia de seguridad + auto-reparación",
+            ["ActionPowerEco"] = "Energía: Ahorro Ultra Eco",
+            ["ActionPowerPerf"] = "Energía: Alto rendimiento",
+            ["AutomationNever"] = "Nunca",
+        },
+        ["fr"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "Centre d'Automatisation",
+            ["AutomationSubtitle"] = "Planifiez des actions FANZi : profils de refroidissement, scènes RGB, nettoyage et sécurité s'exécutent seuls.",
+            ["AutomationEnableLabel"] = "Activer l'automatisation planifiée",
+            ["AutomationEnableHint"] = "Les règles actives s'exécutent en arrière-plan. Les règles quotidiennes se déclenchent une fois par jour à l'heure choisie.",
+            ["AutomationActionLabel"] = "Action",
+            ["AutomationTriggerLabel"] = "Quand",
+            ["AutomationTimeLabel"] = "Heure",
+            ["AutomationAddButton"] = "Ajouter la règle",
+            ["AutomationEmpty"] = "Aucune règle pour l'instant — choisissez une action, un déclencheur et une heure ci-dessus, puis cliquez sur Ajouter la règle.",
+            ["AutomationRunNow"] = "Exécuter",
+            ["AutomationRemove"] = "Retirer",
+            ["AutomationStatusIdle"] = "Automatisation prête — aucune règle planifiée.",
+            ["AutomationStatusPaused"] = "L'automatisation est en pause — les règles sont conservées mais ne s'exécutent pas.",
+            ["AutomationStatusNext"] = "Prochaine automatisation :",
+            ["AutomationSaved"] = "Règles d'automatisation enregistrées.",
+            ["AutomationRan"] = "Exécuté :",
+            ["AutomationMainLanguagesTag"] = "10 langues mondiales principales · 22 au total",
+            ["TriggerDaily"] = "Chaque jour à",
+            ["TriggerStartup"] = "Au démarrage de FANZi",
+            ["TriggerOnGame"] = "Au lancement d'un jeu",
+            ["TriggerOnHot"] = "Quand le CPU ≥ 80 °C",
+            ["TriggerOnIdle"] = "Quand la charge CPU est sous 15 %",
+            ["ActionBalanced"] = "Refroidissement : profil Équilibré",
+            ["ActionQuiet"] = "Refroidissement : Silencieux (Whisper)",
+            ["ActionCool"] = "Refroidissement : Boost maximal",
+            ["ActionRgbIonity"] = "RGB : Bleu Ionity signature",
+            ["ActionRgbViolet"] = "RGB : Vague violette cyber",
+            ["ActionRgbThermal"] = "RGB : Réactif à la température",
+            ["ActionRgbRainbow"] = "RGB : Hyper arc-en-ciel",
+            ["ActionRgbBlackout"] = "RGB : Extinction nocturne",
+            ["ActionClean"] = "Nettoyeur : RAM express + purge DNS",
+            ["ActionTrimRam"] = "Nettoyeur : Libérer la mémoire système",
+            ["ActionSelfHeal"] = "Alertes : Armer le garde-fou + auto-réparation",
+            ["ActionPowerEco"] = "Énergie : Économie Ultra Eco",
+            ["ActionPowerPerf"] = "Énergie : Haute Performance",
+            ["AutomationNever"] = "Jamais",
+        },
+        ["ar"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "مركز الأتمتة",
+            ["AutomationSubtitle"] = "جدولة إجراءات FANZi — ملفات التبريد، مشاهد RGB، تنظيف النظام والأمان — لتعمل من تلقاء نفسها.",
+            ["AutomationEnableLabel"] = "تفعيل الأتمتة المجدولة",
+            ["AutomationEnableHint"] = "تعمل القواعد المفعّلة في الخلفية. القواعد اليومية تعمل مرة واحدة يومياً في الساعة المختارة.",
+            ["AutomationActionLabel"] = "الإجراء",
+            ["AutomationTriggerLabel"] = "متى",
+            ["AutomationTimeLabel"] = "الساعة",
+            ["AutomationAddButton"] = "إضافة قاعدة",
+            ["AutomationEmpty"] = "لا توجد قواعد أتمتة بعد — اختر إجراءً ومحفزاً وساعة أعلاه ثم اضغط إضافة قاعدة.",
+            ["AutomationRunNow"] = "تشغيل الآن",
+            ["AutomationRemove"] = "إزالة",
+            ["AutomationStatusIdle"] = "الأتمتة جاهزة — لا توجد قواعد مجدولة بعد.",
+            ["AutomationStatusPaused"] = "الأتمتة متوقفة مؤقتاً — تُحفظ القواعد لكنها لا تعمل.",
+            ["AutomationStatusNext"] = "الأتمتة التالية:",
+            ["AutomationSaved"] = "تم حفظ قواعد الأتمتة.",
+            ["AutomationRan"] = "تم التشغيل:",
+            ["AutomationMainLanguagesTag"] = "أهم 10 لغات عالمية · 22 لغة إجمالاً",
+            ["TriggerDaily"] = "كل يوم في",
+            ["TriggerStartup"] = "عند بدء FANZi",
+            ["TriggerOnGame"] = "عند تشغيل لعبة",
+            ["TriggerOnHot"] = "عندما ≥ 80 °م للمعالج",
+            ["TriggerOnIdle"] = "عندما يكون حمل المعالج أقل من 15%",
+            ["ActionBalanced"] = "التبريد: ملف متوازن",
+            ["ActionQuiet"] = "التبريد: هادئ (Whisper)",
+            ["ActionCool"] = "التبريد: أقصى تعزيز",
+            ["ActionRgbIonity"] = "RGB: أزرق Ionity المميز",
+            ["ActionRgbViolet"] = "RGB: موجة بنفسجية سايبر",
+            ["ActionRgbThermal"] = "RGB: متفاعل مع الحرارة",
+            ["ActionRgbRainbow"] = "RGB: قوس قزح فائق",
+            ["ActionRgbBlackout"] = "RGB: تعتيم ليلي",
+            ["ActionClean"] = "المنظف: تنظيف سريع للذاكرة + DNS",
+            ["ActionTrimRam"] = "المنظف: تحرير ذاكرة النظام",
+            ["ActionSelfHeal"] = "التنبيهات: تفعيل حارس الأمان + الإصلاح الذاتي",
+            ["ActionPowerEco"] = "الطاقة: توفير فائق",
+            ["ActionPowerPerf"] = "الطاقة: أداء عالٍ",
+            ["AutomationNever"] = "أبداً",
+        },
+        ["bn"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "অটোমেশন কেন্দ্র",
+            ["AutomationSubtitle"] = "FANZi-এর কাজ শিডিউল করুন — কুলিং প্রোফাইল, RGB দৃশ্য, ক্লিনার টিউন-আপ ও নিরাপত্তা নিজে থেকেই চলবে।",
+            ["AutomationEnableLabel"] = "নির্ধারিত অটোমেশন চালু করুন",
+            ["AutomationEnableHint"] = "সক্রিয় নিয়মগুলি পটভূমিতে চলে। দৈনিক নিয়ম নির্বাচিত ঘণ্টায় দিনে একবার চলে।",
+            ["AutomationActionLabel"] = "কাজ",
+            ["AutomationTriggerLabel"] = "কখন",
+            ["AutomationTimeLabel"] = "ঘণ্টা",
+            ["AutomationAddButton"] = "নিয়ম যোগ করুন",
+            ["AutomationEmpty"] = "এখনও কোনো নিয়ম নেই — উপরে কাজ, ট্রিগার ও ঘণ্টা বেছে নিন, তারপর নিয়ম যোগ করুন চাপুন।",
+            ["AutomationRunNow"] = "এখন চালান",
+            ["AutomationRemove"] = "সরান",
+            ["AutomationStatusIdle"] = "অটোমেশন প্রস্তুত — এখনও কোনো নিয়ম নির্ধারিত নেই।",
+            ["AutomationStatusPaused"] = "অটোমেশন বিরতিতে — নিয়ম সংরক্ষিত থাকবে কিন্তু চলবে না।",
+            ["AutomationStatusNext"] = "পরবর্তী অটোমেশন:",
+            ["AutomationSaved"] = "অটোমেশন নিয়ম সংরক্ষিত হয়েছে।",
+            ["AutomationRan"] = "চালানো হয়েছে:",
+            ["AutomationMainLanguagesTag"] = "বিশ্বের শীর্ষ ১০ ভাষা · মোট ২২টি",
+            ["TriggerDaily"] = "প্রতিদিন",
+            ["TriggerStartup"] = "FANZi চালু হলে",
+            ["TriggerOnGame"] = "গেম চালু হলে",
+            ["TriggerOnHot"] = "CPU ≥ 80 °C হলে",
+            ["TriggerOnIdle"] = "CPU লোড 15%-এর কম হলে",
+            ["ActionBalanced"] = "কুলিং: ভারসাম্যপূর্ণ প্রোফাইল",
+            ["ActionQuiet"] = "কুলিং: শান্ত (হুইস্পার)",
+            ["ActionCool"] = "কুলিং: সর্বোচ্চ বুস্ট",
+            ["ActionRgbIonity"] = "RGB: সিগনেচার Ionity নীল",
+            ["ActionRgbViolet"] = "RGB: সাইবার ভায়োলেট ওয়েভ",
+            ["ActionRgbThermal"] = "RGB: তাপ-প্রতিক্রিয়াশীল",
+            ["ActionRgbRainbow"] = "RGB: হাইপার রেইনবো",
+            ["ActionRgbBlackout"] = "RGB: রাতের ব্ল্যাকআউট",
+            ["ActionClean"] = "ক্লিনার: এক্সপ্রেস RAM + DNS টিউন-আপ",
+            ["ActionTrimRam"] = "ক্লিনার: সিস্টেম মেমরি ট্রিম",
+            ["ActionSelfHeal"] = "অ্যালার্ট: সেফটি গার্ড + সেলফ-হিল সক্রিয়",
+            ["ActionPowerEco"] = "পাওয়ার: আল্ট্রা ইকো সেভার",
+            ["ActionPowerPerf"] = "পাওয়ার: হাই পারফরম্যান্স",
+            ["AutomationNever"] = "কখনও নয়",
+        },
+        ["pt"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "Centro de Automação",
+            ["AutomationSubtitle"] = "Agende ações do FANZi — perfis de refrigeração, cenas RGB, limpeza e segurança — para rodarem sozinhas.",
+            ["AutomationEnableLabel"] = "Ativar automação agendada",
+            ["AutomationEnableHint"] = "As regras ativas rodam em segundo plano. As diárias disparam uma vez ao dia na hora escolhida.",
+            ["AutomationActionLabel"] = "Ação",
+            ["AutomationTriggerLabel"] = "Quando",
+            ["AutomationTimeLabel"] = "Hora",
+            ["AutomationAddButton"] = "Adicionar regra",
+            ["AutomationEmpty"] = "Ainda não há regras — escolha uma ação, um gatilho e uma hora acima e clique em Adicionar regra.",
+            ["AutomationRunNow"] = "Executar agora",
+            ["AutomationRemove"] = "Remover",
+            ["AutomationStatusIdle"] = "Automação pronta — nenhuma regra agendada ainda.",
+            ["AutomationStatusPaused"] = "A automação está pausada — as regras ficam salvas mas não rodam.",
+            ["AutomationStatusNext"] = "Próxima automação:",
+            ["AutomationSaved"] = "Regras de automação salvas.",
+            ["AutomationRan"] = "Executado:",
+            ["AutomationMainLanguagesTag"] = "10 principais idiomas globais · 22 no total",
+            ["TriggerDaily"] = "Todos os dias às",
+            ["TriggerStartup"] = "Ao iniciar o FANZi",
+            ["TriggerOnGame"] = "Quando um jogo inicia",
+            ["TriggerOnHot"] = "Quando a CPU ≥ 80 °C",
+            ["TriggerOnIdle"] = "Quando a carga da CPU fica abaixo de 15%",
+            ["ActionBalanced"] = "Refrigeração: perfil Equilibrado",
+            ["ActionQuiet"] = "Refrigeração: Silencioso (Whisper)",
+            ["ActionCool"] = "Refrigeração: Impulso máximo",
+            ["ActionRgbIonity"] = "RGB: Azul Ionity assinatura",
+            ["ActionRgbViolet"] = "RGB: Onda violeta cyber",
+            ["ActionRgbThermal"] = "RGB: Reativo à temperatura",
+            ["ActionRgbRainbow"] = "RGB: Hiper arco-íris",
+            ["ActionRgbBlackout"] = "RGB: Apagão noturno",
+            ["ActionClean"] = "Limpeza: RAM expressa + limpeza DNS",
+            ["ActionTrimRam"] = "Limpeza: Liberar memória do sistema",
+            ["ActionSelfHeal"] = "Alertas: Ativar guarda de segurança + auto-reparo",
+            ["ActionPowerEco"] = "Energia: Economia Ultra Eco",
+            ["ActionPowerPerf"] = "Energia: Alto Desempenho",
+            ["AutomationNever"] = "Nunca",
+        },
+        ["ru"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "Центр автоматизации",
+            ["AutomationSubtitle"] = "Планируйте действия FANZi — профили охлаждения, сцены RGB, очистку и защиту — они выполняются сами.",
+            ["AutomationEnableLabel"] = "Включить автоматизацию по расписанию",
+            ["AutomationEnableHint"] = "Включённые правила работают в фоне. Ежедневные срабатывают раз в день в выбранный час.",
+            ["AutomationActionLabel"] = "Действие",
+            ["AutomationTriggerLabel"] = "Когда",
+            ["AutomationTimeLabel"] = "Час",
+            ["AutomationAddButton"] = "Добавить правило",
+            ["AutomationEmpty"] = "Правил пока нет — выберите действие, триггер и час выше и нажмите «Добавить правило».",
+            ["AutomationRunNow"] = "Запустить",
+            ["AutomationRemove"] = "Удалить",
+            ["AutomationStatusIdle"] = "Автоматизация готова — правил пока нет.",
+            ["AutomationStatusPaused"] = "Автоматизация на паузе — правила сохранены, но не выполняются.",
+            ["AutomationStatusNext"] = "Следующая автоматизация:",
+            ["AutomationSaved"] = "Правила автоматизации сохранены.",
+            ["AutomationRan"] = "Выполнено:",
+            ["AutomationMainLanguagesTag"] = "10 основных мировых языков · всего 22",
+            ["TriggerDaily"] = "Каждый день в",
+            ["TriggerStartup"] = "При запуске FANZi",
+            ["TriggerOnGame"] = "При запуске игры",
+            ["TriggerOnHot"] = "Когда CPU ≥ 80 °C",
+            ["TriggerOnIdle"] = "Когда нагрузка CPU ниже 15%",
+            ["ActionBalanced"] = "Охлаждение: сбалансированный профиль",
+            ["ActionQuiet"] = "Охлаждение: тихий (Whisper)",
+            ["ActionCool"] = "Охлаждение: максимальный буст",
+            ["ActionRgbIonity"] = "RGB: фирменный синий Ionity",
+            ["ActionRgbViolet"] = "RGB: кибер-фиолетовая волна",
+            ["ActionRgbThermal"] = "RGB: реакция на температуру",
+            ["ActionRgbRainbow"] = "RGB: гипер-радуга",
+            ["ActionRgbBlackout"] = "RGB: ночное затемнение",
+            ["ActionClean"] = "Очистка: экспресс RAM + сброс DNS",
+            ["ActionTrimRam"] = "Очистка: освободить память системы",
+            ["ActionSelfHeal"] = "Оповещения: включить защиту + самовосстановление",
+            ["ActionPowerEco"] = "Питание: ультра-эко",
+            ["ActionPowerPerf"] = "Питание: высокая производительность",
+            ["AutomationNever"] = "Никогда",
+        },
+        ["ur"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AutomationTitle"] = "آٹومیشن سینٹر",
+            ["AutomationSubtitle"] = "FANZi کے اقدامات شیڈول کریں — کولنگ پروفائلز، RGB مناظر، کلینر ٹیون اپ اور حفاظت خود بخود چلیں۔",
+            ["AutomationEnableLabel"] = "شیڈولڈ آٹومیشن فعال کریں",
+            ["AutomationEnableHint"] = "فعال قواعد پس منظر میں چلتے ہیں۔ روزانہ قواعد منتخب گھنٹے پر دن میں ایک بار چلتے ہیں۔",
+            ["AutomationActionLabel"] = "اقدام",
+            ["AutomationTriggerLabel"] = "کب",
+            ["AutomationTimeLabel"] = "گھنٹہ",
+            ["AutomationAddButton"] = "قاعدہ شامل کریں",
+            ["AutomationEmpty"] = "ابھی کوئی قاعدہ نہیں — اوپر اقدام، ٹرگر اور گھنٹہ منتخب کریں پھر قاعدہ شامل کریں دبائیں۔",
+            ["AutomationRunNow"] = "ابھی چلائیں",
+            ["AutomationRemove"] = "ہٹائیں",
+            ["AutomationStatusIdle"] = "آٹومیشن تیار — ابھی کوئی قاعدہ شیڈول نہیں۔",
+            ["AutomationStatusPaused"] = "آٹومیشن روکی ہوئی ہے — قواعد محفوظ رہتے ہیں مگر چلتے نہیں۔",
+            ["AutomationStatusNext"] = "اگلی آٹومیشن:",
+            ["AutomationSaved"] = "آٹومیشن قواعد محفوظ ہو گئے۔",
+            ["AutomationRan"] = "چلایا گیا:",
+            ["AutomationMainLanguagesTag"] = "دنیا کی 10 اہم زبانیں · کل 22",
+            ["TriggerDaily"] = "ہر روز بوقت",
+            ["TriggerStartup"] = "FANZi شروع ہونے پر",
+            ["TriggerOnGame"] = "گیم شروع ہونے پر",
+            ["TriggerOnHot"] = "جب CPU ≥ 80 °C ہو",
+            ["TriggerOnIdle"] = "جب CPU لوڈ 15% سے کم ہو",
+            ["ActionBalanced"] = "کولنگ: متوازن پروفائل",
+            ["ActionQuiet"] = "کولنگ: خاموش (وسپر)",
+            ["ActionCool"] = "کولنگ: زیادہ سے زیادہ بوسٹ",
+            ["ActionRgbIonity"] = "RGB: دستخطی Ionity نیلا",
+            ["ActionRgbViolet"] = "RGB: سائبر وایلیٹ ویو",
+            ["ActionRgbThermal"] = "RGB: درجہ حرارت کے مطابق",
+            ["ActionRgbRainbow"] = "RGB: ہائپر رینبو",
+            ["ActionRgbBlackout"] = "RGB: رات کا بلیک آؤٹ",
+            ["ActionClean"] = "کلینر: ایکسپریس RAM + DNS ٹیون اپ",
+            ["ActionTrimRam"] = "کلینر: سسٹم میموری ٹرم",
+            ["ActionSelfHeal"] = "الرٹس: سیفٹی گارڈ + سیلف ہیل فعال",
+            ["ActionPowerEco"] = "پاور: الٹرا ایکو",
+            ["ActionPowerPerf"] = "پاور: ہائی پرفارمنس",
+            ["AutomationNever"] = "کبھی نہیں",
+        },
     };
 }

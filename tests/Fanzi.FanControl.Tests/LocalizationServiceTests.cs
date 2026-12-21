@@ -88,13 +88,69 @@ public sealed class LocalizationServiceTests
         }
     }
 
+    [Theory]
+    [InlineData("bn-BD", "bn")]
+    [InlineData("bn-IN", "bn")]
+    [InlineData("ur-PK", "ur")]
+    [InlineData("ur-IN", "ur")]
+    public void ResolveCultureToSupportedCode_MapsV11GlobalLanguages(string cultureName, string expectedCode)
+    {
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        string actual = LocalizationService.ResolveCultureToSupportedCode(culture, allowTestHostFallback: false);
+        Assert.Equal(expectedCode, actual);
+    }
+
     [Fact]
-    public void AllTwentyLanguageOptions_ResolveValidNonEmptyTabAndHudStrings()
+    public void V11_MainTenGlobalLanguages_AreFirst_AndFullyTranslated()
+    {
+        var codes = LocalizationService.SupportedLanguages.Select(l => l.Code).ToList();
+        // Auto is first, then the ten main global languages in order.
+        Assert.Equal("auto", codes[0]);
+        Assert.Equal(LocalizationService.MainGlobalLanguageCodes, codes.Skip(1).Take(10).ToArray());
+        Assert.Equal(10, LocalizationService.MainGlobalLanguageCodes.Count);
+
+        var loc = LocalizationService.Instance;
+        try
+        {
+            foreach (var code in LocalizationService.MainGlobalLanguageCodes)
+            {
+                loc.SetLanguage(code, CultureInfo.GetCultureInfo("en-US"));
+                Assert.True(LocalizationService.IsMainGlobalLanguage(code));
+                Assert.False(string.IsNullOrWhiteSpace(loc.AutomationTitle));
+                Assert.False(string.IsNullOrWhiteSpace(loc.AutomationSubtitle));
+                Assert.False(string.IsNullOrWhiteSpace(loc.ActionBalanced));
+                Assert.False(string.IsNullOrWhiteSpace(loc.TriggerDaily));
+                Assert.Equal(13, loc.AutomationActionChoices.Count);
+                Assert.Equal(5, loc.AutomationTriggerChoices.Count);
+                Assert.Equal(24, loc.AutomationHourChoices.Count);
+                // English is the only table allowed to literally equal the English key fallback text.
+                if (code != "en")
+                {
+                    Assert.NotEqual("Automation Center", loc.AutomationTitle);
+                    Assert.NotEqual("Cooling: Balanced profile", loc.ActionBalanced);
+                }
+            }
+
+            loc.SetLanguage("ur", CultureInfo.GetCultureInfo("en-US"));
+            Assert.True(loc.IsRightToLeft);
+            loc.SetLanguage("ar", CultureInfo.GetCultureInfo("en-US"));
+            Assert.True(loc.IsRightToLeft);
+            loc.SetLanguage("en", CultureInfo.GetCultureInfo("en-US"));
+            Assert.False(loc.IsRightToLeft);
+        }
+        finally
+        {
+            loc.SetLanguage("auto");
+        }
+    }
+
+    [Fact]
+    public void AllTwentyTwoLanguageOptions_ResolveValidNonEmptyTabAndHudStrings()
     {
         var loc = LocalizationService.Instance;
         try
         {
-            Assert.Equal(20, LocalizationService.SupportedLanguages.Count);
+            Assert.Equal(22, LocalizationService.SupportedLanguages.Count);
             foreach (var option in LocalizationService.SupportedLanguages)
             {
                 loc.SetLanguage(option.Code, CultureInfo.GetCultureInfo("en-US"));

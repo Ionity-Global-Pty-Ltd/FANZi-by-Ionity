@@ -377,6 +377,12 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
         RetryOpenRgbCommand = new AsyncRelayCommand(RetryOpenRgbAsync);
         OpenPawnIoCommand = new RelayCommand(() => OpenUrl(PawnIoUrl));
         InitializeStudio();
+        // v11: always watch look changes (not only after ApplyLookSettings) so manual edits pause Smart Ambient.
+        if (!_lookHooked)
+        {
+            _lookHooked = true;
+            PropertyChanged += OnLookPropertyChanged;
+        }
 
         _serverManager.DetectInstallation();
         ServerStatus = _serverManager.Status;
@@ -1207,6 +1213,7 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
     public void OnPrimarySliderChanged()
     {
         if (_updatingPrimary) return;
+        PauseAmbientForManualLook();
         _updatingPrimary = true;
         PrimaryColor     = new RgbColor((byte)PrimaryR, (byte)PrimaryG, (byte)PrimaryB);
         PrimaryHex       = PrimaryColor.ToHex();
@@ -1233,6 +1240,7 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
     public void OnSecondarySliderChanged()
     {
         if (_updatingSecondary) return;
+        PauseAmbientForManualLook();
         _updatingSecondary = true;
         SecondaryColor     = new RgbColor((byte)SecondaryR, (byte)SecondaryG, (byte)SecondaryB);
         SecondaryHex       = SecondaryColor.ToHex();

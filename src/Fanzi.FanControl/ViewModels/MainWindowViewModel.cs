@@ -1189,6 +1189,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         try
         {
             InitLanguageFromSettings(_appSettings);
+            InitAutomationFromSettings(_appSettings);
             StartWithWindows = _appSettings.StartWithWindows;
             ThermalFrameEnabled = _appSettings.ThermalFrameEnabled;
             UseBiosFanControl = _appSettings.FanBiosControl;
@@ -2081,6 +2082,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             DetectedGame = _gameModeDetector.DetectedGame;
             GameModeDetail = _gameModeDetector.DetailMessage;
             RgbControl.UpdateGameState(IsGameMode, DetectedGame);
+
+            // ── v11 Automation Center: scheduled / event-driven rules ──
+            RunPollStep("Automation Center", () => TickAutomation(
+                snapshot.CpuPackageTemperature ?? snapshot.CpuAverageTemperature,
+                snapshot.CpuTotalLoadPercent));
 
             // ── IO-nity AI: System Health Score ───────────────────────
             _healthScorer.Update(
