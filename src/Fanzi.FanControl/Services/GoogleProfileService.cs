@@ -31,7 +31,7 @@ public sealed class GoogleProfileService : IDisposable
     private const string UserInfoEndpoint = "https://openidconnect.googleapis.com/v1/userinfo";
     private const string DriveUploadEndpoint = "https://www.googleapis.com/upload/drive/v3/files";
     private const string DriveListEndpoint = "https://www.googleapis.com/drive/v3/files";
-    private const string Scopes = "openid email profile https://www.googleapis.com/auth/drive.appdata";
+    private const string Scopes = "openid email profile https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/gmail.send";
 
     /// <summary>How long the browser consent may take before sign-in is abandoned.</summary>
     internal static readonly TimeSpan LoginTimeout = TimeSpan.FromMinutes(5);
@@ -51,7 +51,7 @@ public sealed class GoogleProfileService : IDisposable
     public GoogleOAuthConfig Config { get; private set; }
 
     /// <summary>True when google_oauth.json with a client secret was found.</summary>
-    public bool IsConfigured => Config.HasSecret;
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(Config.ClientId); // v14: desktop PKCE works with the built-in client id (no client secret needed)
 
     public GoogleProfileService() : this(null) { }
 
@@ -67,12 +67,6 @@ public sealed class GoogleProfileService : IDisposable
     public async Task<bool> LoginAsync(CancellationToken ct = default)
     {
         Config = GoogleOAuthConfig.Load();
-        if (!Config.HasSecret)
-        {
-            Status = $"Google sign-in not set up: save the OAuth client JSON as {GoogleOAuthConfig.PreferredPath}";
-            AppLog.Warn(Status);
-            return false;
-        }
 
         try
         {
@@ -529,6 +523,26 @@ public sealed class GoogleProfileService : IDisposable
         return result;
     }
 
+
+    /// <summary>v14: sends an e-mail through the signed-in Google account (Gmail API, gmail.send scope).</summary>
+    public async Task<(bool Ok, string Message)> SendEmailAsync(string subject, string body, CancellationToken ct = default)
+    {
+        if (!IsLoggedIn || string.IsNullOrWhiteSpace(UserEmail)) return (false, "Connect your Google account first.");
+        string? token = await EnsureAccessTokenAsync(ct);
+        if (string.IsNullOrEmpty(token)) return (false, "Google session expired — sign in again.");
+        try
+        {
+            string raw = $"From: {UserEmail}\r\nTo: {UserEmail}\r\nSubject: {subject}\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n{body}";
+            string b64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(raw)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            using var req = new HttpRequestMessage(HttpMethod.Post, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
+            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            req.Content = new StringContent(JsonSerializer.Serialize(new { raw = b64 }), Encoding.UTF8, "application/json");
+            using var resp = await Http.SendAsync(req, ct);
+            if (!resp.IsSuccessStatusCode) return (false, $"Gmail send failed ({(int)resp.StatusCode}): {await resp.Content.ReadAsStringAsync(ct)}");
+            return (true, $"E-mail sent to {UserEmail}.");
+        }
+        catch (Exception ex) { return (false, "Gmail send failed: " + ex.Message); }
+    }
     public void Dispose()
     {
         try { _listener?.Stop(); _listener?.Close(); } catch { }

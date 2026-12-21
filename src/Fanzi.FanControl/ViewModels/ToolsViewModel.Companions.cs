@@ -60,6 +60,7 @@ public sealed partial class ToolsViewModel
     /// <summary>Starts the unseen monitor. Safe to call more than once.</summary>
     internal void EnsureCompanionMonitor()
     {
+        return; // v14: Aura WISP removed from FANZi
         if (_companionTimer is not null) return;
         try { KeepWispRunning = File.Exists(KeepFile); } catch { }
         _companionInit = true;

@@ -327,94 +327,30 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ═════ SYSTEM REPAIR / NETWORK / QUICK FIXES ═════ -->
+                                <!-- v14: WISP removed — other known Ionity apps, coming soon -->
                 <Border Classes="tile" Padding="14,12">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="SYSTEM REPAIR" Classes="label-caps" FontSize="11"/>
-                        <ItemsControl ItemsSource="{Binding RepairActions}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="tools:ToolAction">
-                                    <Button Content="{Binding Label}" ToolTip.Tip="{Binding Description}" Classes="ghost" Margin="0,0,8,8" Padding="12,7" FontWeight="Bold"
-                                            Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).RunActionCommand}" CommandParameter="{Binding}"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="Tip: run DISM restore health, then SFC, when Windows behaves strangely after updates or crashes."
-                                   Foreground="#5A7899" FontSize="10" TextWrapping="Wrap"/>
-
-                        <TextBlock Text="NETWORK FIXES" Classes="label-caps" FontSize="11"/>
-                        <ItemsControl ItemsSource="{Binding NetworkActions}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="tools:ToolAction">
-                                    <Button Content="{Binding Label}" ToolTip.Tip="{Binding Description}" Classes="ghost" Margin="0,0,8,8" Padding="12,7" FontWeight="Bold"
-                                            Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).RunActionCommand}" CommandParameter="{Binding}"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Text="QUICK FIXES" Classes="label-caps" FontSize="11"/>
-                        <ItemsControl ItemsSource="{Binding FixActions}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="tools:ToolAction">
-                                    <Button Content="{Binding Label}" ToolTip.Tip="{Binding Description}" Classes="ghost" Margin="0,0,8,8" Padding="12,7" FontWeight="Bold"
-                                            Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).RunActionCommand}" CommandParameter="{Binding}"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Text="WINDOWS POWER LAUNCHERS" Classes="label-caps" FontSize="11"/>
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="IONITY APPS · COMING SOON" Classes="label-caps" FontSize="11"/>
+                            <TextBlock Grid.Column="1" Text="ionity.co.za" FontSize="9.5" Foreground="#4F719B" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="More apps from the Ionity Global ecosystem are on the way to FANZi — launching from this card when they arrive." Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
                         <WrapPanel Orientation="Horizontal">
-                            <Button Content="Device Manager" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="devmgmt" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
-                            <Button Content="Services" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="services" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
-                            <Button Content="Disk Management" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="diskmgmt" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
-                            <Button Content="Event Viewer" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="eventvwr" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
-                            <Button Content="Reliability Monitor" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="relmon" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
-                            <Button Content="DirectX Diag" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="dxdiag" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
-                            <Button Content="System Info" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="msinfo32" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
-                            <Button Content="Windows Update" Command="{Binding LaunchWindowsToolCommand}" CommandParameter="winupd" Classes="ghost" Margin="0,0,6,6" Padding="10,6" FontSize="11" FontWeight="Bold"/>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="IONITY Notify — WhatsApp to-do overlay" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="IONITY Shield — Android security suite" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="Pathfinder — planning &amp; goals" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="TaxPilot — tax &amp; compliance helper" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="MyLaw &amp; Seamless Law — legal workspace" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="MojaMind — AI workspace" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="Sally (Si-Ai) — WhatsApp AI onboarding" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="Ionity Fusion — native-AI workspace" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="Iam — offline Bible with Scribe AI" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="Time Runner — HR &amp; activity monitor" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="SEOPilot — SEO &amp; AEO assistant" FontSize="11" Foreground="#BBD5F5"/></Border>
+                            <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="ProGramerly — developer stack" FontSize="11" Foreground="#BBD5F5"/></Border>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
-
-                <!-- ═════ IONITY APPS (v4.5.0) ═════ -->
-                <Border Classes="tile" Padding="14,12">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="IONITY APPS" Classes="label-caps" FontSize="11"/>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <StackPanel Spacing="3">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding WispName}" FontWeight="Bold" Foreground="#E8F0FF" FontSize="13"/>
-                                    <TextBlock Text="{Binding WispVersion}" Foreground="#7090B0" FontSize="11" VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <TextBlock Text="{Binding WispBlurb}" Foreground="#6A8AAF" FontSize="10" TextWrapping="Wrap"/>
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="#22C55E" IsVisible="{Binding WispRunning}"/>
-                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="#FBBF24" IsVisible="{Binding !WispRunning}"/>
-                                    <TextBlock Text="{Binding WispStatus}" Foreground="#7090B0" FontSize="11"/>
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                                <Button Content="▶ Launch WISP" Command="{Binding LaunchWispCommand}" IsVisible="{Binding WispCanLaunch}" Classes="primary" Padding="12,6" FontWeight="Bold"/>
-                                <Button Content="⏹ Close WISP" Command="{Binding StopWispCommand}" IsVisible="{Binding WispRunning}" Classes="ghost" Padding="12,6"/>
-                                <Button Content="⬇ Get WISP" Command="{Binding OpenWispDownloadCommand}" IsVisible="{Binding WispNotInstalled}" Classes="primary" Padding="12,6" FontWeight="Bold"
-                                        ToolTip.Tip="Opens ionity.digital/#wisp — Windows, macOS and Linux downloads"/>
-                                <Button Content="Locate WISP.exe…" Command="{Binding LocateWispCommand}" CommandParameter="{Binding $self}" IsVisible="{Binding WispNotInstalled}" Classes="ghost" Padding="12,6"
-                                        ToolTip.Tip="Point FANZi at a portable WISP build"/>
-                            </StackPanel>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel>
-                                <TextBlock Text="Keep WISP running" FontWeight="Bold" Foreground="#E8F0FF" FontSize="12"/>
-                                <TextBlock Text="FANZi watches WISP in the background and starts it again if it closes or crashes." Foreground="#6A8AAF" FontSize="10" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding KeepWispRunning}" IsEnabled="{Binding WispInstalled}" OnContent="" OffContent=""/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
                 <!-- ═════ POWER & GAMING ═════ -->
                 <Border Classes="tile" Padding="14,12">
                     <StackPanel Spacing="10">

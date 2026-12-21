@@ -113,13 +113,13 @@
                         </StackPanel>
                     </Border>
                     <!-- v13: Studios drawer trigger moved into the title bar so 13 larger tabs fit the strip cleanly -->
-                    <Button x:Name="TitleStudiosButton" Command="{Binding OmniVm.ToggleSidebarCommand}" Classes="title-overlay"
-                            Padding="10,6" CornerRadius="10" Margin="0,0,8,0" VerticalAlignment="Center"
-                            ToolTip.Tip="Pull out the Left-Side IONITY Studios &amp; Tools Drawer (all 27 Studios)"
+                    <Button x:Name="TitleStudiosButton" Command="{Binding OmniVm.ToggleSidebarCommand}" Classes="studios-hero"
+                            Padding="17,9" CornerRadius="14" Margin="0,0,10,0" VerticalAlignment="Center"
+                            ToolTip.Tip="Open the IONITY Studios &amp; Tools drawer — all 27 studios"
                             AutomationProperties.Name="Open the IONITY Studios drawer">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Image Source="/Assets/Icons/ionity-tools.png" Width="18" Height="18" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                            <TextBlock Text="{Binding Loc.StudiosButtonLabel}" FontSize="11.5" FontWeight="Black" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Image Source="/Assets/Icons/ionity-tools.png" Width="22" Height="22" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                            <TextBlock Text="{Binding Loc.StudiosButtonLabel}" FontSize="14" FontWeight="Black" LetterSpacing="0.8" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <!-- v12: quick desktop overlay button (same action as Ctrl+O) -->
@@ -3569,8 +3569,26 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-            </ScrollViewer>
+            <!-- v14: About Ionity Global — clean profile card, support & tagline -->
+                <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="11,9" Margin="0,2,0,0">
+                    <StackPanel Spacing="7">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Image Source="/Assets/ionity-logo.png" Width="46" Height="31" Stretch="Uniform" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="IONITY GLOBAL (PTY) LTD" FontSize="11" FontWeight="Black" Foreground="#E8F0FF"/>
+                                <TextBlock Text="Building Tomorrow, Today." FontSize="10.5" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="Profile, portfolio and software: www.ionity.co.za · Support &amp; recommendations welcome: ai@ionity.today" FontSize="10.5" Foreground="#94B4D8" TextWrapping="Wrap"/>
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Content="www.ionity.co.za ↗" Command="{Binding OpenIonityWebsiteCommand}" CommandParameter="home" Classes="primary" Padding="10,5" FontSize="10.5" Margin="0,0,6,4"/>
+                            <Button Content="Ionity profile ↗" Command="{Binding OpenIonityWebsiteCommand}" CommandParameter="about" Classes="ghost" Padding="10,5" FontSize="10.5" Margin="0,0,6,4"/>
+                            <Button Content="✉ ai@ionity.today" Command="{Binding OpenIonityWebsiteCommand}" CommandParameter="contact" Classes="ghost" Padding="10,5" FontSize="10.5" Margin="0,0,6,4"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+                            </ScrollViewer>
         </Border>
 
         <!-- ═══════════════ sss.ionity.co.za MOUSE-FOLLOWING SENSING AURA & CONSTELLATION ═══════════════ -->
