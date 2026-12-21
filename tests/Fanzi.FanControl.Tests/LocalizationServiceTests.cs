@@ -120,7 +120,7 @@ public sealed class LocalizationServiceTests
                 Assert.False(string.IsNullOrWhiteSpace(loc.AutomationSubtitle));
                 Assert.False(string.IsNullOrWhiteSpace(loc.ActionBalanced));
                 Assert.False(string.IsNullOrWhiteSpace(loc.TriggerDaily));
-                Assert.Equal(13, loc.AutomationActionChoices.Count);
+                Assert.Equal(15, loc.AutomationActionChoices.Count);
                 Assert.Equal(5, loc.AutomationTriggerChoices.Count);
                 Assert.Equal(24, loc.AutomationHourChoices.Count);
                 // English is the only table allowed to literally equal the English key fallback text.

@@ -314,6 +314,32 @@ public sealed class AppSettings
     /// <summary>13.0: URLs opened from FANZi's Browser tab (local history only).</summary>
     public List<string> BrowserLocalHistory { get; set; } = new();
 
+    // ── 14.0 Smart Care, alerts, email reports & legal usage telemetry ────────
+
+    /// <summary>14.0: AEDi smart cooling — learns PC stats over time + local weather to pick the best temperature settings.</summary>
+    public bool SmartCoolingEnabled { get; set; } = true;
+
+    /// <summary>14.0: city name for weather ("auto" = approximate location from IP).</summary>
+    public string WeatherLocation { get; set; } = "auto";
+
+    /// <summary>14.0: run a quick health / startup / registry scan when FANZi starts.</summary>
+    public bool MaintenanceAtStartup { get; set; } = true;
+
+    /// <summary>14.0: watch startup (Run) entries for new or broken items every 30 minutes.</summary>
+    public bool RegistryStartupWatch { get; set; } = true;
+
+    /// <summary>14.0: scheduled RAM trim — 0 Off, 1 every 5 min, 2 every 15 min, 3 every 30 min, 4 every 60 min. Never clears the clipboard.</summary>
+    public int RamTrimIntervalIndex { get; set; } = 2;
+
+    /// <summary>14.0: play a Mario warning sound when the CPU temperature alert fires.</summary>
+    public bool MarioAlertSoundEnabled { get; set; } = true;
+
+    /// <summary>14.0: legal, privacy-friendly usage telemetry — anonymous user count and basic hardware/app stats only.</summary>
+    public bool ShareUsageTelemetry { get; set; } = true;
+
+    public string TelemetryLastPingDate { get; set; } = string.Empty;
+    public string WeeklyReportLastUtc { get; set; } = string.Empty;
+
     /// <summary>4.6: SMTP password protected with Windows DPAPI ("dpapi:…"); never clear text. Null = not saved.</summary>
     public string? SmtpPasswordProtected { get; set; }
 
@@ -394,6 +420,10 @@ public sealed class AppSettings
         LogRetentionDays = Math.Clamp(LogRetentionDays, 1, 30);
         BrowserPreferredPath ??= string.Empty;
         if (string.IsNullOrWhiteSpace(BrowserHomeUrl)) BrowserHomeUrl = "https://www.ionity.co.za";
+        RamTrimIntervalIndex = Math.Clamp(RamTrimIntervalIndex, 0, 4);
+        WeatherLocation = string.IsNullOrWhiteSpace(WeatherLocation) ? "auto" : WeatherLocation.Trim();
+        TelemetryLastPingDate ??= string.Empty;
+        WeeklyReportLastUtc ??= string.Empty;
         BrowserBlockedDomains = (BrowserBlockedDomains ?? new List<string>()).Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim().ToLowerInvariant()).Distinct().ToList();
         BrowserQuickLinks = (BrowserQuickLinks ?? new List<string>()).Where(u => !string.IsNullOrWhiteSpace(u)).Distinct().ToList();
         BrowserLocalHistory = (BrowserLocalHistory ?? new List<string>()).Where(u => !string.IsNullOrWhiteSpace(u)).ToList();

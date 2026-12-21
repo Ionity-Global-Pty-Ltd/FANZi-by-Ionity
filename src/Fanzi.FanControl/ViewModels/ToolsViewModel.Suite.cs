@@ -1370,6 +1370,9 @@ public sealed partial class ToolsViewModel
     }
 
     public ObservableCollection<DisplayModeEntry> ToolsDisplayModes { get; } = new();
+    /// <summary>v14: physical monitors for the 'choose monitor' picker.</summary>
+    public ObservableCollection<MonitorOption> ToolsMonitors { get; } = new();
+    [ObservableProperty] private MonitorOption? _selectedToolsMonitor;
     public IReadOnlyList<int> ToolsDpiPresets { get; } = new[] { 100, 125, 150, 175, 200 };
     [ObservableProperty] private string _toolsDisplaySummary = "Click 'Load Display Modes' to enumerate native screen resolutions and Windows DPI scaling.";
     [ObservableProperty] private DisplayModeEntry? _selectedToolsDisplayMode;
@@ -1379,11 +1382,14 @@ public sealed partial class ToolsViewModel
     private void LoadToolsDisplay()
     {
         var ov = _toolsSysHub.GetDisplayOverview();
+        ToolsMonitors.Clear();
+        foreach (var mon in SmartCareService.GetMonitors()) ToolsMonitors.Add(mon);
+        SelectedToolsMonitor = ToolsMonitors.FirstOrDefault(m => m.IsPrimary) ?? ToolsMonitors.FirstOrDefault();
         ToolsDisplayModes.Clear();
         foreach (var m in ov.SupportedModes) ToolsDisplayModes.Add(m);
         SelectedToolsDisplayMode = ov.SupportedModes.FirstOrDefault(m => m.IsCurrent) ?? ov.SupportedModes.FirstOrDefault();
         SelectedToolsDpi = ov.WindowsDpiPercent;
-        ToolsDisplaySummary = $"Active: {ov.CurrentMode.Label} | Windows DPI: {ov.WindowsDpiPercent}% | {ov.SupportedModes.Count} modes available.";
+        ToolsDisplaySummary = $"Monitor: {SelectedToolsMonitor?.Label ?? "Primary"} | Active: {ov.CurrentMode.Label} | Windows DPI: {ov.WindowsDpiPercent}% | {ov.SupportedModes.Count} modes available. Resolution & DPI apply to the primary display.";
     }
 
     [RelayCommand]

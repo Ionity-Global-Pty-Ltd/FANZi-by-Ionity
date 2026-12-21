@@ -1411,9 +1411,14 @@
 
                 <!-- ═════ SECTION 14: SCREEN RESOLUTION & WINDOWS DPI SCALE ═════ -->
                 <StackPanel Spacing="14" IsVisible="{Binding IsResolutionSection}">
-                    <Border Classes="card" Padding="16,14">
+                    <Border Classes="card depth-card" Padding="18,16">
                         <StackPanel Spacing="12">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,2,0,2">
+                                            <TextBlock Grid.Column="0" Text="MONITOR" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                            <ComboBox Grid.Column="1" x:Name="ToolsMonitorPicker" ItemsSource="{Binding ToolsMonitors}" SelectedItem="{Binding SelectedToolsMonitor, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="12" Padding="10,6" ToolTip.Tip="Choose which monitor to inspect — resolution and DPI changes apply to the primary display"/>
+                                            <Button Grid.Column="2" Content="↻ Load Display Modes" Command="{Binding LoadToolsDisplayCommand}" Classes="depth-btn" Padding="13,6" FontSize="11.5" FontWeight="Bold"/>
+                                        </Grid>
+<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <TextBlock Text="SCREEN RESOLUTION &amp; WINDOWS VIEWPORT / DPI SCALING" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
                                 <Button Grid.Column="1" Content="↻ Load Display Modes" Command="{Binding LoadToolsDisplayCommand}" Classes="primary" Padding="11,5" FontSize="11"/>
                             </Grid>
@@ -1426,12 +1431,12 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <Button Grid.Column="1" Content="Apply Resolution" Command="{Binding ApplyToolsResolutionCommand}" Classes="primary" Padding="12,6" FontSize="11.5"/>
+                                <Button Grid.Column="1" Content="Apply Resolution" Command="{Binding ApplyToolsResolutionCommand}" Classes="primary depth-btn" Padding="12,6" FontSize="11.5"/>
                             </Grid>
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                 <TextBlock Grid.Column="0" Text="Windows OS DPI Scale (%):" Foreground="#A6C4E6" FontSize="12" VerticalAlignment="Center"/>
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding ToolsDpiPresets}" SelectedItem="{Binding SelectedToolsDpi, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11.5"/>
-                                <Button Grid.Column="2" Content="Apply Windows DPI %" Command="{Binding ApplyToolsDpiCommand}" Classes="primary" Padding="12,6" FontSize="11.5"/>
+                                <Button Grid.Column="2" Content="Apply Windows DPI %" Command="{Binding ApplyToolsDpiCommand}" Classes="primary depth-btn" Padding="12,6" FontSize="11.5"/>
                             </Grid>
                         </StackPanel>
                     </Border>

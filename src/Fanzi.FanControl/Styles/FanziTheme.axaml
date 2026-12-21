@@ -1107,6 +1107,45 @@
         <Setter Property="Padding" Value="12,7"/>
         <Setter Property="Margin" Value="0,0,7,0"/>
     </Style>
+    <!-- v14 realistic depth: layered specular glass card + raised 3D buttons for the monitor / display studio -->
+    <Style Selector="Border.depth-card">
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#F2122140" Offset="0"/>
+                <GradientStop Color="#F50A1528" Offset="0.55"/>
+                <GradientStop Color="#FA060D1C" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="BorderBrush" Value="#3B5E9C"/>
+        <Setter Property="BorderThickness" Value="1.25"/>
+        <Setter Property="BoxShadow" Value="0 14 34 0 #99000000, 0 2 0 0 #44FFFFFF, inset 0 2 0 0 #38FFFFFF, inset 0 -2 8 0 #66000000"/>
+    </Style>
+    <Style Selector="Button.depth-btn">
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#60A5FA" Offset="0"/>
+                <GradientStop Color="#2563EB" Offset="0.5"/>
+                <GradientStop Color="#1D4ED8" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="BorderBrush" Value="#93C5FD"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.depth-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#93C5FD" Offset="0"/>
+                <GradientStop Color="#3B82F6" Offset="0.5"/>
+                <GradientStop Color="#2563EB" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+    <Style Selector="Button.depth-btn:pressed /template/ ContentPresenter">
+        <Setter Property="RenderTransform" Value="translateY(1px)"/>
+    </Style>
     <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
         <Setter Property="Background" Value="#CC070F1E"/>
         <Setter Property="BorderBrush" Value="#233C68"/>

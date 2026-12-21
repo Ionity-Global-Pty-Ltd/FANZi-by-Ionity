@@ -97,6 +97,10 @@ public static class AutomationActions
     public const string SelfHeal = "Alerts.ArmSelfHeal";
     public const string PowerEco = "Power.UltraEco";
     public const string PowerPerf = "Power.HighPerformance";
+    /// <summary>v14: detect the best temperature settings from PC stats over time + outdoor weather.</summary>
+    public const string SmartTune = "Smart.AutoTune";
+    /// <summary>v14: quick health / startup / registry scan (never touches the clipboard).</summary>
+    public const string HealthScan = "Health.QuickScan";
 
     public static readonly IReadOnlyList<string> All = new[]
     {
@@ -104,6 +108,7 @@ public static class AutomationActions
         RgbIonity, RgbViolet, RgbThermal, RgbRainbow, RgbBlackout,
         Clean, TrimRam, SelfHeal,
         PowerEco, PowerPerf,
+        SmartTune, HealthScan,
     };
 
     public static bool IsValid(string? action)

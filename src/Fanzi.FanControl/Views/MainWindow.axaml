@@ -2243,7 +2243,39 @@
                                                 <TextBlock x:Name="AutomationStatusText" Text="{Binding AutomationStatusText}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                                 <TextBlock Grid.Column="1" x:Name="AutomationMessageText" Text="{Binding AutomationMessage}" FontSize="11" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </Grid>
-                                        </StackPanel>
+                                        
+                                            <!-- v14 Smart Care & Maintenance: best temperature settings from PC stats + weather, scans, RAM trim -->
+                                            <Border Classes="tile" Padding="12,10" Background="#CC08142A">
+                                                <StackPanel Spacing="8">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                            <TextBlock Text="SMART CARE &amp; MAINTENANCE" FontSize="10" FontWeight="Black" LetterSpacing="1.1" Foreground="#7DD3FC" VerticalAlignment="Center"/>
+                                                            <TextBlock x:Name="SmartCareStatusText" Text="{Binding SmartCareStatusText}" FontSize="11" Foreground="#9DBBE0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SmartCareStatusText}"/>
+                                                        </StackPanel>
+                                                        <ToggleSwitch Grid.Column="1" x:Name="SmartCoolingToggle" IsChecked="{Binding SmartCoolingEnabled, Mode=TwoWay}" OnContent="Smart cooling" OffContent="Smart cooling" FontSize="11" AutomationProperties.Name="Smart cooling"/>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="Auto,150,Auto,*" ColumnSpacing="8">
+                                                        <TextBlock Grid.Column="0" Text="WEATHER LOCATION" FontSize="9.5" FontWeight="Black" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                        <TextBox Grid.Column="1" x:Name="WeatherLocationBox" Text="{Binding WeatherLocation, Mode=TwoWay}" FontSize="11.5" Padding="8,5" Watermark="auto or city"/>
+                                                        <TextBlock Grid.Column="2" x:Name="WeatherStatusText" Text="{Binding WeatherStatusText}" FontSize="11" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                    <WrapPanel Orientation="Horizontal">
+                                                        <CheckBox Content="Quick scan at startup" IsChecked="{Binding MaintenanceAtStartup, Mode=TwoWay}" FontSize="11" Margin="0,0,12,0"/>
+                                                        <CheckBox Content="Registry &amp; startup watch" IsChecked="{Binding RegistryStartupWatch, Mode=TwoWay}" FontSize="11" Margin="0,0,12,0"/>
+                                                        <CheckBox Content="Mario warning sound at CPU alert" IsChecked="{Binding MarioAlertSoundEnabled, Mode=TwoWay}" FontSize="11" Margin="0,0,12,0"/>
+                                                        <CheckBox Content="Share anonymous usage telemetry (legal: user count + basic hardware/app stats only; off = nothing sent)" IsChecked="{Binding ShareUsageTelemetry, Mode=TwoWay}" FontSize="11"/>
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <TextBlock Text="RAM trim:" FontSize="10.5" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                            <ComboBox x:Name="RamTrimCombo" Width="150" ItemsSource="{Binding RamTrimIntervalChoices}" SelectedIndex="{Binding RamTrimIntervalIndex, Mode=TwoWay}" FontSize="11" Padding="8,4" AutomationProperties.Name="Scheduled RAM trim"/>
+                                                        </StackPanel>
+                                                    </WrapPanel>
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                        <TextBlock x:Name="MaintenanceStatusText" Grid.Column="0" Text="{Binding MaintenanceStatusText}" FontSize="10.5" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding ReportStatusText}" FontSize="10.5" Foreground="#34D399" TextWrapping="Wrap"/>
+                                                    </Grid>
+                                                    <TextBlock Text="Smart cooling learns your CPU/GPU temperatures over time and checks the weather for your area. RAM trim, scans and automation never clear the clipboard — only you can clear it." FontSize="10" Foreground="#5B7DA6" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border></StackPanel>
                                     </Panel>
                                 </Border>
 

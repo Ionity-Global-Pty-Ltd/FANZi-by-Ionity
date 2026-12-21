@@ -1265,6 +1265,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 _appSettings.BrowserLocalHistory = snapshot.LocalHistory;
                 _ = SaveSettingsAsync();
             });
+            InitSmartCareFromSettings(_appSettings);
             LocalTelemetryLogsEnabled = _appSettings.LocalTelemetryLogsEnabled;
             // 12.0: logs and telemetry are LOCAL ONLY — never share/upload.
             _appSettings.ShareTelemetryWithFirebase = false;
@@ -2127,6 +2128,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             RunPollStep("Automation Center", () => TickAutomation(
                 snapshot.CpuPackageTemperature ?? snapshot.CpuAverageTemperature,
                 snapshot.CpuTotalLoadPercent));
+            RunPollStep("Smart Care", () => TickSmartCare(
+                snapshot.CpuPackageTemperature ?? snapshot.CpuAverageTemperature,
+                snapshot.GpuCoreTemperature,
+                snapshot.CpuTotalLoadPercent));
 
             // ── IO-nity AI: System Health Score ───────────────────────
             _healthScorer.Update(
@@ -2154,8 +2159,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 HasCpuTempWarning = true;
                 CpuTempWarningMessage = $"CPU temperature {hottest.Value:F0}C exceeds {CpuWarningThresholdDegrees:F0}C threshold.";
                 RaiseTemperatureAlert(hottest.Value, CpuWarningThresholdDegrees);
+                if (MarioAlertSoundEnabled)
+                    MarioSoundService.Play("bump", 0.75);
 
-                if (SmtpConfigured && DateTimeOffset.UtcNow - _lastAlertEmailSent > AlertEmailCooldown)
+                if ((SmtpConfigured || IsLoggedInGoogle) && DateTimeOffset.UtcNow - _lastAlertEmailSent > AlertEmailCooldown)
                 {
                     _lastAlertEmailSent = DateTimeOffset.UtcNow;
                     double alertTemp = hottest.Value;
@@ -2477,7 +2484,14 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                       $"System: {CpuName}\r\nTimestamp: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}\r\n\r\n" +
                       "Sent by FANZI — Ionity Global (Pty) Ltd.";
 
-        EmailStatus = await _emailService.SendAsync(SmtpHost, (int)SmtpPort, SmtpUser, SmtpPassword, NotificationEmail, subject, body);
+        if (SmtpConfigured)
+            EmailStatus = await _emailService.SendAsync(SmtpHost, (int)SmtpPort, SmtpUser, SmtpPassword, NotificationEmail, subject, body);
+        else if (IsLoggedInGoogle)
+        {
+            var (ok, msg) = await _googleProfile.SendEmailAsync(subject, body);
+            EmailStatus = ok ? msg : "Google e-mail failed: " + msg;
+        }
+        else EmailStatus = "No e-mail method configured.";
     }
 
     private async Task SendTestEmailAsync()

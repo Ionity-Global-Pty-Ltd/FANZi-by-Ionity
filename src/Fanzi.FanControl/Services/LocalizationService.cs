@@ -346,6 +346,8 @@ public sealed class LocalizationService : ObservableObject
     public string ActionPowerPerf            => Get("ActionPowerPerf");
     public string AutomationNever            => Get("AutomationNever");
     public string AutomationQuickAddHint     => Get("AutomationQuickAddHint");
+    public string ActionSmartTune            => Get("ActionSmartTune");
+    public string ActionHealthScan           => Get("ActionHealthScan");
 
     /// <summary>Localized choices for the Automation Center "Action" dropdown (same order as <see cref="Models.AutomationActions.All"/>).</summary>
     public IReadOnlyList<string> AutomationActionChoices => new[]
@@ -354,6 +356,7 @@ public sealed class LocalizationService : ObservableObject
         ActionRgbIonity, ActionRgbViolet, ActionRgbThermal, ActionRgbRainbow, ActionRgbBlackout,
         ActionClean, ActionTrimRam, ActionSelfHeal,
         ActionPowerEco, ActionPowerPerf,
+        ActionSmartTune, ActionHealthScan,
     };
 
     /// <summary>Localized choices for the Automation Center "When" dropdown (same order as <see cref="Models.AutomationTriggers.All"/>).</summary>
@@ -786,6 +789,8 @@ public sealed class LocalizationService : ObservableObject
             ["ActionSelfHeal"] = "Alerts: Arm safety guard + self-heal",
             ["ActionPowerEco"] = "Power: Ultra Eco saver",
             ["ActionPowerPerf"] = "Power: High Performance",
+            ["ActionSmartTune"] = "Smart: Best temperature settings (stats + weather)",
+            ["ActionHealthScan"] = "Health: Quick startup, registry & RAM scan",
             ["AutomationNever"] = "Never",
             ["AutomationQuickAddHint"] = "Quick add a scheduled rule…",
         },

@@ -243,6 +243,19 @@ public partial class MainWindowViewModel
             case AutomationActions.PowerPerf:
                 PowerMonitorVm.ApplyPowerPresetCommand.Execute("HighPerf");
                 break;
+            case AutomationActions.SmartTune:
+            {
+                double cpuNow = CpuGaugeTempValue ?? 0, gpuNow = GpuCoreTempValue ?? 0;
+                var (outside, place) = await SmartCareService.GetWeatherAsync(WeatherLocation);
+                var (goal, reason) = SmartCareService.RecommendGoal(cpuNow, gpuNow, outside);
+                AutopilotEnabled = true;
+                ApplySmartGoal(goal);
+                SmartCareStatusText = "Smart Care: " + reason + (outside is double t ? $" · {place} {t:F0} °C outside." : " · " + place + ".");
+                break;
+            }
+            case AutomationActions.HealthScan:
+                RunQuickScan();
+                break;
         }
 
         var now = DateTime.Now;

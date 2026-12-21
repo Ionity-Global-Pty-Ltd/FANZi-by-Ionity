@@ -139,6 +139,7 @@ public sealed class V11AutomationTests
             loc.ActionRgbIonity, loc.ActionRgbViolet, loc.ActionRgbThermal, loc.ActionRgbRainbow, loc.ActionRgbBlackout,
             loc.ActionClean, loc.ActionTrimRam, loc.ActionSelfHeal,
             loc.ActionPowerEco, loc.ActionPowerPerf,
+            loc.ActionSmartTune, loc.ActionHealthScan,
         };
         Assert.Equal(actions, loc.AutomationActionChoices);
         Assert.Equal(AutomationActions.All.Count, loc.AutomationActionChoices.Count);
