@@ -112,6 +112,16 @@
                                        VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
+                    <!-- v13: Studios drawer trigger moved into the title bar so 13 larger tabs fit the strip cleanly -->
+                    <Button x:Name="TitleStudiosButton" Command="{Binding OmniVm.ToggleSidebarCommand}" Classes="title-overlay"
+                            Padding="10,6" CornerRadius="10" Margin="0,0,8,0" VerticalAlignment="Center"
+                            ToolTip.Tip="Pull out the Left-Side IONITY Studios &amp; Tools Drawer (all 27 Studios)"
+                            AutomationProperties.Name="Open the IONITY Studios drawer">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Image Source="/Assets/Icons/ionity-tools.png" Width="18" Height="18" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                            <TextBlock Text="{Binding Loc.StudiosButtonLabel}" FontSize="11.5" FontWeight="Black" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <!-- v12: quick desktop overlay button (same action as Ctrl+O) -->
                     <Button x:Name="QuickOverlayButton" Command="{Binding ToggleMiniOverlayCommand}"
                             Classes="title-overlay" Classes.active="{Binding MiniOverlayVisible}"
@@ -365,15 +375,6 @@
 
                 <!-- ── TAB CONTROL (With Live Viewport Scaling + Right-Aligned Tools Pullout Trigger Next to Tabs) ── -->
                 <Panel Grid.Row="1">
-                    <Button Command="{Binding OmniVm.ToggleSidebarCommand}" Classes="primary"
-                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" ZIndex="15"
-                            Padding="7,3" CornerRadius="8"
-                            ToolTip.Tip="Pull out the Left-Side IONITY Studios &amp; Tools Drawer (all 27 Studios with Custom Icons, Dropdowns &amp; Slidebars)">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Image Source="/Assets/Icons/ionity-tools.png" Width="12" Height="12" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                            <TextBlock Text="{Binding Loc.StudiosButtonLabel}" FontSize="10" FontWeight="Black" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
                 <LayoutTransformControl>
                     <LayoutTransformControl.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding OmniVm.FanziViewportScale}" ScaleY="{Binding OmniVm.FanziViewportScale}"/>
@@ -2725,6 +2726,18 @@
                         </Panel>
                     </TabItem>
 
+                    <!-- ══ TAB: BROWSER & NETWORK CARE (v13.0) ══════ -->
+                    <TabItem Header="Browser" IsVisible="{Binding ShowBrowserTab}"
+                             controls:TabIcon.Image="/Assets/Icons/ionity-network.png">
+                        <Panel ClipToBounds="True">
+                            <Image Source="/Assets/Backdrops/backdrop-network.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
+                            <views:BrowserView DataContext="{Binding BrowserVm}" Margin="0,12,0,0"/>
+                            <!-- v13: translucent IONITY icon watermark -->
+                            <Image Source="/Assets/Icons/ionity-network.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.07" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        </Panel>
+                    </TabItem>
                 </TabControl>
                 </LayoutTransformControl>
                 </Panel>

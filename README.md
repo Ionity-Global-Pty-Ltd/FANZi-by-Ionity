@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-12.0.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-13.0.0-green"/>
 </p>
 
 <p align="center">
@@ -72,6 +72,27 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | ⌨ **Typing FX (4.3)** | Keystrokes become light: Ripple, Pulse, Line, Area, Fireworks, Typewriter, Matrix rain, Typing heat — on the keyboard where you hit the key and across RAM, GPU, strips and mouse |
 | 🔥 **Thermal Bench (4.3)** | Repeatable all-core cooling benchmark with a 0–100 score, grade, fan-lag / recovery metrics, run history and CSV export |
 | ▤ **RAM lighting that sticks (4.3)** | ENE DRAM mirrored on two SMBus ports is driven exactly once, SMBus writes are rate-limited, and **Re-sync RAM** recovers a stuck controller without a reboot |
+
+### What's new in v13.0.0 — Browser & Network Care tab (preview, local only)
+
+- **New Browser tab** (13th tab, after Settings; can be hidden in Settings → Modular Sections). The Studios drawer
+  trigger moved into the title bar so all 13 tabs fit cleanly at 1400 px (large chips) and 1100 px (compact).
+- **Browser launcher:** pick any detected browser from a dropdown (default browser listed first), type an address or
+  search words and press Enter, Home button, *Windows Default*, *Windows default apps*, saved Home URL and pinned
+  quick links. Settings (preferred browser, home, quick links, history) are remembered.
+- **Profiles, extensions & audit:** per-browser profile picker (Default, Profile 1, Firefox profiles…), cookie /
+  history / cache / site-data sizes, installed extension list (names & versions read from manifests), open profile /
+  extensions folder.
+- **Cookies, site data & history:** *Export cookies* to `Documents\FANZi\BrowserExport`, *Copy cookies export*
+  (export + path to clipboard at once), **Cookie Guard** (automatic timestamped backup in
+  `%APPDATA%\FANZi\browser-guard\backups` before any wipe, with one-click restore), *Clear cookies*, *Clear history*,
+  *Clear caches & sockets* (disk/GPU/shader/service-worker caches), *Wipe site data* (local/session storage,
+  IndexedDB, service workers, databases) and *Wipe everything*. Bookmarks, passwords and downloads are never touched.
+- **Ad & tracker blocker (filters):** Windows hosts-file blocker between FANZi markers — 56 built-in ad/tracker
+  domains plus your own custom domain chips; toggle, apply and reset. Needs Administrator.
+- **DNS & network repair:** DNS presets (Automatic/DHCP, Cloudflare, Google, Quad9, AdGuard, OpenDNS), Flush DNS,
+  Renew IP, and *Reset network stack* (Winsock + TCP/IP + WinHTTP proxy + DNS flush).
+- **FANZi browser history (local):** pages opened from the tab, copy list or clear.
 
 ### What's new in v12.0.0 — Professional Edition (preview, local only)
 

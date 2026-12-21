@@ -65,7 +65,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Windows at least this wide get the large refined tab chips; narrower windows switch to compact tabs.</summary>
-    internal const double LargeTabMinWidth = 1384;
+    internal const double LargeTabMinWidth = 1360;
 
     /// <summary>Toggles the "compact-tabs" class on the window from its current width.</summary>
     internal void UpdateTabDensity(double width)

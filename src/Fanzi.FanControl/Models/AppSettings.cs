@@ -288,6 +288,32 @@ public sealed class AppSettings
     /// <summary>12.0: how many days of local log files are kept (1–30, default 7).</summary>
     public int LogRetentionDays { get; set; } = 7;
 
+    // ── 13.0 Browser & Network Care tab ───────────────────────────────────────
+
+    /// <summary>13.0: show the Browser &amp; Network Care tab (modular sections).</summary>
+    public bool ShowBrowserTab { get; set; } = true;
+
+    /// <summary>13.0: last browser picked in the Browser tab (exe path); empty = default browser.</summary>
+    public string BrowserPreferredPath { get; set; } = string.Empty;
+
+    /// <summary>13.0: home / start page for the Browser tab launcher.</summary>
+    public string BrowserHomeUrl { get; set; } = "https://www.ionity.co.za";
+
+    /// <summary>13.0 Cookie Guard: back up cookies to %APPDATA%\FANZi\browser-guard before any cookie wipe.</summary>
+    public bool BrowserCookieGuard { get; set; } = true;
+
+    /// <summary>13.0: FANZi Ad &amp; tracker blocker applied to the Windows hosts file (between FANZi markers).</summary>
+    public bool BrowserAdBlockEnabled { get; set; }
+
+    /// <summary>13.0: user-added domains blocked by the hosts ad blocker.</summary>
+    public List<string> BrowserBlockedDomains { get; set; } = new();
+
+    /// <summary>13.0: saved quick links (URLs) shown as chips in the Browser tab.</summary>
+    public List<string> BrowserQuickLinks { get; set; } = new();
+
+    /// <summary>13.0: URLs opened from FANZi's Browser tab (local history only).</summary>
+    public List<string> BrowserLocalHistory { get; set; } = new();
+
     /// <summary>4.6: SMTP password protected with Windows DPAPI ("dpapi:…"); never clear text. Null = not saved.</summary>
     public string? SmtpPasswordProtected { get; set; }
 
@@ -366,6 +392,11 @@ public sealed class AppSettings
         }
         if (LogLevel is not ("All" or "Warn" or "Error")) LogLevel = "All";
         LogRetentionDays = Math.Clamp(LogRetentionDays, 1, 30);
+        BrowserPreferredPath ??= string.Empty;
+        if (string.IsNullOrWhiteSpace(BrowserHomeUrl)) BrowserHomeUrl = "https://www.ionity.co.za";
+        BrowserBlockedDomains = (BrowserBlockedDomains ?? new List<string>()).Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim().ToLowerInvariant()).Distinct().ToList();
+        BrowserQuickLinks = (BrowserQuickLinks ?? new List<string>()).Where(u => !string.IsNullOrWhiteSpace(u)).Distinct().ToList();
+        BrowserLocalHistory = (BrowserLocalHistory ?? new List<string>()).Where(u => !string.IsNullOrWhiteSpace(u)).ToList();
         // 12.0: logs and telemetry are local only — never upload.
         ShareTelemetryWithFirebase = false;
         SmtpHost ??= string.Empty;

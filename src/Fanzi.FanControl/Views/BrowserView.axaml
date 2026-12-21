@@ -1,0 +1,293 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Fanzi.FanControl.ViewModels"
+             xmlns:svc="using:Fanzi.FanControl.Services"
+             x:Class="Fanzi.FanControl.Views.BrowserView"
+             x:DataType="vm:BrowserViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.care-card">
+            <Setter Property="Background" Value="#D90C1730"/>
+            <Setter Property="BorderBrush" Value="#243C69"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="18,14"/>
+            <Setter Property="BoxShadow" Value="0 8 28 0 #44000000, inset 0 1 0 0 #16FFFFFF"/>
+        </Style>
+        <Style Selector="TextBlock.care-title">
+            <Setter Property="FontSize" Value="14.5"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="Foreground" Value="#EAF2FF"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.stat-chip">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="#0A1426"/>
+            <Setter Property="BorderBrush" Value="#1D3359"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,5"/>
+        </Style>
+        <Style Selector="Button.browser-chip">
+            <Setter Property="CornerRadius" Value="11"/>
+            <Setter Property="Background" Value="#101E39"/>
+            <Setter Property="BorderBrush" Value="#27457A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#BBD5F5"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer Classes="tab-scroll" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="14" Margin="0,12,12,12">
+
+            <!-- Header -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <Image Grid.Column="0" Source="/Assets/Icons/ionity-network.png" Width="30" Height="30" VerticalAlignment="Center"
+                       RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                <StackPanel Grid.Column="1" Spacing="0">
+                    <TextBlock Text="Browser &amp; Network Care" Classes="h1"/>
+                    <Border Classes="h1-flare"/>
+                    <TextBlock Text="Launch your browser, audit extensions &amp; profiles, export or wipe cookies / history / caches / site data with Cookie Guard, block ads and repair DNS &amp; sockets — local only."
+                               Foreground="#6F93BD" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button Grid.Column="2" x:Name="BrowserRefreshButton" Content="↻ Re-detect" Command="{Binding RefreshBrowserDataCommand}"
+                        Classes="ghost" Padding="11,5" FontSize="11" VerticalAlignment="Top"/>
+            </Grid>
+
+            <!-- Live status banner -->
+            <Border Classes="tile" Background="#CC08142A" Padding="12,8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Ellipse Width="7" Height="7" Fill="#38BDF8" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BrowserStatusText" Text="{Binding StatusMessage}" Foreground="#BFD9F8" FontSize="11.5" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 1 · Launcher -->
+            <Border Classes="care-card" x:Name="BrowserLauncherCard">
+                <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Classes="pill info" Padding="6,2"><TextBlock Text="01" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Text="Browser launcher" Classes="care-title"/>
+                        <TextBlock Text="{Binding BrowserInventoryText}" FontSize="11" Foreground="#6F93BD" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="1.25*,2.1*,Auto,Auto,Auto" ColumnSpacing="8">
+                        <ComboBox Grid.Column="0" x:Name="BrowserPicker" ItemsSource="{Binding Browsers}" SelectedIndex="{Binding SelectedBrowserIndex, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" FontSize="12" Padding="9,6" AutomationProperties.Name="Installed browser picker"
+                                  ToolTip.Tip="Pick any installed browser from the list — remembered for next time"/>
+                        <TextBox Grid.Column="1" x:Name="BrowserUrlBox" Text="{Binding UrlInput, Mode=TwoWay}" FontSize="12.5" Padding="10,6"
+                                 Watermark="Type an address (example.com) or search words…">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Return" Command="{Binding OpenUrlCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="2" x:Name="BrowserGoButton" Content="Go ↗" Command="{Binding OpenUrlCommand}" Classes="primary" Padding="14,6" FontSize="12" FontWeight="Bold"/>
+                        <Button Grid.Column="3" Content="⌂ Home" Command="{Binding OpenHomeCommand}" Classes="ghost" Padding="10,6" FontSize="11.5"/>
+                        <Button Grid.Column="4" Content="Windows Default" Command="{Binding OpenInDefaultBrowserCommand}" Classes="ghost" Padding="10,6" FontSize="11.5"
+                                ToolTip.Tip="Open the URL in the Windows default browser"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0" Text="HOME" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" x:Name="BrowserHomeBox" Text="{Binding HomeUrl, Mode=TwoWay}" FontSize="11.5" Padding="9,5" Watermark="https://www.ionity.co.za"/>
+                        <Button Grid.Column="2" Content="+ Pin home" Command="{Binding AddQuickLinkCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                        <Button Grid.Column="3" Content="Windows default apps" Command="{Binding OpenDefaultAppsSettingsCommand}" Classes="ghost" Padding="9,5" FontSize="11"
+                                ToolTip.Tip="Opens Windows Settings → Apps → Default apps"/>
+                        <Button Grid.Column="4" Content="Open in default browser" Command="{Binding OpenInDefaultBrowserCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding QuickLinks}" IsVisible="{Binding HasQuickLinks}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border CornerRadius="11" Background="#101E39" BorderBrush="#27457A" BorderThickness="1" Margin="0,0,6,6" Padding="2,1">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <Button Content="{Binding}" Classes="browser-chip" Background="Transparent" BorderThickness="0" Padding="8,3"
+                                                Command="{Binding $parent[ItemsControl].((vm:BrowserViewModel)DataContext).OpenQuickLinkCommand}" CommandParameter="{Binding}"/>
+                                        <Button Content="✕" Classes="ghost" Padding="5,3" FontSize="9.5"
+                                                Command="{Binding $parent[ItemsControl].((vm:BrowserViewModel)DataContext).RemoveQuickLinkCommand}" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Remove quick link"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- 2 · Profiles, extensions & audit -->
+            <Border Classes="care-card" x:Name="BrowserProfileCard">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="02" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Grid.Column="1" Text="Profiles, extensions &amp; audit" Classes="care-title"/>
+                        <Button Grid.Column="2" Content="Open profile folder" Command="{Binding OpenProfileFolderCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                        <Button Grid.Column="3" Content="Open extensions folder" Command="{Binding OpenExtensionsFolderCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                    </Grid>
+                    <ComboBox x:Name="BrowserProfilePicker" ItemsSource="{Binding Profiles}" SelectedIndex="{Binding SelectedProfileIndex, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch" FontSize="12" Padding="9,6" AutomationProperties.Name="Browser profile picker"
+                              PlaceholderText="Select a browser profile…"/>
+                    <TextBlock x:Name="BrowserProfileInfoText" Text="{Binding ProfileInfoText}" FontSize="11" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding CookiesSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding HistorySizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding CacheSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding SiteDataSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                    </WrapPanel>
+                    <TextBlock x:Name="BrowserExtensionsSummaryText" Text="{Binding ExtensionsSummary}" FontSize="11.5" Foreground="#9DBBE0" TextWrapping="Wrap"/>
+                    <Border Background="#060E1C" BorderBrush="#182B4C" BorderThickness="1" CornerRadius="10" Padding="8" MaxHeight="130"
+                            IsVisible="{Binding HasExtensions}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="BrowserExtensionsList" ItemsSource="{Binding Extensions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="svc:BrowserExtensionInfo">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="2,2">
+                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="11.5" Foreground="#D6E6FA" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Version}" FontSize="10.5" Foreground="#6F93BD"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Id}" FontSize="10" Foreground="#4F719B" FontFamily="Consolas,monospace"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- 3 · Cookies, site data, history & Cookie Guard -->
+            <Border Classes="care-card" x:Name="BrowserCookiesCard">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="03" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Grid.Column="1" Text="Cookies, site data &amp; history" Classes="care-title"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="Cookie Guard" FontSize="11.5" Foreground="#C8E0FA" VerticalAlignment="Center"/>
+                            <ToggleSwitch x:Name="CookieGuardToggle" IsChecked="{Binding CookieGuardEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off"
+                                          AutomationProperties.Name="Cookie Guard"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="CookieGuardStatusText" Text="{Binding GuardStatusText}" FontSize="11" Foreground="#34D399" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                        <Button Content="⬇ Export cookies" Command="{Binding ExportCookiesCommand}" Classes="primary" Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,7,7"
+                                ToolTip.Tip="Copies the selected profile's cookies file to Documents\FANZi\BrowserExport"/>
+                        <Button x:Name="BrowserCopyCookiesButton" Content="⧉ Copy cookies export" Command="{Binding CopyCookiesExportCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
+                                ToolTip.Tip="Exports the cookies file and copies the export folder path to the clipboard"/>
+                        <Button Content="↺ Restore backup" Command="{Binding RestoreCookiesCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
+                                ToolTip.Tip="Restores the newest Cookie Guard backup into this profile"/>
+                        <Button x:Name="BrowserClearCookiesButton" Content="Clear cookies" Command="{Binding ClearCookiesCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
+                                ToolTip.Tip="Deletes cookies (Cookie Guard backs them up first when On)"/>
+                        <Button Content="Clear history" Command="{Binding ClearHistoryCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
+                                ToolTip.Tip="Deletes the browser's local history files"/>
+                        <Button Content="Clear caches &amp; sockets" Command="{Binding ClearCachesCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
+                                ToolTip.Tip="Deletes disk/GPU/shader/service-worker caches — close the browser first"/>
+                        <Button Content="Wipe site data" Command="{Binding WipeSiteDataCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
+                                ToolTip.Tip="Clears local/session storage, IndexedDB, service workers and databases"/>
+                        <Button x:Name="BrowserWipeEverythingButton" Content="⚠ Wipe everything" Command="{Binding WipeEverythingCommand}" Classes="danger" Padding="11,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,7,7"
+                                ToolTip.Tip="Cookies (backed up by Cookie Guard), history, caches and site data. Bookmarks and passwords are never touched. Close the browser first."/>
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding HasLastActionPath}">
+                        <TextBlock Grid.Column="0" Text="LAST EXPORT / BACKUP" FontSize="9.5" FontWeight="Black" LetterSpacing="1.1" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding LastActionPath}" FontSize="10.5" Foreground="#8FB0D6" FontFamily="Consolas,monospace" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <Button Grid.Column="2" Content="⧉ Copy path" Command="{Binding CopyLastPathCommand}" Classes="ghost" Padding="8,4" FontSize="10.5"/>
+                        <Button Grid.Column="3" Content="Open folder" Command="{Binding OpenLastPathCommand}" Classes="ghost" Padding="8,4" FontSize="10.5"/>
+                    </Grid>
+                    <TextBlock Classes="muted" FontSize="10.5" TextWrapping="Wrap"
+                               Text="Tip: close the browser completely (also from the tray) before wiping so its files are not locked. Bookmarks, saved passwords and downloads are never deleted here."/>
+                </StackPanel>
+            </Border>
+
+            <!-- 4 · Ad & tracker blocker -->
+            <Border Classes="care-card" x:Name="BrowserAdBlockCard">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="04" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Grid.Column="1" Text="Ad &amp; tracker blocker · filters (Windows hosts)" Classes="care-title"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="Block ads system-wide" FontSize="11.5" Foreground="#C8E0FA" VerticalAlignment="Center"/>
+                            <ToggleSwitch x:Name="AdBlockToggle" IsChecked="{Binding AdBlockEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off"
+                                          AutomationProperties.Name="Ad and tracker blocker"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="AdBlockStatusText" Text="{Binding AdBlockStatusText}" FontSize="11" Foreground="#38BDF8" TextWrapping="Wrap"/>
+                    <TextBlock Classes="muted" FontSize="10.5" TextWrapping="Wrap"
+                               Text="Uses the standard Windows hosts file (between FANZi markers) so every browser benefits — 56 built-in ad/tracker domains plus your own. Needs Administrator. Built-in list never blocks CDNs or site content."/>
+                    <Grid ColumnDefinitions="2*,Auto,Auto,Auto" ColumnSpacing="8">
+                        <TextBox Grid.Column="0" x:Name="BlockedDomainBox" Text="{Binding NewBlockedDomain, Mode=TwoWay}" FontSize="11.5" Padding="9,5"
+                                 Watermark="Add a domain to block, e.g. ads.example.com">
+                            <TextBox.KeyBindings><KeyBinding Gesture="Return" Command="{Binding AddBlockedDomainCommand}"/></TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Content="+ Block domain" Command="{Binding AddBlockedDomainCommand}" Classes="primary" Padding="11,5" FontSize="11"/>
+                        <Button Grid.Column="2" Content="Reset custom" Command="{Binding ResetDefaultFiltersCommand}" Classes="ghost" Padding="10,5" FontSize="11"/>
+                        <Button Grid.Column="3" Content="Apply filters" Command="{Binding ApplyAdBlockCommand}" Classes="ghost" Padding="10,5" FontSize="11"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding BlockedDomains}" IsVisible="{Binding HasBlockedDomains}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border CornerRadius="10" Background="#161226" BorderBrush="#5B3FA8" BorderThickness="1" Margin="0,0,6,6" Padding="8,2">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="{Binding}" FontSize="11" Foreground="#D8CCFF" VerticalAlignment="Center"/>
+                                        <Button Content="✕" Classes="ghost" Padding="5,2" FontSize="9.5"
+                                                Command="{Binding $parent[ItemsControl].((vm:BrowserViewModel)DataContext).RemoveBlockedDomainCommand}" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Remove custom domain"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- 5 · DNS & network repair -->
+            <Border Classes="care-card" x:Name="BrowserNetworkCard">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="05" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Grid.Column="1" Text="DNS &amp; network repair" Classes="care-title"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="2*,Auto,Auto" ColumnSpacing="8">
+                        <ComboBox Grid.Column="0" x:Name="BrowserDnsCombo" ItemsSource="{Binding DnsPresetLabels}" SelectedIndex="{Binding SelectedDnsIndex, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" FontSize="12" Padding="9,6" AutomationProperties.Name="DNS preset"/>
+                        <Button Grid.Column="1" Content="Apply DNS" Command="{Binding ApplyDnsCommand}" Classes="primary" Padding="13,6" FontSize="11.5" FontWeight="Bold"/>
+                        <Button Grid.Column="2" Content="Flush DNS" Command="{Binding FlushDnsCommand}" Classes="ghost" Padding="11,6" FontSize="11.5"/>
+                    </Grid>
+                    <WrapPanel>
+                        <Button Content="Renew IP (DHCP)" Command="{Binding RenewIpCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,0"/>
+                        <Button x:Name="BrowserResetNetworkButton" Content="⚠ Reset network stack (Winsock + TCP/IP + proxy)" Command="{Binding ResetNetworkStackCommand}" Classes="danger" Padding="11,6" FontSize="11.5" FontWeight="Bold"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="NetworkStatusText" Text="{Binding NetworkStatusText}" FontSize="11" Foreground="#FBBF24" TextWrapping="Wrap"/>
+                    <TextBlock Classes="muted" FontSize="10.5" TextWrapping="Wrap"
+                               Text="Applies to the active network adapter. A network stack reset needs a Windows restart to finish. Use these when pages load slowly, DNS fails or sockets misbehave."/>
+                </StackPanel>
+            </Border>
+
+            <!-- 6 · FANZi browser history -->
+            <Border Classes="care-card" x:Name="BrowserLocalHistoryCard">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="06" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Grid.Column="1" Text="FANZi browser history (local)" Classes="care-title"/>
+                        <Button Grid.Column="2" Content="⧉ Copy list" Command="{Binding CopyLocalHistoryCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                        <Button Grid.Column="3" Content="Clear" Command="{Binding ClearLocalHistoryCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                    </Grid>
+                    <TextBlock Classes="muted" FontSize="10.5" TextWrapping="Wrap"
+                               Text="Pages you opened from this tab. Kept only in FANZi's local settings; the browser's own history is cleared separately in section 03."/>
+                    <Border Background="#060E1C" BorderBrush="#182B4C" BorderThickness="1" CornerRadius="10" Padding="6" MaxHeight="150"
+                            IsVisible="{Binding HasLocalHistory}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="BrowserHistoryList" ItemsSource="{Binding LocalHistory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Button Content="{Binding}" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,4" FontSize="11"
+                                                Command="{Binding $parent[ItemsControl].((vm:BrowserViewModel)DataContext).OpenQuickLinkCommand}" CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

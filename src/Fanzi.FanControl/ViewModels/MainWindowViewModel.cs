@@ -75,6 +75,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>v6.0.0 Omni Cyber-Folder Suite (Net/PCAP, Phone/Shizuku, Phone Terminal, Vault/Share, BLE GATT, Lockout, Antivirus).</summary>
     public OmniSuiteViewModel OmniVm { get; } = new();
 
+    /// <summary>v13.0 Browser &amp; Network Care tab (launcher, cookies/history/caches, Cookie Guard, ad blocker, DNS/network repair).</summary>
+    public BrowserViewModel BrowserVm { get; } = new();
+
     [RelayCommand]
     private void OpenOmniFolder(string? folderKey)
     {
@@ -86,6 +89,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (OmniVm.IsOmniActive) OmniVm.ActiveFolder = "";
         if (value == ToolsTabIndex) _ = ToolsVm.EnsureLoadedAsync();
+        if (value == BrowserTabIndex) BrowserVm.RefreshProfileDetails();
         HandleV9TabChanged(value);
     }
     public SmartFanCurveEngine AiEngine => _aiEngine;
@@ -97,6 +101,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _showSystemCleanerTab = true;
     [ObservableProperty] private bool _showToolsTab = true;
     [ObservableProperty] private bool _showBenchTab = true;
+    [ObservableProperty] private bool _showBrowserTab = true;
 
     // ── 4.8: Local KB-capped Logs & Telemetry + Optional Firebase Sharing ──
     private readonly TelemetryLogService _telemetryLogs = new();
@@ -1248,6 +1253,18 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             ShowSystemCleanerTab = _appSettings.ShowSystemCleanerTab;
             ShowToolsTab = _appSettings.ShowToolsTab;
             ShowBenchTab = _appSettings.ShowBenchTab;
+            ShowBrowserTab = _appSettings.ShowBrowserTab;
+            BrowserVm.ApplySettings(_appSettings, snapshot =>
+            {
+                _appSettings.BrowserPreferredPath = snapshot.PreferredPath;
+                _appSettings.BrowserHomeUrl = snapshot.HomeUrl;
+                _appSettings.BrowserCookieGuard = snapshot.CookieGuard;
+                _appSettings.BrowserAdBlockEnabled = snapshot.AdBlock;
+                _appSettings.BrowserBlockedDomains = snapshot.BlockedDomains;
+                _appSettings.BrowserQuickLinks = snapshot.QuickLinks;
+                _appSettings.BrowserLocalHistory = snapshot.LocalHistory;
+                _ = SaveSettingsAsync();
+            });
             LocalTelemetryLogsEnabled = _appSettings.LocalTelemetryLogsEnabled;
             // 12.0: logs and telemetry are LOCAL ONLY — never share/upload.
             _appSettings.ShareTelemetryWithFirebase = false;
@@ -1374,6 +1391,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (_suppressProfileSync) return;
         _appSettings.ShowBenchTab = value;
+        _ = SaveSettingsAsync();
+    }
+
+    partial void OnShowBrowserTabChanged(bool value)
+    {
+        if (_suppressProfileSync) return;
+        _appSettings.ShowBrowserTab = value;
         _ = SaveSettingsAsync();
     }
 
