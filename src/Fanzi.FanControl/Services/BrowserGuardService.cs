@@ -624,6 +624,32 @@ public static class BrowserGuardService
             backup, freed);
     }
 
+
+    /// <summary>v15: all Cookie Guard backup folders for a profile, newest first.</summary>
+    public static IReadOnlyList<string> ListBackups(BrowserProfileInfo profile)
+    {
+        try
+        {
+            if (!Directory.Exists(GuardRoot)) return Array.Empty<string>();
+            return Directory.GetDirectories(GuardRoot, Sanitize(profile.Key) + "-*")
+                .OrderByDescending(d => Path.GetFileName(d), StringComparer.Ordinal).ToList();
+        }
+        catch { return Array.Empty<string>(); }
+    }
+
+    /// <summary>v15: human-readable cookie diff — live cookie store vs the latest Cookie Guard backup and the export count.</summary>
+    public static string CookieDiff(BrowserProfileInfo profile)
+    {
+        long live = FileSizeOrZero(profile.CookiesPath);
+        var backups = ListBackups(profile);
+        string latest = backups.Count > 0 ? backups[0] : "";
+        long backupSize = latest.Length > 0 ? FileSizeOrZero(Path.Combine(latest, Path.GetFileName(profile.CookiesPath))) : 0;
+        int exports = 0;
+        try { if (Directory.Exists(ExportRoot)) exports = Directory.GetDirectories(ExportRoot, $"cookies-{Sanitize(profile.Key)}-*").Length; } catch { }
+        if (live == 0 && backupSize == 0) return "Cookie diff: no live cookies and no Cookie Guard backup found.";
+        string delta = backupSize == 0 ? "no backup to compare" : live > backupSize ? $"+{Kb(live - backupSize)} since backup" : live < backupSize ? $"-{Kb(backupSize - live)} since backup" : "identical to backup";
+        return $"Cookie diff — live: {(live > 0 ? Kb(live) : "none")} · latest backup{(latest.Length > 0 ? " (" + Path.GetFileName(latest) + ")" : "")}: {(backupSize > 0 ? Kb(backupSize) : "none")} · {delta} · {backups.Count} backup(s), {exports} export(s).";
+    }
     private static string Kb(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024.0 / 1024.0:F1} MB" : $"{bytes / 1024.0:F1} KB";
     private static string Sanitize(string s) => Regex.Replace(s, @"[^A-Za-z0-9._-]+", "-");
 

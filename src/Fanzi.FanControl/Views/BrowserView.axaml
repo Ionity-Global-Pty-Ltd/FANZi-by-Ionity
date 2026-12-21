@@ -167,6 +167,7 @@
                         </StackPanel>
                     </Grid>
                     <TextBlock x:Name="CookieGuardStatusText" Text="{Binding GuardStatusText}" FontSize="11" Foreground="#34D399" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="CookieDiffText" Text="{Binding CookieDiffText}" FontSize="11" Foreground="#93C5FD" TextWrapping="Wrap"/>
                     <WrapPanel>
                         <Button Content="⬇ Export cookies" Command="{Binding ExportCookiesCommand}" Classes="primary" Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,7,7"
                                 ToolTip.Tip="Copies the selected profile's cookies file to Documents\FANZi\BrowserExport"/>
@@ -182,6 +183,8 @@
                                 ToolTip.Tip="Deletes disk/GPU/shader/service-worker caches — close the browser first"/>
                         <Button Content="Wipe site data" Command="{Binding WipeSiteDataCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
                                 ToolTip.Tip="Clears local/session storage, IndexedDB, service workers and databases"/>
+                        <Button x:Name="BrowserRestoreSessionButton" Content="⟲ Restore last session" Command="{Binding RestoreSessionCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7" ToolTip.Tip="Reopens the last pages opened from this FANZi tab"/>
+                        <Button x:Name="BrowserCookieDiffButton" Content="⇄ Cookie diff" Command="{Binding RefreshCookieDiffCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7" ToolTip.Tip="Compares the live cookie store with the latest Cookie Guard backup"/>
                         <Button x:Name="BrowserWipeEverythingButton" Content="⚠ Wipe everything" Command="{Binding WipeEverythingCommand}" Classes="danger" Padding="11,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,7,7"
                                 ToolTip.Tip="Cookies (backed up by Cookie Guard), history, caches and site data. Bookmarks and passwords are never touched. Close the browser first."/>
                     </WrapPanel>

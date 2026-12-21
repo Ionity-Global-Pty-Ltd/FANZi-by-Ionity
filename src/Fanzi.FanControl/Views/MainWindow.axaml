@@ -2736,6 +2736,19 @@
                                                 <TextBlock Text="Automated Ecosystems Designs Intelligence · AI-native, not AI-attached." FontSize="11.5" Foreground="#9FD8FF"/>
                                             </StackPanel>
                                         </StackPanel>
+                                        <!-- v15: dashboard layout presets + support bundle export -->
+                                        <Border Classes="tile" Padding="12,10" Background="#CC08142A">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0" Text="DASHBOARD LAYOUT" FontSize="9.5" FontWeight="Black" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                    <ComboBox Grid.Column="1" x:Name="DashboardLayoutCombo" ItemsSource="{Binding DashboardLayoutPresets}" SelectedIndex="{Binding SelectedDashboardLayoutIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11.5" Padding="9,5"/>
+                                                    <Button Grid.Column="2" x:Name="SupportBundleButton" Content="📦 Export support bundle → ai@ionity.today" Command="{Binding ExportSupportBundleCommand}" Classes="primary" Padding="12,6" FontSize="11.5" FontWeight="Bold" ToolTip.Tip="Saves a diagnostic bundle and opens an email to ai@ionity.today"/>
+                                                    <Button Grid.Column="3" Content="Send recommendations →" Command="{Binding OpenIonityWebsiteCommand}" CommandParameter="contact" Classes="ghost" Padding="10,6" FontSize="11"/>
+                                                </Grid>
+                                                <TextBlock x:Name="SupportBundleStatusText" Text="{Binding SupportBundleStatus}" FontSize="10.5" Foreground="#34D399" TextWrapping="Wrap" IsVisible="{Binding SupportBundleStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                <TextBlock Text="{Binding LayoutStatusText}" FontSize="10.5" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
                                         <TextBlock Text="© 2018-2026 Antwerp Designs | Ionity Global (Pty) Ltd · Centurion, South Africa" Foreground="{StaticResource FanziTextMutedBrush}" FontSize="11"/>
                                         <TextBlock Text="Johan Wilhelm van Antwerp · Portal: www.ionity.co.za  ◆  Email: ai@ionity.today  ◆  WhatsApp: +27 646 999 877" Foreground="#9FD8FF" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock Text="Proprietary Software · All Rights Reserved · Not Open Source · Policy 986 AED" Foreground="{StaticResource FanziTextMutedBrush}" FontSize="10.5"/>

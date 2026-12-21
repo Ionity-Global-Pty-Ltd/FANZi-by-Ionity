@@ -90,6 +90,7 @@ public sealed partial class BrowserViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLastActionPath))]
     private string _lastActionPath = "";
+    [ObservableProperty] private string _cookieDiffText = "Cookie diff: —";
 
     // ── Settings toggles ──────────────────────────────────────────────────────
     [ObservableProperty] private bool _cookieGuardEnabled = true;
@@ -239,6 +240,7 @@ public sealed partial class BrowserViewModel : ViewModelBase
             : $"{Extensions.Count} extension(s) installed in this profile — review them below; one broken extension can cause slow loads or weird pages.";
 
         string? latest = BrowserGuardService.FindLatestBackup(p);
+        CookieDiffText = BrowserGuardService.CookieDiff(p);
         GuardStatusText = CookieGuardEnabled
             ? (latest is null
                 ? $"Cookie Guard armed: cookies are backed up automatically before every wipe."
@@ -368,6 +370,31 @@ public sealed partial class BrowserViewModel : ViewModelBase
         StatusMessage = $"Copied {LocalHistory.Count} FANZi-opened URL(s) to the clipboard.";
     }
 
+
+    /// <summary>v15: refreshes the cookie diff (live cookie store vs latest Cookie Guard backup).</summary>
+    [RelayCommand]
+    private void RefreshCookieDiff()
+    {
+        if (CurrentProfile is null) { StatusMessage = "Select a browser profile first."; return; }
+        CookieDiffText = BrowserGuardService.CookieDiff(CurrentProfile.Profile);
+        StatusMessage = CookieDiffText;
+    }
+
+    /// <summary>v15: restores the last FANZi browser session — reopens the most recent pages opened from this tab.</summary>
+    [RelayCommand]
+    private void RestoreSession()
+    {
+        if (LocalHistory.Count == 0) { StatusMessage = "No previous session to restore — open a page first."; return; }
+        int opened = 0;
+        foreach (var url in LocalHistory.Take(5).Reverse())
+        {
+            var browser = CurrentBrowser?.Browser;
+            if (browser is not null && File.Exists(browser.ExePath)) BrowserGuardService.OpenWith(browser.ExePath, url);
+            else try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+            opened++;
+        }
+        StatusMessage = $"Restored session: reopened {opened} page(s).";
+    }
     [RelayCommand]
     private void ClearLocalHistory()
     {
