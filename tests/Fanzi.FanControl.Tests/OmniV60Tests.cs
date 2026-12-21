@@ -216,7 +216,7 @@ public sealed class OmniV60Tests
         string json = await http.GetStringAsync(server.BaseUrl + "api/status");
         Assert.Contains("\"ok\":true", json);
         Assert.Contains($"\"version\":\"{AppVersion.Display}\"", json);
-        Assert.Contains("\"version\":\"11.1.0\"", json);
+        Assert.Contains("\"version\":\"11.2.0\"", json);
         Assert.Contains("gearPopover", html);
         Assert.Contains("v9TabEnhancerBar", html);
 
@@ -288,6 +288,17 @@ public sealed class OmniV60Tests
         Assert.Equal(1.35, vm.FanziViewportScale);
         vm.FanziViewportScale = 0.2;
         Assert.Equal(0.80, vm.FanziViewportScale);
+    }
+
+    [Fact]
+    public void V112_NeonRgbEdgeFrame_GlowIsSubtleAndAllGlowLayersHaveRoundedCornerArcs()
+    {
+        // v11.2: the inward glow was 22 px wide with a radius smaller than half its width, so the glow layer
+        // had no corner arcs and painted blocky teal patches over the title-bar corners and studio rail.
+        Assert.True(Fanzi.FanControl.Controls.NeonRgbEdgeFrame.GlowWidth <= 8.0);
+        const double defaultRadius = 7.0, defaultThickness = 1.75;
+        double widest = defaultThickness + Fanzi.FanControl.Controls.NeonRgbEdgeFrame.GlowWidth;
+        Assert.True(widest < 2 * defaultRadius, "every glow layer must stay inside the frame radius so its corner arc exists");
     }
 
     [Fact]

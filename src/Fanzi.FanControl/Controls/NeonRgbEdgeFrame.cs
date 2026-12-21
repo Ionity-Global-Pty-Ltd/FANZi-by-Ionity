@@ -36,7 +36,8 @@ public sealed class NeonRgbEdgeFrame : Control
     public static readonly StyledProperty<string> CustomAccentHexProperty =
         AvaloniaProperty.Register<NeonRgbEdgeFrame, string>(nameof(CustomAccentHex), "#38BDF8");
 
-    public const double GlowWidth = 22.0;
+    /// <summary>Inward glow width beyond the core line. v11.2: trimmed from 22 px to 8 px so the glow stays a crisp, subtle halo instead of washing over the studio rail / title bar as blocky bands.</summary>
+    public const double GlowWidth = 8.0;
     public const double MaxFps = 50.0;
     private const double SampleSpacing = 10.0;
 
@@ -236,7 +237,7 @@ public sealed class NeonRgbEdgeFrame : Control
         _lineTransform[3] = Matrix.CreateRotation(-Math.PI / 2) * Matrix.CreateTranslation(0, h - r);
 
         var centres = new[] { new Point(w - r, r), new Point(w - r, h - r), new Point(r, h - r), new Point(r, r) };
-        double[] widths = { t, t + 3, t + GlowWidth };
+        double[] widths = { t, t + 3.0, t + GlowWidth };
         for (int c = 0; c < 4; c++)
         {
             for (int k = 0; k < 3; k++)
@@ -289,13 +290,14 @@ public sealed class NeonRgbEdgeFrame : Control
             var start = new RelativePoint(0, 0.5, RelativeUnit.Relative);
             var end = new RelativePoint(1, 0.5, RelativeUnit.Relative);
             _lineBrush[i, 0] = new ImmutableLinearGradientBrush(array, 0.96, startPoint: start, endPoint: end);
-            _lineBrush[i, 1] = new ImmutableLinearGradientBrush(array, 0.46 * glow, startPoint: start, endPoint: end);
+            _lineBrush[i, 1] = new ImmutableLinearGradientBrush(array, 0.34 * glow, startPoint: start, endPoint: end);
             // shoutitnow.live / WISP inward blooming aura along the perimeter
-            _lineBrush[i, 2] = new ImmutableLinearGradientBrush(array, 0.24 * glow, startPoint: start, endPoint: end);
+            _lineBrush[i, 2] = new ImmutableLinearGradientBrush(array, 0.13 * glow, startPoint: start, endPoint: end);
         }
 
-        double[] widths = { _thickness, _thickness + 4.5, _thickness + GlowWidth };
-        double[] opacity = { 0.96, 0.44 * glow, 0.22 * glow };
+        // v11.2: widths stay below 2 x FrameRadius (default 7) so every glow layer has a proper rounded corner arc — before, the 22 px glow layer had no arc and left blocky corner patches.
+        double[] widths = { _thickness, _thickness + 3.0, _thickness + GlowWidth };
+        double[] opacity = { 0.96, 0.34 * glow, 0.13 * glow };
         for (int c = 0; c < 4; c++)
         {
             var col = SampleModeColor(Frac((_arcStart[c] + _arcLength / 2) / _perimeter), _phase, ColorMode, CustomAccentHex);

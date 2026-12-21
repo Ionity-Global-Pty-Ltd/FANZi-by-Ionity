@@ -49,8 +49,8 @@ Because FANZi reads hardware thermal sensors & fan controllers via LibreHardware
   > - **RGB Studio & App Coexistence**: Unified OpenRGB lighting control with Smart Ambient scenes, Typing FX, and peaceful per-device sharing with vendor apps and Windows Dynamic Lighting.
   > - **Thermal Bench & System Tools**: Repeatable all-core cooling benchmark with grading, plus disk optimiser, drive health, task/network/power monitors, and a customizable floating Mini Overlay.
   > - **Privacy-First**: Zero ads, zero tracking, zero mandatory accounts. All sensor history and settings stay locally on your PC.
-- **What's New in Version 11.1.0**:
-  > FANZi by Ionity v11.1.0: the Automation Center schedules cooling profiles, RGB scenes, cleaner tune-ups, power plans and the safety guard (daily, at startup, or on game-start / hot-CPU / idle events), with a one-click quick-add bar on the Dashboard; larger, refined glass-chip tabs that scale down cleanly on narrow windows; the mouse aura is now a soft, subtle light; 22 languages with the ten main global languages fully translated (English, 简体中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو); translucent IONITY icon watermarks on every tab; RGB responsiveness and rainbow brightness fixes.
+- **What's New in Version 11.2.0**:
+  > FANZi by Ionity v11.2.0: the Automation Center schedules cooling profiles, RGB scenes, cleaner tune-ups, power plans and the safety guard (daily, at startup, or on game-start / hot-CPU / idle events), with a one-click quick-add bar on the Dashboard; a crisp, subtle running border (8 px rounded glow, no blocky corner patches); a larger IONITY logo in the title bar; larger, refined glass-chip tabs that scale down cleanly on narrow windows; a soft, subtle mouse-follow light; 22 languages with the ten main global languages fully translated; translucent IONITY icon watermarks on every tab; RGB responsiveness and rainbow brightness fixes.
 - **Search Terms (7 max)**:
   `fan control`, `hardware monitor`, `cpu temperature`, `rgb control`, `gpu temp`, `cooling benchmark`, `pc telemetry`
 - **Privacy Policy URL**:

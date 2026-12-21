@@ -17,7 +17,7 @@
         MinHeight="780"
         Background="#04070E"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="64"
+        ExtendClientAreaTitleBarHeightHint="78"
         ExtendClientAreaChromeHints="NoChrome"
         Classes.reduce-motion="{Binding ReduceMotion}">
 
@@ -57,7 +57,7 @@
                RenderOptions.BitmapInterpolationMode="HighQuality"/>
 
         <!-- ═══════════════ CUSTOM TITLEBAR (ENLARGED IONITY LOGO + UNIFIED LARGE GEAR DROPDOWN) ═══════════════ -->
-        <Border x:Name="TitleBar" Height="64" VerticalAlignment="Top" ZIndex="200" IsHitTestVisible="True">
+        <Border x:Name="TitleBar" Height="78" VerticalAlignment="Top" ZIndex="200" IsHitTestVisible="True">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                     <GradientStop Color="#F6081122" Offset="0"/>
@@ -67,11 +67,11 @@
             <Panel>
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" Margin="14,0" VerticalAlignment="Center">
-                    <!-- ENLARGED flagship IONITY logo top-left (56×56 inside 60×60 glowing halo) -->
-                    <Panel Width="60" Height="60" VerticalAlignment="Center">
-                        <Ellipse Width="68" Height="68" Margin="-4" Fill="{StaticResource LogoGlow}" Opacity="1.0"
-                                 IsHitTestVisible="False" Effect="blur(11)"/>
-                        <Image Source="/Assets/ionity-logo.png" Width="56" Height="56" Opacity="1.0"
+                    <!-- v11.2: larger flagship IONITY logo at its true 3:2 aspect ratio (92×62 inside a soft 104×84 halo) -->
+                    <Panel Width="94" Height="64" VerticalAlignment="Center">
+                        <Ellipse Width="104" Height="84" Margin="-5,-10" Fill="{StaticResource LogoGlow}" Opacity="1.0"
+                                 IsHitTestVisible="False" Effect="blur(14)"/>
+                        <Image Source="/Assets/ionity-logo.png" Width="92" Height="62" Stretch="Uniform" Opacity="1.0"
                                RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Panel>
                     <Image Source="/Assets/fanzi-icon.png" Width="26" Height="26" Opacity="0.98" VerticalAlignment="Center"
@@ -90,7 +90,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Ellipse Classes="live-beacon" Width="5.5" Height="5.5" Fill="#38BDF8" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding Loc.AiThermalSubtitle}" FontSize="10.5" FontWeight="Bold" LetterSpacing="2" Foreground="#567DA8" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Loc.AiThermalSubtitle}" FontSize="10.5" FontWeight="Bold" LetterSpacing="2" Foreground="#567DA8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" Margin="0,0,6,0" VerticalAlignment="Center">
                     <Border x:Name="ThermalFrameChip" IsVisible="{Binding ThermalFrameEnabled}"
@@ -175,7 +175,7 @@
         </Border>
 
         <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
-        <Panel IsVisible="{Binding !IsLoading}" Margin="0,64,0,0">
+        <Panel IsVisible="{Binding !IsLoading}" Margin="0,78,0,0">
             <!-- 4.6: the side-bar column sizes to its content: 280 px open, a 44 px rail when minimised -->
             <Grid ColumnDefinitions="*,Auto" Margin="46,10,12,18" ColumnSpacing="10">
 
@@ -3525,7 +3525,7 @@
 
         <!-- ═══════════════ THERMAL WATCHDOG EMERGENCY BANNER (5.0) ═══════════════ -->
         <Border IsVisible="{Binding IsThermalEmergencyActive}" ZIndex="275" VerticalAlignment="Top" HorizontalAlignment="Center"
-                Margin="0,54,0,0" CornerRadius="12" Background="#F036090F" BorderBrush="#EF4444" BorderThickness="1.5" Padding="16,10"
+                Margin="0,68,0,0" CornerRadius="12" Background="#F036090F" BorderBrush="#EF4444" BorderThickness="1.5" Padding="16,10"
                 BoxShadow="0 8 28 2 #AAEF4444">
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Text="{Binding ThermalEmergencyBannerText}" FontSize="12.5" FontWeight="Black" Foreground="#FECACA" VerticalAlignment="Center"/>

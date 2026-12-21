@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-11.1.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-11.2.0-green"/>
 </p>
 
 <p align="center">
@@ -72,6 +72,15 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | ⌨ **Typing FX (4.3)** | Keystrokes become light: Ripple, Pulse, Line, Area, Fireworks, Typewriter, Matrix rain, Typing heat — on the keyboard where you hit the key and across RAM, GPU, strips and mouse |
 | 🔥 **Thermal Bench (4.3)** | Repeatable all-core cooling benchmark with a 0–100 score, grade, fan-lag / recovery metrics, run history and CSV export |
 | ▤ **RAM lighting that sticks (4.3)** | ENE DRAM mirrored on two SMBus ports is driven exactly once, SMBus writes are rate-limited, and **Re-sync RAM** recovers a stuck controller without a reboot |
+
+### What's new in v11.2.0 (border & identity fix)
+
+- **Border glow fixed.** The running RGB border's inward glow was 22 px wide — wider than the 7 px corner radius, so
+  the glow layer had no corner arcs and painted blocky patches over the title-bar corners and the left studio rail
+  (very visible with the Neon RGB style and Reduce motion). The glow is now an 8 px, softer halo with proper rounded
+  corner arcs; the line stays crisp and the studio rail is no longer washed over.
+- **Bigger IONITY logo.** The title-bar logo is now shown at its true 3:2 aspect ratio (92×62 px, up from a squashed
+  56×56) inside a larger soft halo; the title bar grew to 78 px to frame it.
 
 ### What's new in v11.1.0 (refinement)
 
