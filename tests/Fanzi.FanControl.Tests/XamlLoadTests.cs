@@ -39,6 +39,25 @@ public class XamlLoadTests
     }
 
     [AvaloniaFact]
+    public void MainWindow_TabDensity_TogglesCompactClassAtBreakpoint()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        var window = new MainWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        // v11.1: wide windows get the large glass-chip tabs; narrow windows get the compact-tabs class.
+        window.UpdateTabDensity(1400);
+        Assert.False(window.Classes.Contains("compact-tabs"));
+        window.UpdateTabDensity(MainWindow.LargeTabMinWidth - 1);
+        Assert.True(window.Classes.Contains("compact-tabs"));
+        window.UpdateTabDensity(MainWindow.LargeTabMinWidth);
+        Assert.False(window.Classes.Contains("compact-tabs"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void MainWindow_RgbTabIndex_MatchesRgbTabItem()
     {
         if (!OperatingSystem.IsWindows()) return;

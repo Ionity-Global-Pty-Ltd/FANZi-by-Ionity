@@ -1057,38 +1057,39 @@
         <Setter Property="Background" Value="#CC070F1E"/>
         <Setter Property="BorderBrush" Value="#233C68"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="0,14,14,14"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="Padding" Value="10,4,10,6"/>
     </Style>
+    <!-- v11.1 REFINED TABS: larger floating glass chips (10.8 px bold, 16 px icons, 5.5 px gap, rounded 11 px,
+         accent-gradient border + soft glow on the selected tab). On windows narrower than LargeTabMinWidth the
+         Window gets the "compact-tabs" class and the same chips tighten up so all twelve stay on one row at 1100 px. -->
     <Style Selector="TabItem">
         <Setter Property="Background">
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                <GradientStop Color="#E6121F38" Offset="0"/>
-                <GradientStop Color="#E60A1324" Offset="1"/>
+                <GradientStop Color="#E8172544" Offset="0"/>
+                <GradientStop Color="#E60B1528" Offset="1"/>
             </LinearGradientBrush>
         </Setter>
-        <Setter Property="Foreground" Value="#7A9BC0"/>
-        <Setter Property="FontSize" Value="9.2"/>
+        <Setter Property="Foreground" Value="#8FB2D9"/>
+        <Setter Property="FontSize" Value="10.8"/>
         <Setter Property="FontWeight" Value="Bold"/>
-        <!-- Tactile beveled folder-button tabs: all twelve stay on one row down to 1100 px and connect seamlessly into the folder below -->
-        <!-- v11: balanced icon-to-label spacing with tighter outer padding so all twelve tabs stay fully visible at 1100 px -->
-        <Setter Property="Padding" Value="1,5.5"/>
-        <Setter Property="Margin" Value="0,0,0.5,-1"/>
+        <Setter Property="Padding" Value="7,8"/>
+        <Setter Property="Margin" Value="0,0,3,2"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="CornerRadius" Value="8,8,0,0"/>
-        <Setter Property="BorderThickness" Value="1,1,1,1"/>
-        <Setter Property="BorderBrush" Value="#1E3359"/>
+        <Setter Property="CornerRadius" Value="11"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="#243C69"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="ZIndex" Value="0"/>
         <Setter Property="HeaderTemplate">
             <DataTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="2.25" VerticalAlignment="Center">
-                    <Image Classes="tab-icon-img" Width="13.5" Height="13.5" VerticalAlignment="Center"
+                <StackPanel Classes="tab-header" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Classes="tab-icon-img" VerticalAlignment="Center"
                            RenderOptions.BitmapInterpolationMode="HighQuality"
                            Source="{Binding $parent[TabItem].(controls:TabIcon.Image)}"
                            IsVisible="{Binding $parent[TabItem].(controls:TabIcon.Image), Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                    <PathIcon Classes="tab-icon" Width="9.5" Height="9.5" VerticalAlignment="Center"
+                    <PathIcon Classes="tab-icon" VerticalAlignment="Center"
                               Data="{Binding $parent[TabItem].(controls:TabIcon.Geometry)}"
                               Foreground="{Binding $parent[TabItem].(controls:TabIcon.Tint)}"
                               IsVisible="{Binding $parent[TabItem].(controls:TabIcon.Geometry), Converter={x:Static ObjectConverters.IsNotNull}}"/>
@@ -1104,8 +1105,20 @@
             </Transitions>
         </Setter>
     </Style>
+    <!-- v11.1: header spacing / icon sizes live in styles (not inline on the template) so compact-tabs can override them -->
+    <Style Selector="TabItem StackPanel.tab-header">
+        <Setter Property="Spacing" Value="5"/>
+    </Style>
+    <Style Selector="TabItem Image.tab-icon-img">
+        <Setter Property="Width" Value="15.5"/>
+        <Setter Property="Height" Value="15.5"/>
+    </Style>
+    <Style Selector="TabItem PathIcon.tab-icon">
+        <Setter Property="Width" Value="11"/>
+        <Setter Property="Height" Value="11"/>
+    </Style>
     <Style Selector="TabItem PathIcon.tab-icon, TabItem Image.tab-icon-img">
-        <Setter Property="Opacity" Value="0.72"/>
+        <Setter Property="Opacity" Value="0.78"/>
         <Setter Property="Transitions">
             <Transitions>
                 <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
@@ -1119,27 +1132,27 @@
         <Setter Property="Opacity" Value="1"/>
     </Style>
     <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
-        <Setter Property="CornerRadius" Value="8,8,0,0"/>
+        <Setter Property="CornerRadius" Value="11"/>
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="BoxShadow" Value="inset 0 1 0 0 #24FFFFFF"/>
+        <Setter Property="BoxShadow" Value="inset 0 1 0 0 #2AFFFFFF"/>
     </Style>
     <Style Selector="TabItem:selected">
         <Setter Property="Background">
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                <GradientStop Color="#F5182D54" Offset="0"/>
-                <GradientStop Color="#F20B162B" Offset="0.65"/>
-                <GradientStop Color="#CC070F1E" Offset="1"/>
+                <GradientStop Color="#FA20396B" Offset="0"/>
+                <GradientStop Color="#F60E1C38" Offset="0.62"/>
+                <GradientStop Color="#F2081226" Offset="1"/>
             </LinearGradientBrush>
         </Setter>
         <Setter Property="Foreground" Value="#FFFFFF"/>
         <Setter Property="BorderBrush" Value="{StaticResource AccentGradient}"/>
-        <Setter Property="BorderThickness" Value="1.25,2,1.25,0"/>
+        <Setter Property="BorderThickness" Value="1.25"/>
         <Setter Property="ZIndex" Value="3"/>
     </Style>
     <Style Selector="TabItem:selected /template/ Border#PART_LayoutRoot">
-        <Setter Property="BoxShadow" Value="0 -2 14 0 #442563EB, inset 0 1 0 0 #44FFFFFF"/>
+        <Setter Property="BoxShadow" Value="0 4 18 0 #552563EB, inset 0 1 0 0 #4DFFFFFF"/>
     </Style>
-    <!-- The accent-gradient top lip + fused folder tab is the selection indicator; hide Fluent's solid pipe cleanly at all specificities -->
+    <!-- Hide Fluent's solid selection pipe cleanly at all specificities; the chip's border + glow is the indicator -->
     <Style Selector="TabItem /template/ Border#PART_SelectedPipe, TabItem:selected /template/ Border#PART_SelectedPipe, TabItem[TabStripPlacement=Top]:selected /template/ Border#PART_SelectedPipe">
         <Setter Property="IsVisible" Value="False"/>
         <Setter Property="Height" Value="0"/>
@@ -1147,14 +1160,50 @@
         <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="TabItem:pointerover">
-        <Setter Property="Foreground" Value="#E2EEFF"/>
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#F21B3157" Offset="0"/>
+                <GradientStop Color="#F20E1B34" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="Foreground" Value="#EAF3FF"/>
         <Setter Property="BorderBrush" Value="#3B82F6"/>
     </Style>
-    <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
+
+    <!-- v11.1 COMPACT TABS (window narrower than 1330 px): all twelve tabs stay fully visible on one row at 1100 px -->
+    <Style Selector="Window.compact-tabs TabItem">
+        <Setter Property="FontSize" Value="9.2"/>
+        <Setter Property="Padding" Value="1,5.5"/>
+        <Setter Property="Margin" Value="0,0,0.5,-1"/>
+        <Setter Property="CornerRadius" Value="8,8,0,0"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Window.compact-tabs TabItem:selected">
+        <Setter Property="BorderThickness" Value="1.25,2,1.25,0"/>
+    </Style>
+    <Style Selector="Window.compact-tabs TabItem StackPanel.tab-header">
+        <Setter Property="Spacing" Value="2.25"/>
+    </Style>
+    <Style Selector="Window.compact-tabs TabItem Image.tab-icon-img">
+        <Setter Property="Width" Value="13.5"/>
+        <Setter Property="Height" Value="13.5"/>
+    </Style>
+    <Style Selector="Window.compact-tabs TabItem PathIcon.tab-icon">
+        <Setter Property="Width" Value="9.5"/>
+        <Setter Property="Height" Value="9.5"/>
+    </Style>
+    <Style Selector="Window.compact-tabs TabItem /template/ Border#PART_LayoutRoot">
+        <Setter Property="CornerRadius" Value="8,8,0,0"/>
+        <Setter Property="BoxShadow" Value="inset 0 1 0 0 #24FFFFFF"/>
+    </Style>
+    <Style Selector="Window.compact-tabs TabItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="BoxShadow" Value="0 -2 14 0 #442563EB, inset 0 1 0 0 #44FFFFFF"/>
+    </Style>
+    <Style Selector="Window.compact-tabs TabItem:pointerover">
         <Setter Property="Background" Value="#162849"/>
     </Style>
-    <Style Selector="TabItem:selected:pointerover /template/ Border#PART_LayoutRoot">
-        <Setter Property="Background" Value="#1A325C"/>
+    <Style Selector="Window.compact-tabs TabControl /template/ ContentPresenter#PART_SelectedContentHost">
+        <Setter Property="CornerRadius" Value="0,14,14,14"/>
     </Style>
 
     <!-- ═══ SAPPHIRE-GLASS PULLOUT SIDEBAR DRAWER & STACKED MODULES ═══ -->

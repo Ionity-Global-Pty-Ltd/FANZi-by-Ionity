@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -36,6 +37,65 @@ public partial class MainWindowViewModel
 
     public bool ShowAutomationEmpty => !HasAutomationRules;
 
+    /// <summary>Dashboard quick-add dropdown index (-1 = placeholder shown).</summary>
+    [ObservableProperty] private int _selectedAutomationQuickPresetIndex = -1;
+
+    /// <summary>One-click scheduled rule presets shown in the Dashboard automation bar (localized live).</summary>
+    public IReadOnlyList<string> AutomationQuickPresets => new[]
+    {
+        $"{Loc.ActionQuiet} · {Loc.TriggerDaily} 22:00",
+        $"{Loc.ActionBalanced} · {Loc.TriggerDaily} 08:00",
+        $"{Loc.ActionCool} · {Loc.TriggerOnGame}",
+        $"{Loc.ActionRgbIonity} · {Loc.TriggerDaily} 18:00",
+        $"{Loc.ActionPowerEco} · {Loc.TriggerOnIdle}",
+    };
+
+    /// <summary>Compact one-line summary for the Dashboard automation bar.</summary>
+    public string AutomationDashboardSummary => !AutomationEnabled
+        ? Loc.AutomationStatusPaused
+        : AutomationRules.Count == 0
+            ? Loc.AutomationStatusIdle
+            : AutomationStatusText;
+
+    partial void OnSelectedAutomationQuickPresetIndexChanged(int value)
+    {
+        if (value < 0) return;
+        var (action, trigger, hour) = value switch
+        {
+            0 => (AutomationActions.Quiet, AutomationTriggers.Daily, 22),
+            1 => (AutomationActions.Balanced, AutomationTriggers.Daily, 8),
+            2 => (AutomationActions.Cool, AutomationTriggers.OnGame, 0),
+            3 => (AutomationActions.RgbIonity, AutomationTriggers.Daily, 18),
+            4 => (AutomationActions.PowerEco, AutomationTriggers.OnIdle, 0),
+            _ => (AutomationActions.Balanced, AutomationTriggers.Daily, 8),
+        };
+        AddAutomationRuleInternal(action, trigger, hour);
+        SelectedAutomationQuickPresetIndex = -1;
+    }
+
+    /// <summary>Jumps to the Settings tab where the Automation Center card sits at the top.</summary>
+    [RelayCommand]
+    private void OpenAutomationCenter()
+    {
+        SelectedTabIndex = SettingsTabIndex;
+    }
+
+    private void AddAutomationRuleInternal(string action, string trigger, int hour)
+    {
+        var rule = new AutomationRule
+        {
+            Action = action,
+            Trigger = trigger,
+            Hour = Math.Clamp(hour, 0, 23),
+            Enabled = true,
+        };
+        HookAutomationRule(rule);
+        AutomationRules.Add(rule);
+        AutomationMessage = Loc.AutomationSaved;
+        RefreshAutomationSummary(save: true);
+        if (!IsLoading && !_suppressProfileSync) MarioSoundService.Play("coin", 0.50);
+    }
+
     public string AutomationStatusText
     {
         get
@@ -63,6 +123,8 @@ public partial class MainWindowViewModel
                 foreach (var r in AutomationRules) r.RefreshLanguage();
                 OnPropertyChanged(nameof(AutomationStatusText));
                 OnPropertyChanged(nameof(AutomationMessage));
+                OnPropertyChanged(nameof(AutomationQuickPresets));
+                OnPropertyChanged(nameof(AutomationDashboardSummary));
             };
         }
 
@@ -93,6 +155,7 @@ public partial class MainWindowViewModel
     partial void OnAutomationEnabledChanged(bool value)
     {
         OnPropertyChanged(nameof(AutomationStatusText));
+        OnPropertyChanged(nameof(AutomationDashboardSummary));
         if (_suppressProfileSync || IsLoading) return;
         _appSettings.AutomationEnabled = value;
         AutomationMessage = value ? Loc.AutomationStatusIdle : Loc.AutomationStatusPaused;
@@ -105,18 +168,7 @@ public partial class MainWindowViewModel
     {
         int actionIndex = Math.Clamp(NewAutomationActionIndex, 0, AutomationActions.All.Count - 1);
         int triggerIndex = Math.Clamp(NewAutomationTriggerIndex, 0, AutomationTriggers.All.Count - 1);
-        var rule = new AutomationRule
-        {
-            Action = AutomationActions.All[actionIndex],
-            Trigger = AutomationTriggers.All[triggerIndex],
-            Hour = Math.Clamp(NewAutomationHourIndex, 0, 23),
-            Enabled = true,
-        };
-        HookAutomationRule(rule);
-        AutomationRules.Add(rule);
-        AutomationMessage = Loc.AutomationSaved;
-        RefreshAutomationSummary(save: true);
-        if (!IsLoading && !_suppressProfileSync) MarioSoundService.Play("coin", 0.50);
+        AddAutomationRuleInternal(AutomationActions.All[actionIndex], AutomationTriggers.All[triggerIndex], NewAutomationHourIndex);
     }
 
     [RelayCommand]
@@ -198,6 +250,7 @@ public partial class MainWindowViewModel
         rule.LastRunStatus = $"{Loc.AutomationRan} {now:HH:mm}";
         AutomationMessage = $"{rule.ActionLabel} — {Loc.AutomationRan} {now:HH:mm}";
         OnPropertyChanged(nameof(AutomationStatusText));
+        OnPropertyChanged(nameof(AutomationDashboardSummary));
         PersistAutomationRules();
         if (!IsLoading && !_suppressProfileSync) MarioSoundService.Play("powerup", 0.50);
     }
@@ -223,6 +276,7 @@ public partial class MainWindowViewModel
         HasAutomationRules = AutomationRules.Count > 0;
         OnPropertyChanged(nameof(ShowAutomationEmpty));
         OnPropertyChanged(nameof(AutomationStatusText));
+        OnPropertyChanged(nameof(AutomationDashboardSummary));
         if (save) PersistAutomationRules();
     }
 

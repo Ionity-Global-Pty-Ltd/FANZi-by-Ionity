@@ -59,6 +59,22 @@ public partial class MainWindow : Window
 
         // Bubbling handler: a focused control that uses the key itself (text box, curve editor) wins.
         KeyDown += OnWindowKeyDown;
+
+        // v11.1: large refined tab chips at normal widths, compact tabs when the window is narrow so all twelve fit.
+        SizeChanged += (_, e) => UpdateTabDensity(e.NewSize.Width);
+    }
+
+    /// <summary>Windows at least this wide get the large refined tab chips; narrower windows switch to compact tabs.</summary>
+    internal const double LargeTabMinWidth = 1384;
+
+    /// <summary>Toggles the "compact-tabs" class on the window from its current width.</summary>
+    internal void UpdateTabDensity(double width)
+    {
+        if (width <= 0 || double.IsNaN(width) || double.IsInfinity(width)) return;
+        bool compact = width < LargeTabMinWidth;
+        bool has = Classes.Contains("compact-tabs");
+        if (compact && !has) Classes.Add("compact-tabs");
+        else if (!compact && has) Classes.Remove("compact-tabs");
     }
 
     // ── Mouse-Following Sensing Aura + Ionity Mario Hover/Click Relations ──

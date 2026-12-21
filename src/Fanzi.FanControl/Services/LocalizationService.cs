@@ -345,6 +345,7 @@ public sealed class LocalizationService : ObservableObject
     public string ActionPowerEco             => Get("ActionPowerEco");
     public string ActionPowerPerf            => Get("ActionPowerPerf");
     public string AutomationNever            => Get("AutomationNever");
+    public string AutomationQuickAddHint     => Get("AutomationQuickAddHint");
 
     /// <summary>Localized choices for the Automation Center "Action" dropdown (same order as <see cref="Models.AutomationActions.All"/>).</summary>
     public IReadOnlyList<string> AutomationActionChoices => new[]
@@ -786,6 +787,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "Power: Ultra Eco saver",
             ["ActionPowerPerf"] = "Power: High Performance",
             ["AutomationNever"] = "Never",
+            ["AutomationQuickAddHint"] = "Quick add a scheduled rule…",
         },
         ["zh-CN"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -825,6 +827,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "电源：超级节能",
             ["ActionPowerPerf"] = "电源：高性能",
             ["AutomationNever"] = "从未",
+            ["AutomationQuickAddHint"] = "快速添加定时规则…",
         },
         ["hi"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -864,6 +867,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "पावर: अल्ट्रा इको",
             ["ActionPowerPerf"] = "पावर: हाई परफ़ॉर्मेंस",
             ["AutomationNever"] = "कभी नहीं",
+            ["AutomationQuickAddHint"] = "त्वरित शेड्यूल नियम जोड़ें…",
         },
         ["es"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -903,6 +907,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "Energía: Ahorro Ultra Eco",
             ["ActionPowerPerf"] = "Energía: Alto rendimiento",
             ["AutomationNever"] = "Nunca",
+            ["AutomationQuickAddHint"] = "Añadir rápido una regla programada…",
         },
         ["fr"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -942,6 +947,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "Énergie : Économie Ultra Eco",
             ["ActionPowerPerf"] = "Énergie : Haute Performance",
             ["AutomationNever"] = "Jamais",
+            ["AutomationQuickAddHint"] = "Ajout rapide d'une règle planifiée…",
         },
         ["ar"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -981,6 +987,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "الطاقة: توفير فائق",
             ["ActionPowerPerf"] = "الطاقة: أداء عالٍ",
             ["AutomationNever"] = "أبداً",
+            ["AutomationQuickAddHint"] = "إضافة سريعة لقاعدة مجدولة…",
         },
         ["bn"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1020,6 +1027,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "পাওয়ার: আল্ট্রা ইকো সেভার",
             ["ActionPowerPerf"] = "পাওয়ার: হাই পারফরম্যান্স",
             ["AutomationNever"] = "কখনও নয়",
+            ["AutomationQuickAddHint"] = "দ্রুত একটি নির্দিষ্ট নিয়ম যোগ করুন…",
         },
         ["pt"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1059,6 +1067,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "Energia: Economia Ultra Eco",
             ["ActionPowerPerf"] = "Energia: Alto Desempenho",
             ["AutomationNever"] = "Nunca",
+            ["AutomationQuickAddHint"] = "Adicionar rapidamente uma regra agendada…",
         },
         ["ru"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1098,6 +1107,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "Питание: ультра-эко",
             ["ActionPowerPerf"] = "Питание: высокая производительность",
             ["AutomationNever"] = "Никогда",
+            ["AutomationQuickAddHint"] = "Быстро добавить правило по расписанию…",
         },
         ["ur"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1137,6 +1147,7 @@ public sealed class LocalizationService : ObservableObject
             ["ActionPowerEco"] = "پاور: الٹرا ایکو",
             ["ActionPowerPerf"] = "پاور: ہائی پرفارمنس",
             ["AutomationNever"] = "کبھی نہیں",
+            ["AutomationQuickAddHint"] = "فوری شیڈولڈ قاعدہ شامل کریں…",
         },
     };
 }

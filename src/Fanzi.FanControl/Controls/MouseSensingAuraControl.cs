@@ -1,18 +1,15 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using System;
 
 namespace Fanzi.FanControl.Controls;
 
 /// <summary>
-/// v9.1.0 Ionity Mouse-Following Sensing Aura &amp; Telemetry Spotlight (inspired by sss.ionity.co.za &amp; ambient.js).
-/// Decorative non-hit-testable canvas layer that glides smoothly behind and over sensing readouts:
-/// 1) Soft radial electric-cyan/sapphire spotlight following the cursor with smooth lerp easing
-/// 2) Subtle precision sensing reticle + telemetry constellation nodes that bow and connect toward the cursor
-/// 3) Edge-proximity glow amplification along whichever window border the cursor approaches
-/// Automatically stands still or hides when disabled or during headless deterministic render tests.
+/// v11.1 Ionity Mouse-Following Sensing Aura — now just a light effect.
+/// A single soft radial glow that lazily follows the cursor (inspired by ambient.js). The v9 reticle ring,
+/// constellation lines and dot nodes were too busy over real content, so they are gone: only a very faint
+/// sapphire/cyan light (peak ≈ 8 % opacity) remains. Non-hit-testable; hides when disabled or in render tests.
 /// </summary>
 public sealed class MouseSensingAuraControl : Control
 {
@@ -34,14 +31,9 @@ public sealed class MouseSensingAuraControl : Control
         set => SetValue(AccentHexProperty, value);
     }
 
-    private struct SensingNode
-    {
-        public double X, Y, Vx, Vy, Radius;
-        public bool IsHub;
-    }
+    /// <summary>Glow radius in px — wide and soft so it reads as ambient light, not a spotlight.</summary>
+    internal const double GlowRadius = 240.0;
 
-    private readonly SensingNode[] _nodes = new SensingNode[28];
-    private bool _seeded;
     private Point _targetPointer = new(-1000, -1000);
     private Point _smoothPointer = new(-1000, -1000);
     private bool _pointerActive;
@@ -71,25 +63,6 @@ public sealed class MouseSensingAuraControl : Control
         InvalidateVisual();
     }
 
-    private void EnsureSeeded(Size sz)
-    {
-        if (_seeded || sz.Width < 100 || sz.Height < 100) return;
-        _seeded = true;
-        var rng = new Random(986); // Deterministic Policy 986 seed
-        for (int i = 0; i < _nodes.Length; i++)
-        {
-            _nodes[i] = new SensingNode
-            {
-                X = rng.NextDouble() * sz.Width,
-                Y = rng.NextDouble() * sz.Height,
-                Vx = (rng.NextDouble() - 0.5) * 0.35,
-                Vy = (rng.NextDouble() - 0.5) * 0.35,
-                Radius = i % 5 == 0 ? 2.4 : 1.4,
-                IsHub = i % 5 == 0
-            };
-        }
-    }
-
     private void RequestFrame()
     {
         if (_frameQueued || !AuraEnabled || !IsVisible) return;
@@ -102,22 +75,8 @@ public sealed class MouseSensingAuraControl : Control
 
             double dx = _targetPointer.X - _smoothPointer.X;
             double dy = _targetPointer.Y - _smoothPointer.Y;
-            _smoothPointer = new Point(_smoothPointer.X + dx * 0.26, _smoothPointer.Y + dy * 0.26);
-
-            // Gently drift nearby sensing nodes
-            var sz = Bounds.Size;
-            if (sz.Width > 50 && sz.Height > 50)
-            {
-                EnsureSeeded(sz);
-                for (int i = 0; i < _nodes.Length; i++)
-                {
-                    ref var n = ref _nodes[i];
-                    n.X += n.Vx;
-                    n.Y += n.Vy;
-                    if (n.X < 12 || n.X > sz.Width - 12) n.Vx = -n.Vx;
-                    if (n.Y < 12 || n.Y > sz.Height - 12) n.Vy = -n.Vy;
-                }
-            }
+            // Lazy follow (0.18) makes the light drift behind the pointer instead of sticking to it.
+            _smoothPointer = new Point(_smoothPointer.X + dx * 0.18, _smoothPointer.Y + dy * 0.18);
 
             InvalidateVisual();
             if (dx * dx + dy * dy > 0.6)
@@ -130,12 +89,10 @@ public sealed class MouseSensingAuraControl : Control
         if (!AuraEnabled || !_pointerActive || Bounds.Width <= 0 || Bounds.Height <= 0)
             return;
 
-        EnsureSeeded(Bounds.Size);
         Color baseColor = Color.TryParse(AccentHex, out var c) ? c : Color.FromRgb(0x38, 0xBD, 0xF8);
 
-        // 1. Smooth radial sensing spotlight centered on _smoothPointer
-        const double radius = 250.0;
-        var spotRect = new Rect(_smoothPointer.X - radius, _smoothPointer.Y - radius, radius * 2, radius * 2);
+        // Just a light: one soft radial glow, no ring, no lines, no constellation dots.
+        const double radius = GlowRadius;
         var radial = new RadialGradientBrush
         {
             Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
@@ -144,32 +101,11 @@ public sealed class MouseSensingAuraControl : Control
             RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
             GradientStops =
             {
-                new GradientStop(Color.FromArgb(0x28, baseColor.R, baseColor.G, baseColor.B), 0.0),
-                new GradientStop(Color.FromArgb(0x11, 0x00, 0xB4, 0xD8), 0.42),
+                new GradientStop(Color.FromArgb(0x14, baseColor.R, baseColor.G, baseColor.B), 0.0),
+                new GradientStop(Color.FromArgb(0x0A, 0x00, 0xB4, 0xD8), 0.45),
                 new GradientStop(Color.FromArgb(0x00, baseColor.R, baseColor.G, baseColor.B), 1.0)
             }
         };
         context.DrawEllipse(radial, null, _smoothPointer, radius, radius);
-
-        // 2. Precision sensing reticle ring around cursor + constellation links to nearby telemetry nodes
-        var ringPen = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x32, baseColor.R, baseColor.G, baseColor.B)), 1.0);
-        context.DrawEllipse(null, ringPen, _smoothPointer, 18, 18);
-
-        var dotBrush = new ImmutableSolidColorBrush(Color.FromArgb(0x55, 0x9F, 0xD6, 0xFF));
-        for (int i = 0; i < _nodes.Length; i++)
-        {
-            var n = _nodes[i];
-            double dx = n.X - _smoothPointer.X;
-            double dy = n.Y - _smoothPointer.Y;
-            double distSq = dx * dx + dy * dy;
-            if (distSq < 190.0 * 190.0)
-            {
-                double dist = Math.Sqrt(distSq);
-                byte alpha = (byte)Math.Clamp((1.0 - dist / 190.0) * 84.0, 6, 84);
-                var linePen = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B)), n.IsHub ? 1.15 : 0.75);
-                context.DrawLine(linePen, _smoothPointer, new Point(n.X, n.Y));
-                context.DrawEllipse(dotBrush, null, new Point(n.X, n.Y), n.Radius, n.Radius);
-            }
-        }
     }
 }

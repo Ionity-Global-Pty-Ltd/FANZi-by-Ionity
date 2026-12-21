@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-11.0.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-11.1.0-green"/>
 </p>
 
 <p align="center">
@@ -72,6 +72,18 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | ⌨ **Typing FX (4.3)** | Keystrokes become light: Ripple, Pulse, Line, Area, Fireworks, Typewriter, Matrix rain, Typing heat — on the keyboard where you hit the key and across RAM, GPU, strips and mouse |
 | 🔥 **Thermal Bench (4.3)** | Repeatable all-core cooling benchmark with a 0–100 score, grade, fan-lag / recovery metrics, run history and CSV export |
 | ▤ **RAM lighting that sticks (4.3)** | ENE DRAM mirrored on two SMBus ports is driven exactly once, SMBus writes are rate-limited, and **Re-sync RAM** recovers a stuck controller without a reboot |
+
+### What's new in v11.1.0 (refinement)
+
+- **Subtle aura.** The mouse-following sensing aura is now just a soft, faint cyan/sapphire light that lazily
+  follows the cursor — the reticle ring, constellation lines and dot nodes were removed.
+- **Refined, larger tabs.** At normal window sizes (≥ 1330 px) the twelve tabs are larger floating glass chips:
+  10.8 px bold labels, 16 px icons, a wide icon–label gap, rounded corners, an accent-gradient border and a soft
+  glow on the selected tab. Below 1330 px the window switches to compact tabs so all twelve still fit on one row
+  at 1100 px.
+- **Dashboard Automation bar.** A slim bar under Autopilot shows the live automation summary, a one-click quick-add
+  dropdown (quiet at 22:00, balanced at 08:00, cool on game start, Ionity blue at 18:00, eco when idle) and a
+  Manage button that jumps to the Automation Center.
 
 ### What's new in v11.0.0
 
