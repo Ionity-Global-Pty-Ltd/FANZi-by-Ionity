@@ -3256,9 +3256,8 @@
                                         <Button Grid.Column="2" Content="Sign Out" Command="{Binding GoogleLogoutCommand}" Classes="ghost" Padding="8,3" FontSize="9.5" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
-                                <!-- v15: no manual Sync Up / Sync Down — automatic two-way sync every day at 12:00 local -->
-                                <TextBlock x:Name="GoogleAutoSyncTextBlock" Text="{Binding GoogleAutoSyncText}" FontSize="9.5" Foreground="#7DD3FC" TextWrapping="Wrap"
-                                           IsVisible="{Binding GoogleAutoSyncText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <!-- v15: no manual Sync Up / Sync Down — automatic two-way sync every day at 12:00 local.
+                                     v15.0.1: the "Auto-sync daily at 12:00 · last · next" line is no longer written on the card. -->
                                 <TextBlock Text="{Binding GoogleSyncStatus}" FontSize="9.5" Foreground="#688CB5" TextWrapping="Wrap"
                                            IsVisible="{Binding GoogleSyncStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             </StackPanel>

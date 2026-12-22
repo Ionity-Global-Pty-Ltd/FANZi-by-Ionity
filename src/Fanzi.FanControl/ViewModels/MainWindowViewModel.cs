@@ -666,6 +666,14 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             _miniOverlay = overlay;
         }
 
+        // v15.0.1: showing the overlay from the title-bar button / Ctrl+O always opens the full card, never the tiny
+        // collapsed ball (a saved ball mode left users asking "where is the overlay?").
+        if (OverlayBallMode)
+        {
+            OverlayBallMode = false;
+            AppLog.Info("Overlay was in Floating Ball mode - expanded to the overlay card");
+        }
+
         _miniOverlay.Show();
         if (_miniOverlay is Views.MiniOverlayWindow mini) mini.BringIntoView();
         MiniOverlayVisible = true;
