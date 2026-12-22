@@ -2064,6 +2064,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             double? hottest = snapshot.CpuHotspotTemperature ?? snapshot.CpuPackageTemperature ?? snapshot.CpuAverageTemperature;
             double cpuLoad = snapshot.CpuTotalLoadPercent ?? 0;
             HottestTempValue = hottest;
+            // v15.0.2: dashboard Power / Daily / Network / Process pulse strip.
+            UpdateDashboardPulse(snapshot);
 
             // 4.6 Autopilot: picks the curve for what the PC is doing (null when it is off).
             var autopilot = StepAutopilot(snapshot, hottest);

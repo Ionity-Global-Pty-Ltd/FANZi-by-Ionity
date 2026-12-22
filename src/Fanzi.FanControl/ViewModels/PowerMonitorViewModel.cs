@@ -24,6 +24,20 @@ public sealed partial class PowerMonitorViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _totalComponentWatts = "—";
     [ObservableProperty] private string _lastUpdated = "";
 
+    // v15.0.2: numeric power + energy accumulated today, for the dashboard Power / Daily bars.
+    [ObservableProperty] private double _estimatedSystemWattsValue;
+    [ObservableProperty] private double _todayEnergyKwh;
+    [ObservableProperty] private string _todayEnergyText = "0.000 kWh";
+    [ObservableProperty] private string _todayEnergyDetail = "Waiting for the first power sample…";
+    [ObservableProperty] private double _todayEnergyBarPercent;
+    private DateTime _energyDay = DateTime.MinValue;
+    private DateTime _lastPowerSampleAt = DateTime.MinValue;
+    private double _todayWattSeconds;
+    private DateTime _sessionPowerStart = DateTime.MinValue;
+
+    /// <summary>Bar scale for the dashboard "energy today" gauge (kWh).</summary>
+    public const double DailyEnergyBarTargetKwh = 3.0;
+
     // ── 4.8 Power Saving, Hibernation & Eco Controls ──────────────────────────
     [ObservableProperty] private string _hibernationStatus = "Checking hiberfil.sys...";
     [ObservableProperty] private bool _isHibernationEnabled;
@@ -235,6 +249,30 @@ public sealed partial class PowerMonitorViewModel : ViewModelBase, IDisposable
         TotalComponentWatts = $"{snap.TotalComponentWatts:F1} W";
         TotalSystemWatts = $"{snap.EstimatedSystemWatts:F1} W (estimated)";
         LastUpdated = $"Live · {DateTime.Now:HH:mm:ss}";
+
+        EstimatedSystemWattsValue = Math.Max(0, snap.EstimatedSystemWatts);
+        var now = DateTime.Now;
+        if (_energyDay != now.Date)
+        {
+            _energyDay = now.Date;
+            _todayWattSeconds = 0;
+            _lastPowerSampleAt = DateTime.MinValue;
+            _sessionPowerStart = now;
+        }
+        if (_lastPowerSampleAt != DateTime.MinValue)
+        {
+            // Integrate only plausible poll gaps (ignore sleep / hibernate jumps).
+            double hours = (now - _lastPowerSampleAt).TotalHours;
+            if (hours > 0 && hours <= 0.02) _todayWattSeconds += EstimatedSystemWattsValue * hours;
+        }
+        if (_sessionPowerStart == DateTime.MinValue) _sessionPowerStart = now;
+        _lastPowerSampleAt = now;
+        TodayEnergyKwh = _todayWattSeconds / 3600.0;
+        TodayEnergyText = $"{TodayEnergyKwh:F3} kWh";
+        TodayEnergyBarPercent = Math.Clamp(TodayEnergyKwh / DailyEnergyBarTargetKwh * 100.0, 0, 100);
+        double sessionHours = Math.Max(0.001, (now - _sessionPowerStart).TotalHours);
+        double avgWatts = sessionHours >= 0.002 ? _todayWattSeconds / 3600.0 / sessionHours : EstimatedSystemWattsValue;
+        TodayEnergyDetail = $"Tracked since {_sessionPowerStart:HH:mm} · avg {avgWatts:F0} W";
     }
 
     [RelayCommand]

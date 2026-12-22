@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.0.1-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.0.2-green"/>
 </p>
 
 <p align="center">
@@ -73,7 +73,7 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 🔥 **Thermal Bench (4.3)** | Repeatable all-core cooling benchmark with a 0–100 score, grade, fan-lag / recovery metrics, run history and CSV export |
 | ▤ **RAM lighting that sticks (4.3)** | ENE DRAM mirrored on two SMBus ports is driven exactly once, SMBus writes are rate-limited, and **Re-sync RAM** recovers a stuck controller without a reboot |
 
-### What's new in v15.0.1 - RGB Studio freeze fix, RGB RAM + MAXSUN board ARGB (box fans) (preview, local only)
+### What's new in v15.0.2 - RGB Studio freeze fix, RGB RAM + MAXSUN board ARGB (box fans), fan safety, per-process End (production)
 
 - **RGB Studio buttons no longer freeze the UI.** Studio scenes, "Test RGB" and the instant global colour swatches push their colour on a background task (latest colour wins) instead of making the UI thread wait for OpenRGB / MAXSUN Sync; the software `blur()` passes on the RGB orbs are gone (soft radial glow instead), the rotating studio rings pause while FANZi is not the active window, the preview only repaints when the colour actually changed and only while the RGB tab is visible, and rapid colour changes coalesce their settings writes. Test RGB pauses the effect frame loop while it cycles red → green → blue → white → black, so the test colours are no longer overwritten 100 ms after each step.
 - **PawnIO repair.** A leftover PawnIO service registration without the `ROOT\PAWNIO` device (OpenRGB logged "Could not open PawnIO" and hid all SMBus hardware: RGB RAM + motherboard RGB) is now detected as *not installed*, so the Install/Repair flow re-creates the device. With PawnIO working, OpenRGB detects the Kingston Fury DDR5 DRAM controller on the MS-iCraft X870M.
@@ -83,6 +83,7 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 - **Tasks tab sub-tabs + per-row End.** `Processes · End Tasks` and `GPU Monitor & History` are now separate pill tabs, each using the full page height — the live process table is no longer pushed below the GPU panel. Every process row has an **End** button, plus the existing Trim RAM / Freeze / Resume / priority / End Task / End Selected dock and a name/title filter box.
 - **Network per-process actions.** Each row in *Network usage — what used what, when & where* (last 60 min and saved history) now has **End process**, **Limit 1 Mbps**, **Limit 5 Mbps**, **Block** (Windows Firewall) and **Clear** buttons; live rows show "running" and the End button is disabled for processes that already exited. Action feedback appears in a status line under the usage list.
 - **Cloud Sync card & Overlay.** The "Auto-sync daily at 12:00 · last · next" line is no longer written on the Cloud Sync card (daily 12:00 two-way sync still runs). Showing the overlay from the title-bar **Overlay** button or Ctrl+O always opens the full overlay card, even if it was last collapsed to the tiny Floating Ball Form.
+- **Dashboard pulse strip — Power · Daily · Network · Process.** Under the hero gauges the dashboard now shows four live tiles with bars: **System Power** (live estimated watts, CPU/GPU breakdown, 650 W bar), **Energy Today** (kWh accrued today while FANZi runs, average watts since start, 3 kWh bar), **Network Live** (download / upload rates with two bars + the top network app from the last 60 minutes) and **Top Process** (busiest process by CPU with CPU and RAM-share bars, plus process count / total CPU / total RAM in the strip header).
 
 ### What's new in v15.0.0 - Diagnostics, GPU Monitor, AiP Protection, Watchman &amp; VRAM Hardening (preview, local only)
 

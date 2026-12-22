@@ -44,6 +44,9 @@ public sealed partial class NetworkManagerViewModel
     [ObservableProperty] private DateTime _usageChartStartUtc = DateTime.UtcNow.AddMinutes(-60);
     [ObservableProperty] private DateTime _usageChartEndUtc = DateTime.UtcNow;
     [ObservableProperty] private bool _hasRecentUsage;
+    // v15.0.2: top network app for the dashboard pulse strip.
+    [ObservableProperty] private string _topNetworkProcess = "—";
+    [ObservableProperty] private string _topNetworkProcessDetail = "";
 
     [ObservableProperty] private int _selectedHistoryDateIndex = -1;
     [ObservableProperty] private string _historyStatus = "Pick a day and press 'Load Day' to read the saved network history.";
@@ -232,6 +235,12 @@ public sealed partial class NetworkManagerViewModel
         UsageChartStartUtc = snapshot.FromUtc;
         UsageChartEndUtc = snapshot.ToUtc;
         UsageChartSeries = BuildNetworkSeries(snapshot);
+
+        var topRow = snapshot.Rows.FirstOrDefault();
+        TopNetworkProcess = topRow is null ? "—" : topRow.ProcessName;
+        TopNetworkProcessDetail = topRow is null
+            ? "No traffic in the last 60 minutes"
+            : $"{FormatBytes(topRow.TotalBytes)} in 60 min" + (IsProcessAlive(topRow.Pid) ? " · running" : " · not running");
 
         if (snapshot.Rows.Count == 0)
         {

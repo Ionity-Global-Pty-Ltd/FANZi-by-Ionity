@@ -612,6 +612,73 @@
                                     </Panel>
                                 </Border>
 
+                                <!-- v15.0.2: dashboard Power · Daily energy · Network · Process pulse strip -->
+                                <Border Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="14,11">
+                                    <StackPanel Spacing="9">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <Image Source="/Assets/Icons/ionity-power.png" Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                                <TextBlock Text="POWER · DAILY · NETWORK · PROCESS" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding DashProcessesText}" FontSize="10" Foreground="#7EA3CC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                                            <!-- SYSTEM POWER -->
+                                            <Border Grid.Column="0" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="SYSTEM POWER" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                                    <TextBlock Text="{Binding DashPowerText}" FontSize="21" FontWeight="Black" Foreground="#FBBF24"/>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding DashPowerBar}" Height="6" Foreground="#FBBF24" Background="#0D1B2E" CornerRadius="3"
+                                                                 ToolTip.Tip="Live estimated system power (bar scale 650 W)"/>
+                                                    <TextBlock Text="{Binding DashPowerDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis"
+                                                               ToolTip.Tip="{Binding DashPowerDetail}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <!-- DAILY ENERGY -->
+                                            <Border Grid.Column="1" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="ENERGY TODAY" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                                    <TextBlock Text="{Binding DashDailyEnergyText}" FontSize="21" FontWeight="Black" Foreground="#34D399"/>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding DashDailyEnergyBar}" Height="6" Foreground="#34D399" Background="#0D1B2E" CornerRadius="3"
+                                                                 ToolTip.Tip="Energy accrued today while FANZi runs (bar scale 3 kWh)"/>
+                                                    <TextBlock Text="{Binding DashDailyEnergyDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis"
+                                                               ToolTip.Tip="{Binding DashDailyEnergyDetail}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <!-- NETWORK LIVE -->
+                                            <Border Grid.Column="2" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="NETWORK LIVE" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                        <TextBlock Grid.Column="0" Text="{Binding DashNetworkDownText}" FontSize="14" FontWeight="Black" Foreground="#34D399" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding DashNetworkUpText}" FontSize="14" FontWeight="Black" Foreground="#38BDF8" TextTrimming="CharacterEllipsis"/>
+                                                    </Grid>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding DashNetworkDownBar}" Height="5" Foreground="#34D399" Background="#0D1B2E" CornerRadius="3"
+                                                                 ToolTip.Tip="Download rate (relative bar)"/>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding DashNetworkUpBar}" Height="5" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3"
+                                                                 ToolTip.Tip="Upload rate (relative bar)"/>
+                                                    <TextBlock Text="{Binding DashTopNetworkText}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis"
+                                                               ToolTip.Tip="{Binding DashTopNetworkText}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <!-- TOP PROCESS -->
+                                            <Border Grid.Column="3" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="TOP PROCESS" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                                    <TextBlock Text="{Binding DashTopProcessName}" FontSize="15" FontWeight="Black" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"
+                                                               ToolTip.Tip="{Binding DashTopProcessName}"/>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding DashTopProcessCpuBar}" Height="5" Foreground="#F472B6" Background="#0D1B2E" CornerRadius="3"
+                                                                 ToolTip.Tip="Top process CPU %"/>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding DashTopProcessRamBar}" Height="5" Foreground="#60A5FA" Background="#0D1B2E" CornerRadius="3"
+                                                                 ToolTip.Tip="Top process memory (share of RAM)"/>
+                                                    <TextBlock Text="{Binding DashTopProcessDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis"
+                                                               ToolTip.Tip="{Binding DashTopProcessDetail}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- Coach Recommendations -->
                                 <Border IsVisible="{Binding HasCoachRecommendations}" Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="16,10">
                                     <StackPanel Spacing="6">
