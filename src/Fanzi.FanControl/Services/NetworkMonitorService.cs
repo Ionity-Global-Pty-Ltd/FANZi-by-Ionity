@@ -20,7 +20,6 @@ namespace Fanzi.FanControl.Services;
 public sealed class NetworkMonitorService
 {
     private readonly Dictionary<string, (DateTime Ts, long Rx, long Tx)> _adapterSamples = new();
-    private readonly Dictionary<int, (DateTime Ts, long Read, long Write)> _procIoSamples = new();
 
     public Task<IReadOnlyList<NetworkAdapterStats>> GetAdaptersAsync(CancellationToken ct = default)
     {
@@ -63,68 +62,6 @@ public sealed class NetworkMonitorService
             }
 
             return result;
-        }, ct);
-    }
-
-    public Task<IReadOnlyList<ProcessNetworkStats>> GetProcessNetworkActivityAsync(CancellationToken ct = default)
-    {
-        // Per-process *network* rates require ETW or a WFP filter driver. As a useful proxy,
-        // we sample Process.PrivateMemorySize64 deltas — heavy network apps tend to also be
-        // active in memory. True NetLimiter-style per-process bandwidth needs a kernel hook,
-        // which the user can install separately if they want pure network rates per PID.
-        return Task.Run<IReadOnlyList<ProcessNetworkStats>>(() =>
-        {
-            var now = DateTime.UtcNow;
-            var result = new List<ProcessNetworkStats>();
-
-            foreach (var p in Process.GetProcesses())
-            {
-                using var _ = p; // v4.0.1: release the OS handle every sample
-                try
-                {
-                    if (p.HasExited) continue;
-
-                    // Use process working-set as a coarse activity signal
-                    long currentBytes = p.WorkingSet64;
-                    double dRate = 0;
-                    if (_procIoSamples.TryGetValue(p.Id, out var prev))
-                    {
-                        double dt = (now - prev.Ts).TotalSeconds;
-                        if (dt > 0)
-                        {
-                            dRate = Math.Abs(currentBytes - prev.Read) / dt;
-                        }
-                    }
-                    _procIoSamples[p.Id] = (now, currentBytes, 0);
-
-                    // Only show processes that are likely network-active by name (heuristic)
-                    string n = p.ProcessName.ToLowerInvariant();
-                    bool likelyNetwork =
-                        n.Contains("chrome") || n.Contains("firefox") || n.Contains("edge") ||
-                        n.Contains("brave") || n.Contains("opera") || n.Contains("safari") ||
-                        n.Contains("teams") || n.Contains("zoom") || n.Contains("discord") ||
-                        n.Contains("slack") || n.Contains("steam") || n.Contains("epic") ||
-                        n.Contains("origin") || n.Contains("battlenet") || n.Contains("riot") ||
-                        n.Contains("svchost") || n.Contains("dropbox") || n.Contains("onedrive") ||
-                        n.Contains("backup") || n.Contains("torrent") || n.Contains("vpn") ||
-                        n.Contains("spotify") || n.Contains("download") || n.Contains("update");
-
-                    if (likelyNetwork)
-                    {
-                        result.Add(new ProcessNetworkStats(
-                            Pid: p.Id,
-                            Name: p.ProcessName,
-                            DownloadBps: dRate * 0.7,  // estimate split
-                            UploadBps: dRate * 0.3));
-                    }
-                }
-                catch { }
-            }
-
-            return (IReadOnlyList<ProcessNetworkStats>)result
-                .OrderByDescending(x => x.DownloadBps + x.UploadBps)
-                .Take(50)
-                .ToList();
         }, ct);
     }
 

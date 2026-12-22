@@ -1,10 +1,13 @@
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Fanzi.FanControl.Services;
 using Fanzi.FanControl.Services.Tools;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Fanzi.FanControl.ViewModels;
@@ -182,12 +185,22 @@ public sealed partial class ToolsViewModel
     // SECTION 11: APP MASTER (STARTUP MANAGER + CLEAN UNINSTALLER)
     // ══════════════════════════════════════════════════════════════════════════
 
-    public ObservableCollection<StartupEntryInfo> StartupEntries { get; } = new();
-    public ObservableCollection<InstalledAppInfo> InstalledApps { get; } = new();
+    public ObservableCollection<SelectableStartupItem> StartupEntries { get; } = new();
+    public ObservableCollection<SelectableInstalledApp> InstalledApps { get; } = new();
     public ObservableCollection<string> LeftoverFolders { get; } = new();
 
     [ObservableProperty] private string _appMasterSearch = "";
     [ObservableProperty] private string _appMasterStatus = "Toggle Windows startup apps cleanly or uninstall programs and sweep leftover AppData folders.";
+    [ObservableProperty] private int _selectedStartupCount;
+    [ObservableProperty] private int _selectedAppsCount;
+    [ObservableProperty] private string _selectedAppsSummary = "Tick apps to uninstall in bulk";
+    [ObservableProperty] private string _massUninstallLabel = "Uninstall Selected (0)";
+    [ObservableProperty] private string _enableStartupLabel = "Enable (0)";
+    [ObservableProperty] private string _disableStartupLabel = "Disable (0)";
+    [ObservableProperty] private string _startupSelectionSummary = "Tick startup entries to enable or disable in bulk";
+    [ObservableProperty] private bool _isMassUninstalling;
+
+    private DateTime _massUninstallConfirmUntil = DateTime.MinValue;
 
     partial void OnAppMasterSearchChanged(string value)
     {
@@ -200,7 +213,7 @@ public sealed partial class ToolsViewModel
     {
         if (!OperatingSystem.IsWindows()) return;
         StartupEntries.Clear();
-        foreach (var s in _appMaster.ListStartupEntries()) StartupEntries.Add(s);
+        foreach (var s in _appMaster.ListStartupEntries()) StartupEntries.Add(new SelectableStartupItem(s, UpdateAppMasterSelection));
         RefreshInstalledApps();
         AppMasterStatus = $"Loaded {StartupEntries.Count} startup item(s) and {InstalledApps.Count} installed app(s).";
     }
@@ -209,7 +222,167 @@ public sealed partial class ToolsViewModel
     {
         if (!OperatingSystem.IsWindows()) return;
         InstalledApps.Clear();
-        foreach (var a in _appMaster.ListInstalledApps(AppMasterSearch)) InstalledApps.Add(a);
+        foreach (var a in _appMaster.ListInstalledApps(AppMasterSearch)) InstalledApps.Add(new SelectableInstalledApp(a, UpdateAppMasterSelection));
+        UpdateAppMasterSelection();
+    }
+
+    /// <summary>Recomputes the bulk-action counters/labels whenever a checkbox changes or a list is reloaded.</summary>
+    private void UpdateAppMasterSelection()
+    {
+        SelectedStartupCount = StartupEntries.Count(x => x.IsSelected);
+        SelectedAppsCount = InstalledApps.Count(x => x.IsSelected);
+        long kb = InstalledApps.Where(x => x.IsSelected).Sum(x => x.EstimatedSizeKb);
+        string size = kb >= 1024 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{kb / 1024.0:F1} MB") : kb + " KB";
+        SelectedAppsSummary = SelectedAppsCount == 0 ? "Tick apps to uninstall in bulk" : $"{SelectedAppsCount} selected · ~{size} listed";
+        StartupSelectionSummary = SelectedStartupCount == 0 ? "Tick startup entries to enable or disable in bulk" : $"{SelectedStartupCount} startup item(s) selected";
+        MassUninstallLabel = $"Uninstall Selected ({SelectedAppsCount})";
+        EnableStartupLabel = $"Enable ({SelectedStartupCount})";
+        DisableStartupLabel = $"Disable ({SelectedStartupCount})";
+        // Any selection change cancels a pending mass-uninstall confirmation.
+        _massUninstallConfirmUntil = DateTime.MinValue;
+    }
+
+    // ── startup selection & bulk enable/disable ──
+
+    [RelayCommand]
+    private void SelectAllStartup()
+    {
+        foreach (var e in StartupEntries) e.IsSelected = true;
+        UpdateAppMasterSelection();
+    }
+
+    [RelayCommand]
+    private void SelectNoStartup()
+    {
+        foreach (var e in StartupEntries) e.IsSelected = false;
+        UpdateAppMasterSelection();
+    }
+
+    [RelayCommand]
+    private void EnableSelectedStartup() => ApplyStartupMass(enable: true);
+
+    [RelayCommand]
+    private void DisableSelectedStartup() => ApplyStartupMass(enable: false);
+
+    private void ApplyStartupMass(bool enable)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var targets = StartupEntries.Where(x => x.IsSelected).Select(x => x.Entry).ToList();
+        if (targets.Count == 0)
+        {
+            AppMasterStatus = "Tick one or more startup entries first (or use Select all).";
+            return;
+        }
+
+        int changed = 0, skipped = 0;
+        var notes = new List<string>();
+        foreach (StartupEntryInfo entry in targets)
+        {
+            if (entry.IsEnabled == enable) { skipped++; continue; }
+            if (entry.Location == "Startup Folder")
+            {
+                skipped++;
+                notes.Add("Startup Folder shortcuts are managed in Explorer, not the registry");
+                continue;
+            }
+            var (ok, msg) = _appMaster.ToggleStartupEntry(entry);
+            if (ok) changed++; else { skipped++; notes.Add(msg); }
+        }
+
+        string verb = enable ? "Enabled" : "Disabled";
+        AppMasterStatus = $"{verb} {changed} startup entr{(changed == 1 ? "y" : "ies")}" +
+                          (skipped > 0 ? $" · {skipped} skipped (already {(enable ? "enabled" : "disabled")} or Startup Folder)" : "") +
+                          (notes.Count > 0 ? " · " + string.Join("; ", notes.Distinct().Take(2)) : "");
+        Log((changed > 0 ? "  ✓ " : "  ⚠ ") + AppMasterStatus);
+        RefreshAppMaster();
+    }
+
+    // ── installed-apps selection & mass uninstall ──
+
+    [RelayCommand]
+    private void SelectAllApps()
+    {
+        foreach (var a in InstalledApps) a.IsSelected = true;
+        UpdateAppMasterSelection();
+    }
+
+    [RelayCommand]
+    private void SelectNoApps()
+    {
+        foreach (var a in InstalledApps) a.IsSelected = false;
+        UpdateAppMasterSelection();
+    }
+
+    /// <summary>
+    /// Mass uninstall with a 2-step confirmation. Apps are processed one after another: msiexec-based uninstallers are
+    /// awaited so two Windows Installer wizards never collide; other vendor uninstallers get a short gap. FANZi only
+    /// launches each vendor's own uninstaller - it never force-deletes program files itself.
+    /// </summary>
+    [RelayCommand]
+    private async Task UninstallSelectedAppsAsync()
+    {
+        if (!OperatingSystem.IsWindows() || IsMassUninstalling) return;
+        var selected = InstalledApps.Where(x => x.IsSelected).Select(x => x.App).ToList();
+        if (selected.Count == 0)
+        {
+            AppMasterStatus = "Tick one or more installed apps first (or use Select all).";
+            return;
+        }
+
+        if (DateTime.UtcNow > _massUninstallConfirmUntil)
+        {
+            _massUninstallConfirmUntil = DateTime.UtcNow.AddSeconds(8);
+            MassUninstallLabel = $"Confirm uninstall of {selected.Count} app{(selected.Count == 1 ? "" : "s")}?";
+            AppMasterStatus = $"Mass uninstall: {selected.Count} app(s) selected. Click the red button again within 8 seconds to start their uninstallers one by one (each vendor wizard may ask you to confirm).";
+            return;
+        }
+        _massUninstallConfirmUntil = DateTime.MinValue;
+
+        IsMassUninstalling = true;
+        MassUninstallLabel = "Uninstalling…";
+        int launched = 0;
+        var failed = new List<string>();
+        try
+        {
+            for (int i = 0; i < selected.Count; i++)
+            {
+                InstalledAppInfo app = selected[i];
+                AppMasterStatus = $"Mass uninstall {i + 1}/{selected.Count}: {app.DisplayName}…";
+                var (ok, msg, process) = AppMasterService.StartUninstaller(app);
+                Log((ok ? "  ✓ " : "  ⚠ ") + msg);
+                if (!ok) { failed.Add(app.DisplayName); continue; }
+                launched++;
+                if (i >= selected.Count - 1) break;
+
+                if (process is not null)
+                {
+                    // Windows Installer: wait for this wizard to finish (max 15 min) before launching the next.
+                    try
+                    {
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+                        timeout.CancelAfter(TimeSpan.FromMinutes(15));
+                        await process.WaitForExitAsync(timeout.Token);
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex) { AppLog.Warn("Mass uninstall: waiting for uninstaller failed", ex); }
+                    finally { process.Dispose(); }
+                }
+                else
+                {
+                    await Task.Delay(2500);
+                }
+            }
+        }
+        finally
+        {
+            IsMassUninstalling = false;
+        }
+
+        AppMasterStatus = $"Mass uninstall: started {launched}/{selected.Count} uninstaller(s)" +
+                          (failed.Count > 0 ? $" · could not launch: {string.Join(", ", failed.Take(3))}" : "") +
+                          " · finish each wizard, then use Leftovers to sweep leftovers (FANZi never deletes them automatically).";
+        Log((launched > 0 ? "  ✓ " : "  ⚠ ") + AppMasterStatus);
+        RefreshInstalledApps();
     }
 
     [RelayCommand]
@@ -380,4 +553,50 @@ public sealed partial class ToolsViewModel
 
     [RelayCommand]
     private void LaunchMemoryDiagnostic() => HardwareCheckBenchService.LaunchWindowsMemoryDiagnostic();
+}
+
+/// <summary>v15: one startup entry with a tick box for bulk enable/disable in App Master.</summary>
+public sealed partial class SelectableStartupItem : ObservableObject
+{
+    private readonly Action _selectionChanged;
+    public StartupEntryInfo Entry { get; }
+
+    [ObservableProperty] private bool _isSelected;
+
+    public SelectableStartupItem(StartupEntryInfo entry, Action selectionChanged)
+    {
+        Entry = entry;
+        _selectionChanged = selectionChanged;
+    }
+
+    partial void OnIsSelectedChanged(bool value) => _selectionChanged();
+
+    public string Name => Entry.Name;
+    public string Command => Entry.Command;
+    public string Location => Entry.Location;
+    public string StatusBadge => Entry.StatusBadge;
+    public string StatusColor => Entry.StatusColor;
+    public string ToggleLabel => Entry.ToggleLabel;
+}
+
+/// <summary>v15: one installed app with a tick box for bulk uninstall in App Master.</summary>
+public sealed partial class SelectableInstalledApp : ObservableObject
+{
+    private readonly Action _selectionChanged;
+    public InstalledAppInfo App { get; }
+
+    [ObservableProperty] private bool _isSelected;
+
+    public SelectableInstalledApp(InstalledAppInfo app, Action selectionChanged)
+    {
+        App = app;
+        _selectionChanged = selectionChanged;
+    }
+
+    partial void OnIsSelectedChanged(bool value) => _selectionChanged();
+
+    public string DisplayName => App.DisplayName;
+    public string Subtitle => App.Subtitle;
+    public string SizeDisplay => App.SizeDisplay;
+    public long EstimatedSizeKb => App.EstimatedSizeKb;
 }

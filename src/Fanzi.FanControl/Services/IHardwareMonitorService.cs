@@ -17,6 +17,14 @@ public interface IHardwareMonitorService : IDisposable
     Task<SetFanControlResult> RestoreAutomaticControlAsync(string channelId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// v15.0.1: process exit / crash hand-back. Keeps every controllable channel spinning at a safe software duty
+    /// instead of handing it to "automatic" (LibreHardwareMonitor's SetDefault can park Nuvoton fans at 0 %).
+    /// Returns how many channels were written. Default implementation: nothing to do.
+    /// </summary>
+    Task<int> ApplySafeExitHoldAsync(System.Collections.Generic.IEnumerable<string> channelIds, CancellationToken cancellationToken = default)
+        => Task.FromResult(0);
+
+    /// <summary>
     /// 4.4: "Use BIOS fan settings". When true, fans on motherboard headers (Super IO / embedded controller) are left to
     /// the BIOS Smart Fan curve: FANZi hands them back on the next poll, reports them read-only and refuses manual
     /// duty for them. GPU and USB fan-hub channels are not affected. Default implementation: not supported.

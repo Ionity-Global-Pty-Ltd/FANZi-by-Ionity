@@ -64,6 +64,12 @@
             <GradientStop Color="#28FFFFFF" Offset="0.45"/>
             <GradientStop Color="#00FFFFFF" Offset="1"/>
         </RadialGradientBrush>
+        <!-- v15.0.1 perf: soft halo without a GPU blur pass (blur effects made the RGB tab lag / freeze) -->
+        <RadialGradientBrush x:Key="RgbRingGlow" Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+            <GradientStop Color="#6638BDF8" Offset="0"/>
+            <GradientStop Color="#2E8B5CF6" Offset="0.55"/>
+            <GradientStop Color="#00EC4899" Offset="1"/>
+        </RadialGradientBrush>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -202,8 +208,8 @@
             <Setter Property="FontWeight" Value="Black"/>
         </Style>
 
-        <!-- Rotating RGB ring around the hero orb (still with Reduce motion) -->
-        <Style Selector=":is(Window):not(.reduce-motion) Border.rgb-ring-spin">
+        <!-- Rotating RGB ring around the hero orb (still with Reduce motion; v15.0.1 pauses while FANZi is not the active window) -->
+        <Style Selector=":is(Window):not(.reduce-motion):not(.window-inactive) Border.rgb-ring-spin">
             <Style.Animations>
                 <Animation Duration="0:0:6" IterationCount="Infinite">
                     <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0"/></KeyFrame>
@@ -289,6 +295,18 @@
                         ToolTip.Tip="https://pawnio.eu"/>
             </Grid>
         </Border>
+        <!-- v15.0.1 MAXSUN Sync: official MAXSUN service that exposes the board ARGB chain (box fans) + RGB RAM -->
+        <Border x:Name="MaxsunSyncBanner" IsVisible="{Binding ShowMaxsunSyncPrompt}" Classes="banner warning">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="MAXSUN motherboard ARGB (box fans) and RGB RAM need the official MAXSUN Sync service" FontSize="12" FontWeight="Bold" Foreground="#FB923C" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding MaxsunSyncStatus}" FontSize="11" Foreground="#C08050" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="{Binding MaxsunSyncButtonText}" Command="{Binding InstallMaxsunSyncCommand}"
+                        Classes="rgb-solid" VerticalAlignment="Center"
+                        ToolTip.Tip="Downloads MAXSUN Sync 2 from the official MAXSUN host (download.maxsun.com.cn), verifies its MAXSUN signature, installs MaxsunSyncService and starts it so FANZi can drive the board ARGB headers and RGB RAM"/>
+            </Grid>
+        </Border>
         <!-- Install progress -->
         <TextBlock IsVisible="{Binding IsInstallingOpenRgb}" Text="{Binding InstallProgress}" FontSize="11" Foreground="#FB923C" Margin="4,0"/>
 
@@ -366,7 +384,7 @@
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18">
                 <!-- Live refractive crystal orb in a rotating chromatic prism ring -->
                 <Panel Grid.Column="0" Width="88" Height="88" VerticalAlignment="Center">
-                    <Ellipse Width="96" Height="96" Margin="-4" Fill="{StaticResource RgbRing}" Opacity="0.35" Effect="blur(12)" IsHitTestVisible="False"/>
+                    <Ellipse Width="104" Height="104" Margin="-8" Fill="{StaticResource RgbRingGlow}" IsHitTestVisible="False"/>
                     <Border Classes="rgb-ring-spin" Width="84" Height="84" CornerRadius="42"
                             Background="{StaticResource RgbRing}" RenderTransformOrigin="50%,50%">
                         <Border.RenderTransform><RotateTransform Angle="0"/></Border.RenderTransform>
@@ -576,7 +594,7 @@
                 <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" Width="154">
                     <TextBlock Text="LIVE PREVIEW" Classes="rgb-caption" HorizontalAlignment="Center"/>
                     <Panel Width="136" Height="136" HorizontalAlignment="Center">
-                        <Ellipse Width="146" Height="146" Margin="-5" Fill="{StaticResource RgbRing}" Opacity="0.32" Effect="blur(14)" IsHitTestVisible="False"/>
+                        <Ellipse Width="158" Height="158" Margin="-11" Fill="{StaticResource RgbRingGlow}" IsHitTestVisible="False"/>
                         <Border Classes="rgb-ring-spin" Width="132" Height="132" CornerRadius="66" Background="{StaticResource RgbRing}" Opacity="0.92"
                                 RenderTransformOrigin="50%,50%">
                             <Border.RenderTransform><RotateTransform Angle="0"/></Border.RenderTransform>

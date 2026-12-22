@@ -51,6 +51,31 @@ public partial class RgbControlViewModel
     public IAsyncRelayCommand InstallPawnIoCommand =>
         _installPawnIoCommand ??= new AsyncRelayCommand(InstallPawnIoAsync, () => !IsInstallingPawnIo);
 
+    // ── MAXSUN Sync (official board ARGB + RGB RAM service on MAXSUN boards) ──
+
+    [ObservableProperty] private bool _showMaxsunSyncPrompt;
+    [ObservableProperty] private string _maxsunSyncStatus = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MaxsunSyncButtonText))]
+    private bool _isInstallingMaxsunSync;
+
+    public string MaxsunSyncButtonText
+    {
+        get
+        {
+            if (IsInstallingMaxsunSync) return "Installing…";
+            if (!MaxsunSyncInstaller.IsInstalled) return "Install MAXSUN Sync";
+            if (!MaxsunSyncInstaller.IsServiceInstalled) return "Repair MAXSUN Sync";
+            if (!MaxsunSyncInstaller.IsServiceRunning) return "Start MAXSUN Sync";
+            return "MAXSUN Sync running";
+        }
+    }
+
+    private IAsyncRelayCommand? _installMaxsunSyncCommand;
+    public IAsyncRelayCommand InstallMaxsunSyncCommand =>
+        _installMaxsunSyncCommand ??= new AsyncRelayCommand(InstallMaxsunSyncAsync, () => !IsInstallingMaxsunSync);
+
     // ── Server compatibility ─────────────────────────────────────────────────
 
     private bool _compatRestartTried;
@@ -62,6 +87,11 @@ public partial class RgbControlViewModel
 
         var conflicts = RgbConflictDetector.Find();
         bool pawnIoMissing = !PawnIoInstaller.IsInstalled;
+        // v15.0.1: MAXSUN boards need MaxsunSyncService for the motherboard ARGB chain (box fans) + RGB RAM.
+        bool maxsunBoard = MaxsunSyncInstaller.IsMaxsunBoard();
+        bool maxsunRunning = maxsunBoard && MaxsunSyncInstaller.IsInstalled
+                             && MaxsunSyncInstaller.IsServiceInstalled && MaxsunSyncInstaller.IsServiceRunning;
+        string maxsunStatus = maxsunBoard ? MaxsunSyncInstaller.DescribeState() : "";
 
         // 4.7: Windows Dynamic Lighting state + follow-Windows colour.
         RefreshDynamicLighting();
@@ -92,6 +122,12 @@ public partial class RgbControlViewModel
             OnPropertyChanged(nameof(ConnectionDotColor));
             if (!IsInstallingPawnIo)
                 ShowPawnIoPrompt = pawnIoMissing && !handsOff; // PawnIO is only needed for the bus FANZi is not touching
+            if (!IsInstallingMaxsunSync)
+            {
+                MaxsunSyncStatus = maxsunStatus;
+                ShowMaxsunSyncPrompt = maxsunBoard && !maxsunRunning;
+                OnPropertyChanged(nameof(MaxsunSyncButtonText));
+            }
         });
 
         if (coexistenceChanged && _coexistencePrimed)
@@ -155,6 +191,45 @@ public partial class RgbControlViewModel
             IsInstallingPawnIo = false;
             InstallPawnIoCommand.NotifyCanExecuteChanged();
             ShowPawnIoPrompt = !PawnIoInstaller.IsInstalled || PawnIoStatus.Contains("restart", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private async Task InstallMaxsunSyncAsync()
+    {
+        IsInstallingMaxsunSync = true;
+        InstallMaxsunSyncCommand.NotifyCanExecuteChanged();
+        try
+        {
+            var progress = new Progress<string>(m => MaxsunSyncStatus = m);
+            var result = await MaxsunSyncInstaller.InstallOrRepairAsync(progress, _cts.Token);
+            MaxsunSyncStatus = result.Message;
+            AppLog.Info("MAXSUN Sync: " + result.Message);
+
+            if (result.Success)
+            {
+                // MaxsunSyncRgbService re-probes the service (and closes its UI) on the next device refresh;
+                // the board ARGB chain + RGB RAM then join the device list.
+                if (_rgbService.IsConnected) await RefreshDevicesAsync();
+                else await ConnectAsync();
+                string count = _rgbService is MaxsunSyncRgbService ms && ms.IsMaxsunOnline
+                    ? $"FANZi now drives {Devices.Count} device(s), including the MAXSUN board ARGB chain and RGB RAM."
+                    : "Service started — click Rescan if the board / RAM devices are not listed yet.";
+                MaxsunSyncStatus = result.Message + " · " + count;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            AppLog.Warn("MAXSUN Sync install failed", ex);
+            MaxsunSyncStatus = "MAXSUN Sync setup failed: " + ex.Message;
+        }
+        finally
+        {
+            IsInstallingMaxsunSync = false;
+            InstallMaxsunSyncCommand.NotifyCanExecuteChanged();
+            bool running = MaxsunSyncInstaller.IsInstalled && MaxsunSyncInstaller.IsServiceInstalled && MaxsunSyncInstaller.IsServiceRunning;
+            ShowMaxsunSyncPrompt = MaxsunSyncInstaller.IsMaxsunBoard() && !running;
+            OnPropertyChanged(nameof(MaxsunSyncButtonText));
         }
     }
 

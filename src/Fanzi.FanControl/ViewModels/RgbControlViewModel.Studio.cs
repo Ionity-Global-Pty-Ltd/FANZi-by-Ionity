@@ -111,13 +111,14 @@ public sealed partial class RgbControlViewModel
     {
         SelectEffectCommand = new RelayCommand<RgbEffectType>(effect =>
         {
+            StopRgbTest();
             TakeManualControl();
             SelectedEffect = effect;
             ActiveTheme = null;
-            AiLightingStatus = $"Effect: {EffectChips.First(c => c.Effect == effect).Label} — {EffectChips.First(c => c.Effect == effect).Hint}.";
+            AiLightingStatus = $"Effect: {EffectChips.First(c => c.Effect == effect).Label} - {EffectChips.First(c => c.Effect == effect).Hint}.";
         });
-        SetPrimarySwatchCommand = new RelayCommand<RgbColor>(c => { TakeManualControl(); PrimaryColor = c; SyncPrimarySliders(); });
-        SetSecondarySwatchCommand = new RelayCommand<RgbColor>(c => { TakeManualControl(); SecondaryColor = c; SyncSecondarySliders(); });
+        SetPrimarySwatchCommand = new RelayCommand<RgbColor>(c => { StopRgbTest(); TakeManualControl(); PrimaryColor = c; SyncPrimarySliders(); });
+        SetSecondarySwatchCommand = new RelayCommand<RgbColor>(c => { StopRgbTest(); TakeManualControl(); SecondaryColor = c; SyncSecondarySliders(); });
         SwapColorsCommand = new RelayCommand(() =>
         {
             (PrimaryColor, SecondaryColor) = (SecondaryColor, PrimaryColor);

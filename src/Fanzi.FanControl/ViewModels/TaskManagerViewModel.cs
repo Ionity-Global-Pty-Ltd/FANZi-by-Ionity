@@ -54,6 +54,18 @@ public sealed partial class TaskManagerViewModel : ViewModelBase, IDisposable
     public IRelayCommand OpenSelectedLocationCommand { get; }
     public IRelayCommand<string> SetSortModeCommand { get; }
     public IRelayCommand DismissActionPopupCommand { get; }
+    public IRelayCommand<ProcessInfoItem> KillProcessCommand { get; }
+    public IRelayCommand<string> SelectSectionCommand { get; }
+
+    // v15.0.1: first-class sub-tabs inside Tasks - the full process list (with per-row End) and the GPU monitor
+    // each get the whole page height instead of the GPU panel pushing the process table below the fold.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsProcessSection))]
+    [NotifyPropertyChangedFor(nameof(IsGpuSection))]
+    private int _selectedSectionIndex;
+
+    public bool IsProcessSection => SelectedSectionIndex == 0;
+    public bool IsGpuSection => SelectedSectionIndex == 1;
 
     public TaskManagerViewModel()
     {
@@ -71,14 +83,20 @@ public sealed partial class TaskManagerViewModel : ViewModelBase, IDisposable
         OpenSelectedLocationCommand = new RelayCommand(OpenSelectedLocation, () => SelectedProcess is not null);
         SetSortModeCommand = new RelayCommand<string>(m => { if (!string.IsNullOrWhiteSpace(m)) SortMode = m; });
         DismissActionPopupCommand = new RelayCommand(() => { _popupCts?.Cancel(); ShowActionPopup = false; });
+        KillProcessCommand = new RelayCommand<ProcessInfoItem>(KillProcessItem);
+        SelectSectionCommand = new RelayCommand<string>(s =>
+            SelectedSectionIndex = int.TryParse(s, out int index) ? Math.Clamp(index, 0, 1) : 0);
 
         // v4: refreshed by the shared live-sync heartbeat (same frame as the dashboard); the timer only
         // takes over when nothing drives the hub (tests, dashboard loop paused).
-        _liveSync = LiveSyncHub.Shared.Register("Tasks", CollectAsync, LiveSyncHub.PanelInterval);
+        // v15 perf: enumerating every process + CPU delta is heavy - refresh the list every 2 s, not 2x per second.
+        _liveSync = LiveSyncHub.Shared.Register("Tasks", CollectAsync, TimeSpan.FromSeconds(2));
         _timer = new System.Timers.Timer(4000) { AutoReset = true };
         _timer.Elapsed += (_, _) => { if (!LiveSyncHub.Shared.IsDriven) _ = RefreshAsync(); };
         _timer.Start();
         _ = RefreshAsync();
+        // v15: GPU monitor (live processes + 60 minute history + saved days).
+        InitializeGpuUi();
     }
 
     private readonly IDisposable _liveSync;
@@ -184,19 +202,23 @@ public sealed partial class TaskManagerViewModel : ViewModelBase, IDisposable
         OpenSelectedLocationCommand.NotifyCanExecuteChanged();
     }
 
-    private void KillSelected()
+    private void KillSelected() => KillProcessItem(SelectedProcess);
+
+    /// <summary>v15.0.1: per-row End button - ends exactly that process (same safety popup + status as End Task).</summary>
+    private void KillProcessItem(ProcessInfoItem? item)
     {
-        if (SelectedProcess is null) return;
-        string name = SelectedProcess.Name;
-        int pid = SelectedProcess.Pid;
-        double mem = SelectedProcess.MemoryMb;
+        if (item is null) return;
+        string name = item.Name;
+        int pid = item.Pid;
+        double mem = item.MemoryMb;
         bool ok = _service.KillProcess(pid);
         EndTaskStatus = ok ? $"Ended: {name} (PID {pid})" : $"Could not end {name}";
         if (ok)
             ShowPopup("Process Ended", $"+{mem:F0} MB freed", $"{name} (PID {pid}) terminated cleanly");
         else
             ShowPopup("End Task Failed", "Access Denied", $"Could not end {name} (protected system process)");
-        SelectedProcess.IsSelected = false;
+        item.IsSelected = false;
+        if (ReferenceEquals(SelectedProcess, item)) SelectedProcess = null;
         _ = RefreshAsync();
     }
 
@@ -316,6 +338,7 @@ public sealed partial class TaskManagerViewModel : ViewModelBase, IDisposable
         _timer.Dispose();
         _cts.Cancel();
         _cts.Dispose();
+        DisposeGpuUi();
     }
 }
 

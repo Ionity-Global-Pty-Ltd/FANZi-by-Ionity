@@ -7,11 +7,15 @@ namespace Fanzi.FanControl.Tests;
 public class PanelCadenceTests
 {
     [Fact]
-    public void PanelsAndLiveSyncLoop_RunAtHalfASecond()
+    public void PanelsAndLiveSyncLoop_RunAtOneSecond_WithSlowerBackgroundAndHiddenCadence()
     {
-        Assert.Equal(TimeSpan.FromMilliseconds(500), LiveSyncHub.PanelInterval);
+        // v15 perf: 1 Hz foreground, 2.5 s background (visible but not the active window), 5 s hidden/minimised.
+        Assert.Equal(TimeSpan.FromMilliseconds(1000), LiveSyncHub.PanelInterval);
         Assert.Equal(LiveSyncHub.PanelInterval, MainWindowViewModel.LiveSyncInterval);
-        Assert.True(MainWindowViewModel.LiveSyncHiddenInterval > MainWindowViewModel.LiveSyncInterval);
+        Assert.True(MainWindowViewModel.LiveSyncBackgroundInterval > MainWindowViewModel.LiveSyncInterval);
+        Assert.True(MainWindowViewModel.LiveSyncHiddenInterval > MainWindowViewModel.LiveSyncBackgroundInterval);
+        Assert.Equal(30.0, Fanzi.FanControl.Controls.ThermalFrame.MaxFps);
+        Assert.Equal(30.0, Fanzi.FanControl.Controls.NeonRgbEdgeFrame.MaxFps);
     }
 
     [Fact]

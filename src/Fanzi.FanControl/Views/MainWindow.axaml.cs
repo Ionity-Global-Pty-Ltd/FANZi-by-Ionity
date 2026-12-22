@@ -62,6 +62,12 @@ public partial class MainWindow : Window
 
         // v11.1: large refined tab chips at normal widths, compact tabs when the window is narrow so all twelve fit.
         SizeChanged += (_, e) => UpdateTabDensity(e.NewSize.Width);
+        // Make sure the view model starts in the correct foreground/background mode (and stays in sync).
+        Opened += (_, _) =>
+        {
+            Classes.Set("window-inactive", !IsActive);
+            (DataContext as MainWindowViewModel)?.SetWindowActive(IsActive);
+        };
     }
 
     /// <summary>Windows at least this wide get the large refined tab chips; narrower windows switch to compact tabs.</summary>
@@ -219,6 +225,14 @@ public partial class MainWindow : Window
         if (e.Property == IsVisibleProperty && DataContext is MainWindowViewModel vm2)
         {
             vm2.SetWindowVisibility(IsVisible);
+        }
+
+        // v15 perf: pause frame animations + slow the live-sync panels when FANZi is not the foreground window.
+        if (e.Property == IsActiveProperty)
+        {
+            // v15.0.1: CSS-driven animations (RGB Studio ring spins) pause through this window class too.
+            Classes.Set("window-inactive", !IsActive);
+            if (DataContext is MainWindowViewModel vm3) vm3.SetWindowActive(IsActive);
         }
     }
 

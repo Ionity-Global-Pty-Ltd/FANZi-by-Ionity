@@ -196,6 +196,31 @@ public sealed class AppSettings
     /// <summary>Anonymized random install hash (zero personal info) used only when Firebase telemetry sharing is enabled.</summary>
     public string TelemetryInstallId { get; set; } = string.Empty;
 
+    // v15: dedicated local folder for all stats, logs and metrics (blank = %APPDATA%\FANZI).
+    /// <summary>User-chosen root folder for FANZi logs, telemetry, network/GPU metric logs and exports. Blank = default.</summary>
+    public string DiagnosticsFolder { get; set; } = string.Empty;
+
+    /// <summary>Days of per-minute network and GPU metric logs kept on disk (1-365, default 30).</summary>
+    public int DiagnosticsRetentionDays { get; set; } = 30;
+
+    /// <summary>Record per-minute network usage history (who used what, when, where) to the diagnostics folder.</summary>
+    public bool NetworkUsageHistoryEnabled { get; set; } = true;
+
+    /// <summary>Record per-minute GPU process samples (VRAM / utilisation per process) to the diagnostics folder.</summary>
+    public bool GpuUsageHistoryEnabled { get; set; } = true;
+
+    /// <summary>v15 Watchman: built-in Ai telemetry worker that watches temps, VRAM and RAM.</summary>
+    public bool WatchmanEnabled { get; set; } = true;
+
+    /// <summary>v15 Watchman: show his warnings as tray / toast notifications (off = silent, status only).</summary>
+    public bool WatchmanTrayNotifications { get; set; } = true;
+
+    /// <summary>v15 VRAM Guard: native self-healing watchdog (ported from Install-Ionity-VRAM-Guard.ps1).</summary>
+    public bool VramGuardEnabled { get; set; } = true;
+
+    /// <summary>v15 VRAM Guard: when true it closes respawned NVIDIA Overlay, restarts explorer.exe above 600 MB VRAM and respawns dwm.exe above 1800 MB; off = warnings only.</summary>
+    public bool VramGuardAutoHeal { get; set; } = true;
+
     /// <summary>Firebase project ID for optional KB-capped telemetry summaries.</summary>
     public string FirebaseProjectId { get; set; } = "fanzi-io-nity";
 
@@ -340,6 +365,9 @@ public sealed class AppSettings
     public string TelemetryLastPingDate { get; set; } = string.Empty;
     public string WeeklyReportLastUtc { get; set; } = string.Empty;
 
+    /// <summary>v15: UTC time of the last automatic Google Drive backup (runs daily at 12:00 local).</summary>
+    public string LastCloudAutoSyncUtc { get; set; } = string.Empty;
+
     /// <summary>4.6: SMTP password protected with Windows DPAPI ("dpapi:…"); never clear text. Null = not saved.</summary>
     public string? SmtpPasswordProtected { get; set; }
 
@@ -418,12 +446,15 @@ public sealed class AppSettings
         }
         if (LogLevel is not ("All" or "Warn" or "Error")) LogLevel = "All";
         LogRetentionDays = Math.Clamp(LogRetentionDays, 1, 30);
+        DiagnosticsFolder = (DiagnosticsFolder ?? string.Empty).Trim();
+        DiagnosticsRetentionDays = Math.Clamp(DiagnosticsRetentionDays, 1, 365);
         BrowserPreferredPath ??= string.Empty;
         if (string.IsNullOrWhiteSpace(BrowserHomeUrl)) BrowserHomeUrl = "https://www.ionity.co.za";
         RamTrimIntervalIndex = Math.Clamp(RamTrimIntervalIndex, 0, 4);
         WeatherLocation = string.IsNullOrWhiteSpace(WeatherLocation) ? "auto" : WeatherLocation.Trim();
         TelemetryLastPingDate ??= string.Empty;
         WeeklyReportLastUtc ??= string.Empty;
+        LastCloudAutoSyncUtc ??= string.Empty;
         BrowserBlockedDomains = (BrowserBlockedDomains ?? new List<string>()).Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim().ToLowerInvariant()).Distinct().ToList();
         BrowserQuickLinks = (BrowserQuickLinks ?? new List<string>()).Where(u => !string.IsNullOrWhiteSpace(u)).Distinct().ToList();
         BrowserLocalHistory = (BrowserLocalHistory ?? new List<string>()).Where(u => !string.IsNullOrWhiteSpace(u)).ToList();

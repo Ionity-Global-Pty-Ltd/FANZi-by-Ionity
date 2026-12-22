@@ -871,11 +871,19 @@ public sealed class AdvancedNetworkDiagService
     {
         try
         {
+            // Short reverse-DNS timeout with the token passed down; any late fault is observed so it can
+            // never surface as an UnobservedTaskException in the crash logs.
             using var cts = new CancellationTokenSource(350);
-            var task = Dns.GetHostEntryAsync(ip);
-            var completed = await Task.WhenAny(task, Task.Delay(350, cts.Token));
-            if (completed == task && task.IsCompletedSuccessfully)
-                return task.Result.HostName;
+            var task = Dns.GetHostEntryAsync(ip, cts.Token);
+            try
+            {
+                var completed = await Task.WhenAny(task, Task.Delay(350, cts.Token)).ConfigureAwait(false);
+                if (completed == task && task.IsCompletedSuccessfully)
+                    return task.Result.HostName;
+            }
+            catch { }
+            _ = task.ContinueWith(t => _ = t.Exception, CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
         catch { }
         return ip;

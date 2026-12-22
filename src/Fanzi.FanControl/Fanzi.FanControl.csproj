@@ -12,7 +12,7 @@
     <Authors>Johan Wilhelm van Antwerp — Ionity Global</Authors>
     <Copyright>© 2018-2026 Antwerp Designs | Ionity Global (Pty) Ltd. All Rights Reserved. Proprietary (Not Open Source).</Copyright>
     <Description>FANZi IO-nity — AI Thermal Intelligence, Smart Fan Control, RGB Lighting &amp; System Health Monitoring. Powered by AEDi (Antwerp Ecosystems Designs Ionity) AI Engine.</Description>
-    <Version>14.0.0</Version>
+    <Version>15.0.1</Version>
   </PropertyGroup>
 
   <!-- 4.6 "Sign in with Google": the Desktop OAuth client JSON (Google Cloud console → Download JSON), saved as
@@ -46,5 +46,8 @@
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="OpenRGB.NET" Version="3.1.1" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
+    <!-- v15: real per-process network bytes (ETW kernel-network session) + Windows GPU engine/process counters -->
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.16" />
   </ItemGroup>
 </Project>

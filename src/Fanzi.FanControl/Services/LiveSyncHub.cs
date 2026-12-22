@@ -25,10 +25,10 @@ public sealed class LiveSyncHub
     public static LiveSyncHub Shared { get; } = new();
 
     /// <summary>
-    /// Cadence of the Tasks / Network / Power panels (v4.0.2: 0.5 s, was 2 s / every poll / 3 s). Their lists
-    /// are updated in place by <see cref="CollectionSync"/> keyed diffs, so 2 Hz moves rows smoothly.
+    /// Cadence of the Network / Power panels. v15 perf: 1 s (was 0.5 s - 2 Hz of process / disk / network
+    /// collection cost a noticeable slice of a core for no visible gain; Tasks uses its own 2 s interval).
     /// </summary>
-    public static readonly TimeSpan PanelInterval = TimeSpan.FromMilliseconds(500);
+    public static readonly TimeSpan PanelInterval = TimeSpan.FromMilliseconds(1000);
 
     /// <summary>A collector slower than this is skipped for the cycle (its previous data stays on screen).</summary>
     internal static readonly TimeSpan CollectorTimeout = TimeSpan.FromSeconds(2.5);

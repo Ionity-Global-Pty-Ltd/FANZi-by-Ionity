@@ -75,6 +75,19 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         }
     }
 
+    // v15.0.1 fan safety: LibreHardwareMonitor's SetDefault restores the PWM command captured at the first software
+    // write. On some Nuvoton boards (NCT6799D) that captured value is 0, so handing a header back to "automatic"
+    // stopped the fan (seen live: FANZi closing/restarting parked the CPU + VRM fans). FANZi never leaves a fan at
+    // 0%: hand-backs are verified and rescued, and process exit keeps a safe software duty instead of SetDefault.
+    internal const float SafeFanHoldPercent = 75f;
+    internal const float SafePumpHoldPercent = 100f;
+    private const float SpinningRpmThreshold = 200f;
+
+    private readonly HashSet<string> _unsafeDefaultChannels = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _unsafeDefaultSync = new();
+    private readonly Dictionary<string, ISensor> _rpmSensors = new(StringComparer.OrdinalIgnoreCase);
+    private bool _startupFanSafetyDone;
+
     /// <summary>Motherboard fan headers: Super IO chip, embedded controller, or anything hanging off the board.</summary>
     internal static bool IsBoardHeader(HardwareType type, HardwareType? parentType) =>
         type is HardwareType.SuperIO or HardwareType.Motherboard or HardwareType.EmbeddedController
@@ -188,9 +201,23 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             List<ISensor> sensors = new();
             string? cpuName = null;
             string? gpuName = null;
+            // v15 perf: a full storage Update costs ~0.8 s CPU on this PC (7 drives, 80-200 ms each), which
+            // made a 1 s hardware poll eat a whole core and every hidden poll ~1 s. Drives only need fresh
+            // temperatures every 15 s; CPU / GPU / board sensors still update on every poll.
+            DateTime nowUtc = DateTime.UtcNow;
+            bool refreshStorage = nowUtc - _lastStoragePollUtc >= StoragePollInterval;
+            bool anyStorage = false;
             foreach (IHardware hardware in _computer.Hardware)
             {
-                CollectSensors(hardware, sensors);
+                if (hardware.HardwareType == HardwareType.Storage)
+                {
+                    anyStorage = true;
+                    CollectSensors(hardware, sensors, updateHardware: refreshStorage);
+                }
+                else
+                {
+                    CollectSensors(hardware, sensors, updateHardware: true);
+                }
                 if (hardware.HardwareType == HardwareType.Cpu && cpuName is null)
                 {
                     cpuName = hardware.Name;
@@ -200,6 +227,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                     gpuName = hardware.Name;
                 }
             }
+            if (anyStorage && refreshStorage) _lastStoragePollUtc = nowUtc;
 
             List<double> cpuTemperatures = sensors
                 .Where(sensor => sensor.SensorType == SensorType.Temperature && IsCpuTemperature(sensor))
@@ -312,6 +340,11 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                     && (name.Contains("total", StringComparison.OrdinalIgnoreCase)
                         || name.Contains("free", StringComparison.OrdinalIgnoreCase) == false));
 
+            if (!_startupFanSafetyDone)
+            {
+                _startupFanSafetyDone = true;
+                GuardStoppedSoftwareChannels(sensors);
+            }
             List<FanChannelSnapshot> fanSnapshots = BuildFanSnapshots(sensors);
             // 4.5: the "CPU cooling" channel shown on the dashboard. A real CPU fan header wins; a pump is shown
             // (read-only) only when there is no CPU fan. The old "fastest-spinning channel" fallback is gone — on
@@ -479,9 +512,16 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             lock (_syncRoot)
             {
                 if (_disposed || _computer is null) return false;
-                foreach (var control in _controlMap.Values)
+                // v15.0.1 fan safety: never SetDefault before reopening (SetDefault can park a Nuvoton fan at 0%).
+                // Keep every controllable channel at a safe software duty while the driver reopens.
+                foreach (var (id, control) in _controlMap)
                 {
-                    try { control.SetDefault(); } catch { }
+                    try
+                    {
+                        float duty = SafeHoldDuty(id, control);
+                        control.SetSoftware(duty);
+                    }
+                    catch { }
                 }
                 _controlMap.Clear();
                 try
@@ -515,17 +555,160 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                     return new SetFanControlResult(false, "That fan channel does not expose a default control mode.");
                 }
 
-                control.SetDefault();
-                control.Sensor?.Hardware.Update();
-
-                return new SetFanControlResult(true, "Automatic or BIOS control restored for this channel.");
+                return HandBackToDefaultSafely(channelId, control, "automatic control");
             }
         }, cancellationToken);
     }
 
+    /// <summary>
+    /// v15.0.1: hands one channel to "automatic", but never trusts LibreHardwareMonitor's SetDefault blindly - it
+    /// verifies the fan is still spinning ~1.3 s later and immediately re-applies a safe software duty if the
+    /// hand-back parked it (Nuvoton NCT6799D). Failed channels stay in safe software hold for the rest of the session.
+    /// Caller holds <see cref="_syncRoot"/>.
+    /// </summary>
+    private SetFanControlResult HandBackToDefaultSafely(string channelId, IControl control, string reason)
+    {
+        if (control.ControlMode != ControlMode.Software)
+            return new SetFanControlResult(true, "Automatic or BIOS control restored for this channel.");
+
+        bool knownUnsafe;
+        lock (_unsafeDefaultSync) knownUnsafe = _unsafeDefaultChannels.Contains(channelId);
+        _rpmSensors.TryGetValue(channelId, out ISensor? rpmSensor);
+        float before = rpmSensor?.Value ?? -1f;
+        if (knownUnsafe || rpmSensor is null || before < SpinningRpmThreshold)
+            return HoldSafeDuty(channelId, control, reason);
+
+        string name = control.Sensor?.Name ?? channelId;
+        try
+        {
+            control.SetDefault();
+            try { control.Sensor?.Hardware?.Update(); } catch { }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"Fan safety: handing '{name}' back to {reason} failed - keeping safe duty", ex);
+            return HoldSafeDuty(channelId, control, reason);
+        }
+
+        float safeDuty = SafeHoldDuty(channelId, control);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(1300).ConfigureAwait(false);
+                lock (_syncRoot)
+                {
+                    if (_disposed) return;
+                    try { rpmSensor.Hardware.Update(); } catch { }
+                    float now = rpmSensor.Value ?? 0f;
+                    if (now >= SpinningRpmThreshold) return;
+
+                    lock (_unsafeDefaultSync) _unsafeDefaultChannels.Add(channelId);
+                    float duty = (float)Math.Clamp(safeDuty, control.MinSoftwareValue, Math.Max(control.MinSoftwareValue, control.MaxSoftwareValue));
+                    try
+                    {
+                        control.SetSoftware(duty);
+                        control.Sensor?.Hardware?.Update();
+                        AppLog.Warn($"Fan safety: '{name}' stopped after handing back to {reason} ({now:F0} RPM) - re-applied {duty:F0}% duty; this channel stays under safe hold.");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Warn($"Fan safety: could not recover '{name}' after hand-back", ex);
+                    }
+                }
+            }
+            catch { /* best effort */ }
+        });
+
+        return new SetFanControlResult(true, "Automatic or BIOS control restored for this channel.");
+    }
+
+    /// <summary>Keeps a channel spinning in software mode at a safe duty (fans 75 %, pumps 100 %, never below what it already runs).</summary>
+    private SetFanControlResult HoldSafeDuty(string channelId, IControl control, string reason)
+    {
+        float target = SafeHoldDuty(channelId, control);
+        bool wasSoftware = control.ControlMode == ControlMode.Software;
+        if (wasSoftware) target = Math.Max(target, control.SoftwareValue);
+        float max = Math.Max(control.MinSoftwareValue, control.MaxSoftwareValue);
+        float duty = (float)Math.Clamp(target, control.MinSoftwareValue, max);
+        if (wasSoftware && control.SoftwareValue >= duty - 0.5f)
+            return new SetFanControlResult(true, $"Safe hold already active at {control.SoftwareValue:F0}% ({reason}).");
+
+        control.SetSoftware(duty);
+        try { control.Sensor?.Hardware?.Update(); } catch { }
+        return new SetFanControlResult(true, $"Automatic hand-back is not safe on this board - safe hold at {duty:F0}% ({reason}).");
+    }
+
+    private float SafeHoldDuty(string channelId, IControl control)
+    {
+        float wanted = _pumpChannels.Contains(channelId) ? SafePumpHoldPercent : SafeFanHoldPercent;
+        float min = Math.Max(control.MinSoftwareValue, 0f);
+        float max = Math.Max(control.MaxSoftwareValue, min);
+        return Math.Clamp(wanted, min, max);
+    }
+
+    /// <summary>First snapshot after start-up: a channel left in software control at ~0 % (crashed session / bad hand-back) is raised to a safe duty.</summary>
+    private static void GuardStoppedSoftwareChannels(List<ISensor> sensors)
+    {
+        foreach (ISensor sensor in sensors)
+        {
+            IControl? control = sensor.Control;
+            if (control is null) continue;
+            try
+            {
+                if (control.ControlMode != ControlMode.Software || control.SoftwareValue >= 20f) continue;
+                float low = control.SoftwareValue;
+                float max = Math.Max(control.MinSoftwareValue, control.MaxSoftwareValue);
+                float duty = (float)Math.Clamp(SafeFanHoldPercent, control.MinSoftwareValue, max);
+                control.SetSoftware(duty);
+                try { control.Sensor?.Hardware?.Update(); } catch { }
+                AppLog.Warn($"Fan safety: '{sensor.Name}' was left in software control at {low:F0}% - raised to {duty:F0}% at start-up.");
+            }
+            catch { /* never let one channel break the snapshot */ }
+        }
+    }
+
+    /// <summary>
+    /// v15.0.1: process exit / crash hand-back. Keeps every controllable channel spinning at a safe software duty
+    /// (fans at least 75 %, pumps 100 %) instead of calling SetDefault - a blind hand-back can stop Nuvoton fans.
+    /// Returns how many channels were written. Caller may <c>Wait</c> on this task with a short timeout.
+    /// </summary>
+    public Task<int> ApplySafeExitHoldAsync(IEnumerable<string> channelIds, CancellationToken cancellationToken = default)
+    {
+        var ids = channelIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return Task.Run(() =>
+        {
+            int held = 0;
+            lock (_syncRoot)
+            {
+                if (_disposed) return 0;
+                foreach (string id in ids)
+                {
+                    if (!_controlMap.TryGetValue(id, out IControl? control)) continue;
+                    try
+                    {
+                        HoldSafeDuty(id, control, "FANZi exit");
+                        held++;
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Warn($"Fan safety: safe exit hold failed on {id}", ex);
+                    }
+                }
+            }
+            return held;
+        }, cancellationToken);
+    }
+
+    internal static string DescribeSafeExitHold(int channels) =>
+        channels > 0
+            ? $"Fans kept spinning at a safe duty on {channels} channel(s) while FANZi closes (fans are never parked at 0%)."
+            : "No fan channel needed a safe exit hold.";
+
     private List<FanChannelSnapshot> BuildFanSnapshots(List<ISensor> sensors)
     {
         _controlMap.Clear();
+        _rpmSensors.Clear();
 
         List<ISensor> fanSensors = sensors.Where(sensor => sensor.SensorType == SensorType.Fan).ToList();
         List<ISensor> controlSensors = sensors.Where(sensor => sensor.Control is not null).ToList();
@@ -593,6 +776,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             control?.Identifier.ToString(),
             fanSensor?.Identifier.ToString(),
             usedIds);
+        if (fanSensor is not null) _rpmSensors[id] = fanSensor;
 
         IHardware? owner = fanSensor?.Hardware ?? controlSensor?.Hardware;
         string rawName = fanSensor?.Name
@@ -616,8 +800,9 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         {
             try
             {
-                control.SetDefault();
-                AppLog.Info($"Fans: pump '{rawName}' was under software control — handed back to its BIOS / firmware speed.");
+                // v15.0.1: verified hand-back (a blind SetDefault can stop a Nuvoton channel; a pump must never stop).
+                var handBack = HandBackToDefaultSafely(id, control, "BIOS / firmware speed");
+                AppLog.Info($"Fans: pump '{rawName}' was under software control — {handBack.Message}");
             }
             catch (Exception ex)
             {
@@ -632,8 +817,9 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         {
             try
             {
-                control.SetDefault();
-                AppLog.Info($"Fans: '{controlSensor?.Name ?? fanSensor?.Name}' handed back to BIOS control.");
+                // v15.0.1: verified hand-back - if the BIOS hand-back stops the fan it is rescued to a safe duty.
+                var handBack = HandBackToDefaultSafely(id, control, "BIOS control");
+                AppLog.Info($"Fans: '{controlSensor?.Name ?? fanSensor?.Name}' handed back to BIOS control ({handBack.Message}).");
             }
             catch (Exception ex)
             {
@@ -963,14 +1149,18 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             .FirstOrDefault(value => value.HasValue);
     }
 
-    private static void CollectSensors(IHardware hardware, List<ISensor> sensors)
+    // v15 perf: slow storage controllers are refreshed every 15 s instead of on every poll.
+    private static readonly TimeSpan StoragePollInterval = TimeSpan.FromSeconds(15);
+    private DateTime _lastStoragePollUtc = DateTime.MinValue;
+
+    private static void CollectSensors(IHardware hardware, List<ISensor> sensors, bool updateHardware = true)
     {
-        hardware.Update();
+        if (updateHardware) hardware.Update();
         sensors.AddRange(hardware.Sensors);
 
         foreach (IHardware child in hardware.SubHardware)
         {
-            CollectSensors(child, sensors);
+            CollectSensors(child, sensors, updateHardware);
         }
     }
 

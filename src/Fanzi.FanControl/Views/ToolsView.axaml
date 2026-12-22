@@ -7,63 +7,96 @@
              x:Class="Fanzi.FanControl.Views.ToolsView"
              x:DataType="vm:ToolsViewModel">
     <!-- v5.2 + v7.1 Tools & Maintenance Hub: Custom-Icon Left Studio Rail | Active Studio | Live Console -->
-    <Grid ColumnDefinitions="188,*,275" ColumnSpacing="10">
+    <Grid ColumnDefinitions="202,*,272" ColumnSpacing="10">
 
-        <!-- ═════ GROUPED LEFT STUDIO NAVIGATION RAIL (WITH CUSTOM IONITY ICONS) ═════ -->
-        <Border Grid.Column="0" Classes="tile" Padding="8,10" Background="#B807101F">
+        <!-- v15: grouped left studio navigation - one card per group, one consistent pill per tool -->
+        <Border Grid.Column="0" Classes="tile" Padding="7,8" Background="#FF060E1B" BorderBrush="#1C3359">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="STORAGE &amp; USB" Classes="label-caps" FontSize="9" Foreground="#38BDF8" Margin="6,2,0,2"/>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="4" Classes="primary" IsVisible="{Binding IsFormatMasterSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tools.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Format Master" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="4" Classes="ghost" IsVisible="{Binding !IsFormatMasterSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tools.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Format Master" VerticalAlignment="Center"/></StackPanel></Button>
+                <StackPanel Spacing="7">
 
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="2" Classes="primary" IsVisible="{Binding IsFolderTreeSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-cleaner.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Folder-Tree" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="2" Classes="ghost" IsVisible="{Binding !IsFolderTreeSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-cleaner.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Folder-Tree" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Border Classes="toolgroup">
+                        <StackPanel Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,0,4">
+                                <Ellipse Width="6" Height="6" Fill="#38BDF8" VerticalAlignment="Center"/>
+                                <TextBlock Text="STORAGE &amp; USB" Classes="toolgroup-title" Foreground="#38BDF8"/>
+                            </StackPanel>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsFormatMasterSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="4">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-tools.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Format Master"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsFolderTreeSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="2">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-cleaner.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Folder-Tree"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsArchiveSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="3">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-tools.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="7-Zip Studio"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsSystemSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="0">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-cpu.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Drivers &amp; Disk"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
 
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="3" Classes="primary" IsVisible="{Binding IsArchiveSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tools.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="7-Zip Studio" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="3" Classes="ghost" IsVisible="{Binding !IsArchiveSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tools.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="7-Zip Studio" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Border Classes="toolgroup">
+                        <StackPanel Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,0,4">
+                                <Ellipse Width="6" Height="6" Fill="#F472B6" VerticalAlignment="Center"/>
+                                <TextBlock Text="SCREEN &amp; APPS" Classes="toolgroup-title" Foreground="#F472B6"/>
+                            </StackPanel>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsClipboardSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="13">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-tasks.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Clipboard Viewer"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsResolutionSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="14">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-gpu.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Resolution &amp; DPI"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsCaptureDisplaySection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="5">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-dashboard.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Capture &amp; Screens"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsAppMasterSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="11">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-tasks.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="App Master"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
 
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="0" Classes="primary" IsVisible="{Binding IsSystemSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-cpu.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Drivers &amp; Disk" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="0" Classes="ghost" IsVisible="{Binding !IsSystemSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-cpu.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Drivers &amp; Disk" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Border Classes="toolgroup">
+                        <StackPanel Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,0,4">
+                                <Ellipse Width="6" Height="6" Fill="#34D399" VerticalAlignment="Center"/>
+                                <TextBlock Text="DIAGNOSTICS &amp; SUPPORT" Classes="toolgroup-title" Foreground="#34D399"/>
+                            </StackPanel>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsDiagnosticsSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="1">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-aedi.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="OS Diagnostics"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsSupportReadoutSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="9">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-settings.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Support Readout"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsBsodSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="10">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-alerts.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="BSOD &amp; Crashes"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsSecurityBenchSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="12">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-bench.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Security &amp; Bench"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsOmniHubSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="15">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-power.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Phone, Vault &amp; AV"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
 
-                    <TextBlock Text="SCREEN &amp; APPS" Classes="label-caps" FontSize="9" Foreground="#F472B6" Margin="6,10,0,2"/>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="13" Classes="primary" IsVisible="{Binding IsClipboardSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tasks.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Clipboard Viewer" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="13" Classes="ghost" IsVisible="{Binding !IsClipboardSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tasks.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Clipboard Viewer" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="14" Classes="primary" IsVisible="{Binding IsResolutionSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-gpu.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Resolution &amp; DPI" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="14" Classes="ghost" IsVisible="{Binding !IsResolutionSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-gpu.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Resolution &amp; DPI" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="5" Classes="primary" IsVisible="{Binding IsCaptureDisplaySection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-dashboard.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Capture &amp; Screens" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="5" Classes="ghost" IsVisible="{Binding !IsCaptureDisplaySection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-dashboard.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Capture &amp; Screens" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="11" Classes="primary" IsVisible="{Binding IsAppMasterSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tasks.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="App Master" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="11" Classes="ghost" IsVisible="{Binding !IsAppMasterSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-tasks.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="App Master" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <TextBlock Text="DIAGNOSTICS &amp; SUPPORT" Classes="label-caps" FontSize="9" Foreground="#34D399" Margin="6,10,0,2"/>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="1" Classes="primary" IsVisible="{Binding IsDiagnosticsSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-aedi.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="OS Diagnostics" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="1" Classes="ghost" IsVisible="{Binding !IsDiagnosticsSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-aedi.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="OS Diagnostics" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="9" Classes="primary" IsVisible="{Binding IsSupportReadoutSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-settings.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Support Readout" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="9" Classes="ghost" IsVisible="{Binding !IsSupportReadoutSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-settings.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Support Readout" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="10" Classes="primary" IsVisible="{Binding IsBsodSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-alerts.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="BSOD &amp; Crashes" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="10" Classes="ghost" IsVisible="{Binding !IsBsodSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-alerts.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="BSOD &amp; Crashes" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="12" Classes="primary" IsVisible="{Binding IsSecurityBenchSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-bench.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Security &amp; Bench" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="12" Classes="ghost" IsVisible="{Binding !IsSecurityBenchSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-bench.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Security &amp; Bench" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="15" Classes="primary" IsVisible="{Binding IsOmniHubSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-power.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Phone, Vault &amp; AV" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="15" Classes="ghost" IsVisible="{Binding !IsOmniHubSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-power.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Phone, Vault &amp; AV" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <TextBlock Text="FIRMWARE &amp; BOOT" Classes="label-caps" FontSize="9" Foreground="#FBBF24" Margin="6,10,0,2"/>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="6" Classes="primary" IsVisible="{Binding IsBiosSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-cpu.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="BIOS &amp; TPU" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="6" Classes="ghost" IsVisible="{Binding !IsBiosSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-cpu.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="BIOS &amp; TPU" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="7" Classes="primary" IsVisible="{Binding IsUsbDebugSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-sensors.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="USB Port Debug" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="7" Classes="ghost" IsVisible="{Binding !IsUsbDebugSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-sensors.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="USB Port Debug" VerticalAlignment="Center"/></StackPanel></Button>
-
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="8" Classes="primary" IsVisible="{Binding IsSafeModeSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11" FontWeight="Bold"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-alerts.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Safe Mode Boot" VerticalAlignment="Center"/></StackPanel></Button>
-                    <Button Command="{Binding SelectToolsSectionCommand}" CommandParameter="8" Classes="ghost" IsVisible="{Binding !IsSafeModeSection}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" FontSize="11"><StackPanel Orientation="Horizontal" Spacing="7"><Image Source="/Assets/Icons/ionity-alerts.png" Width="14" Height="14" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Safe Mode Boot" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Border Classes="toolgroup">
+                        <StackPanel Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,0,4">
+                                <Ellipse Width="6" Height="6" Fill="#FBBF24" VerticalAlignment="Center"/>
+                                <TextBlock Text="FIRMWARE &amp; BOOT" Classes="toolgroup-title" Foreground="#FBBF24"/>
+                            </StackPanel>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsBiosSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="6">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-cpu.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="BIOS &amp; TPM"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsUsbDebugSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="7">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-sensors.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="USB Port Debug"/></StackPanel>
+                            </Button>
+                            <Button Classes="tool-nav" Classes.active="{Binding IsSafeModeSection}" Command="{Binding SelectToolsSectionCommand}" CommandParameter="8">
+                                <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="tool-nav-ic"><Image Source="/Assets/Icons/ionity-alerts.png" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border><TextBlock Text="Safe Mode Boot"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Border>
@@ -1143,24 +1176,42 @@
                     </Border>
                 </StackPanel>
 
-                <!-- ═════ SECTION 11: APP MASTER (STARTUP MANAGER & CLEAN UNINSTALLER) ═════ -->
+                <!-- ═════ SECTION 11: APP MASTER (STARTUP MANAGER & CLEAN UNINSTALLER — BULK ENABLE/DISABLE + MASS UNINSTALL) ═════ -->
                 <StackPanel Spacing="12" IsVisible="{Binding IsAppMasterSection}">
                     <Border Classes="tile" Padding="14,12">
-                        <StackPanel Spacing="10">
+                        <StackPanel Spacing="9">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="STARTUP MANAGER (AUTORUNS LITE)" Classes="label-caps" FontSize="11"/>
                                     <TextBlock Text="{Binding AppMasterStatus}" Foreground="#38BDF8" FontSize="11" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="↻ Refresh Apps" Command="{Binding RefreshAppMasterCommand}" Classes="ghost" Padding="10,5" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Content="Refresh Apps" Command="{Binding RefreshAppMasterCommand}" Classes="ghost" Padding="10,5" VerticalAlignment="Center"/>
                             </Grid>
-                            <ScrollViewer MaxHeight="210" VerticalScrollBarVisibility="Auto">
+
+                            <!-- v15: bulk startup enable / disable toolbar -->
+                            <Border Background="#071222" BorderBrush="#162844" BorderThickness="1" CornerRadius="9" Padding="9,7">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0" Text="{Binding StartupSelectionSummary}" FontSize="10.5" Foreground="#9BB7D8" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
+                                        <Button x:Name="StartupSelectAllButton" Content="Select all" Command="{Binding SelectAllStartupCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"/>
+                                        <Button x:Name="StartupSelectNoneButton" Content="None" Command="{Binding SelectNoStartupCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"/>
+                                        <Button x:Name="StartupMassEnableButton" Content="{Binding EnableStartupLabel}" Command="{Binding EnableSelectedStartupCommand}" Classes="primary" Padding="10,4" FontSize="10.5" FontWeight="Bold"
+                                                ToolTip.Tip="Enable every ticked startup entry (HKLM entries need Administrator)."/>
+                                        <Button x:Name="StartupMassDisableButton" Content="{Binding DisableStartupLabel}" Command="{Binding DisableSelectedStartupCommand}" Classes="danger" Padding="10,4" FontSize="10.5" FontWeight="Bold"
+                                                ToolTip.Tip="Disable every ticked startup entry (backed up for 1-click restore)."/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding StartupEntries}">
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="tools:StartupEntryInfo">
-                                            <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,5">
-                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                                    <StackPanel>
+                                        <DataTemplate x:DataType="vm:SelectableStartupItem">
+                                            <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="8" Padding="9,6" Margin="0,0,0,5">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" Padding="0"
+                                                              ToolTip.Tip="Tick for bulk enable / disable"/>
+                                                    <StackPanel Grid.Column="1">
                                                         <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF"/>
                                                         <TextBlock FontSize="9.5" Foreground="#6080A6" TextTrimming="CharacterEllipsis">
                                                             <Run Text="{Binding Location}"/>
@@ -1168,11 +1219,11 @@
                                                             <Run Text="{Binding Command}"/>
                                                         </TextBlock>
                                                     </StackPanel>
-                                                    <Border Grid.Column="1" CornerRadius="6" Background="#0D1C30" BorderBrush="{Binding StatusColor}" BorderThickness="1" Padding="7,2" VerticalAlignment="Center">
+                                                    <Border Grid.Column="2" CornerRadius="6" Background="#0D1C30" BorderBrush="{Binding StatusColor}" BorderThickness="1" Padding="7,2" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding StatusBadge}" FontSize="9.5" FontWeight="Black" Foreground="{Binding StatusColor}"/>
                                                     </Border>
-                                                    <Button Grid.Column="2" Content="{Binding ToggleLabel}" Classes="ghost" Padding="9,3" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"
-                                                            Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).ToggleStartupEntryCommand}" CommandParameter="{Binding}"/>
+                                                    <Button Grid.Column="3" Content="{Binding ToggleLabel}" Classes="ghost" Padding="9,3" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).ToggleStartupEntryCommand}" CommandParameter="{Binding Entry}"/>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -1183,28 +1234,48 @@
                     </Border>
 
                     <Border Classes="tile" Padding="14,12">
-                        <StackPanel Spacing="10">
-                            <Grid ColumnDefinitions="*,240" ColumnSpacing="8">
-                                <TextBlock Text="CLEAN APP UNINSTALLER &amp; LEFTOVER SCANNER (REVO LITE)" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                        <StackPanel Spacing="9">
+                            <Grid ColumnDefinitions="*,250" ColumnSpacing="8">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="CLEAN APP UNINSTALLER &amp; LEFTOVER SCANNER (REVO LITE)" Classes="label-caps" FontSize="11"/>
+                                    <TextBlock Text="Tick several apps for a mass uninstall, or uninstall &amp; scan leftovers one by one." FontSize="10.5" Foreground="#6080A6" TextWrapping="Wrap"/>
+                                </StackPanel>
                                 <TextBox Grid.Column="1" Text="{Binding AppMasterSearch, Mode=TwoWay}" Watermark="Filter installed apps..."
-                                         Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="8,5"/>
+                                         Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="8,5" VerticalAlignment="Center"/>
                             </Grid>
-                            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+
+                            <!-- v15: bulk uninstall toolbar -->
+                            <Border Background="#071222" BorderBrush="#162844" BorderThickness="1" CornerRadius="9" Padding="9,7">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0" Text="{Binding SelectedAppsSummary}" FontSize="10.5" Foreground="#9BB7D8" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
+                                        <Button x:Name="AppsSelectAllButton" Content="Select all" Command="{Binding SelectAllAppsCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"/>
+                                        <Button x:Name="AppsSelectNoneButton" Content="None" Command="{Binding SelectNoAppsCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"/>
+                                        <Button x:Name="MassUninstallButton" Content="{Binding MassUninstallLabel}" Command="{Binding UninstallSelectedAppsCommand}" Classes="danger" Padding="11,4" FontSize="10.5" FontWeight="Bold"
+                                                IsEnabled="{Binding !IsMassUninstalling}"
+                                                ToolTip.Tip="Mass uninstall: click once, then click again within 8 seconds. Starts each ticked app's own uninstaller one after another (Windows Installer wizards are awaited)."/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding InstalledApps}">
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="tools:InstalledAppInfo">
-                                            <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,5">
-                                                <Grid ColumnDefinitions="*,80,Auto" ColumnSpacing="8">
-                                                    <StackPanel>
+                                        <DataTemplate x:DataType="vm:SelectableInstalledApp">
+                                            <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="8" Padding="9,6" Margin="0,0,0,5">
+                                                <Grid ColumnDefinitions="Auto,*,86,Auto" ColumnSpacing="8">
+                                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" Padding="0"
+                                                              ToolTip.Tip="Tick for mass uninstall"/>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
                                                         <TextBlock Text="{Binding Subtitle}" FontSize="9.5" Foreground="#6080A6" TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding SizeDisplay}" FontSize="10.5" Foreground="#93C5FD" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                                    <TextBlock Grid.Column="2" Text="{Binding SizeDisplay}" FontSize="10.5" Foreground="#93C5FD" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                                                         <Button Content="Leftovers" Classes="ghost" Padding="8,3" FontSize="10"
-                                                                Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).ScanAppLeftoversCommand}" CommandParameter="{Binding}"/>
+                                                                Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).ScanAppLeftoversCommand}" CommandParameter="{Binding App}"/>
                                                         <Button Content="Uninstall" Classes="danger" Padding="9,3" FontSize="10" FontWeight="Bold"
-                                                                Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).UninstallAppCommand}" CommandParameter="{Binding}"/>
+                                                                Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).UninstallAppCommand}" CommandParameter="{Binding App}"/>
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
@@ -1213,14 +1284,14 @@
                                 </ItemsControl>
                             </ScrollViewer>
 
-                            <!-- Leftover Folders Results -->
+                            <!-- Leftover Folders Results (reviewed one by one; nothing is deleted automatically) -->
                             <ItemsControl ItemsSource="{Binding LeftoverFolders}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="x:String">
                                         <Border Background="#1A120A" BorderBrush="#784D12" BorderThickness="1" CornerRadius="8" Padding="9,6" Margin="0,0,0,4">
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                 <TextBlock Text="{Binding}" FontSize="10.5" Foreground="#FDE68A" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                <Button Grid.Column="1" Content="🗑 Recycle Leftover" Classes="danger" Padding="9,3" FontSize="10"
+                                                <Button Grid.Column="1" Content="Recycle Leftover" Classes="danger" Padding="9,3" FontSize="10"
                                                         Command="{Binding $parent[UserControl].((vm:ToolsViewModel)DataContext).RecycleLeftoverFolderCommand}" CommandParameter="{Binding}"/>
                                             </Grid>
                                         </Border>

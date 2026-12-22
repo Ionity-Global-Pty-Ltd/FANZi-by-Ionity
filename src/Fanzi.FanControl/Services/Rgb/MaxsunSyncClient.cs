@@ -14,10 +14,13 @@ namespace Fanzi.FanControl.Services.Rgb;
 public sealed record MaxsunLedDevice(Guid HalGuid, int Index, string Name, int LedCount, int DeviceType, string Manufacturer)
 {
     /// <summary>ENE DRAM HALs MAXSUN Sync 2 treats as memory (same list and order as its DeviceHelper.DramGuidPriority).</summary>
+    /// <summary>Kingston DDR5 DRAM HAL (Aac_KingstonDramLight) - exposes "KINGSTON DRAM LED" (type 0x70000).</summary>
+    public static readonly Guid KingstonDramHalGuid = new("136A7445-3013-4FA5-AE40-B5CDBC67F425");
+
     public static readonly IReadOnlyList<Guid> DramHalGuids = new[]
     {
         new Guid("05B8E7A3-7D5D-41DE-B6CC-5E6205837FB7"), // ENE_RGB (AacHal) — Patriot / ENE DDR5 sticks
-        new Guid("136A7445-3013-4FA5-AE40-B5CDBC67F425"),
+        KingstonDramHalGuid,
         new Guid("F4A7CF47-482E-48A3-BEF8-B8364F13D3F2"),
         new Guid("84D8717B-4E1F-4607-9C1A-14E1BDB7B675"), // ENE_DRAM_AIO
     };
@@ -47,13 +50,29 @@ public sealed class MaxsunSyncClient
     public const string ServiceName = "MaxsunSyncService";
 
     private readonly int _port;
-    private readonly TimeSpan _timeout;
+    private readonly TimeSpan _connectTimeout;
+    private readonly TimeSpan _ioTimeout;
 
+    /// <summary>
+    /// <paramref name="timeout"/> overrides both timeouts (tests). By default connecting must answer within
+    /// 1.5 s, while reading a command reply may take much longer: the first Static switch of the RAM HAL
+    /// initialises the Kingston SMBus controller and can take 10-15 s before the service answers.
+    /// </summary>
     public MaxsunSyncClient(int port = DefaultPort, TimeSpan? timeout = null)
     {
         _port = port;
-        _timeout = timeout ?? TimeSpan.FromMilliseconds(1500);
+        _connectTimeout = timeout ?? TimeSpan.FromMilliseconds(1500);
+        _ioTimeout = timeout ?? TimeSpan.FromSeconds(20);
     }
+
+    /// <summary>How long the first Static switch of the RGB RAM HAL may take before the reply is read.</summary>
+    internal TimeSpan IoTimeout => _ioTimeout;
+
+    /// <summary>Observes a timed-out connect task so its later SocketException never reaches the finalizer as an unobserved task exception.</summary>
+    private static void ObserveFault(System.Threading.Tasks.Task task) =>
+        _ = task.ContinueWith(t => _ = t.Exception, System.Threading.CancellationToken.None,
+            System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted | System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously,
+            System.Threading.Tasks.TaskScheduler.Default);
 
     /// <summary>True when the service accepts a TCP connection right now (cheap: no command is sent).</summary>
     public bool IsReachable()
@@ -62,7 +81,9 @@ public sealed class MaxsunSyncClient
         {
             using var tcp = new TcpClient();
             var connect = tcp.ConnectAsync(Host, _port);
-            return connect.Wait(_timeout) && tcp.Connected;
+            if (connect.Wait(_connectTimeout) && tcp.Connected) return true;
+            ObserveFault(connect);
+            return false;
         }
         catch
         {
@@ -76,12 +97,15 @@ public sealed class MaxsunSyncClient
         if (string.IsNullOrWhiteSpace(command)) throw new ArgumentException("Empty command", nameof(command));
         using var tcp = new TcpClient { NoDelay = true };
         var connect = tcp.ConnectAsync(Host, _port);
-        if (!connect.Wait(_timeout) || !tcp.Connected)
+        if (!connect.Wait(_connectTimeout) || !tcp.Connected)
+        {
+            ObserveFault(connect);
             throw new IOException($"{ServiceName} did not accept a connection on {Host}:{_port}");
+        }
 
         using NetworkStream stream = tcp.GetStream();
-        stream.ReadTimeout = (int)_timeout.TotalMilliseconds;
-        stream.WriteTimeout = (int)_timeout.TotalMilliseconds;
+        stream.ReadTimeout = (int)_ioTimeout.TotalMilliseconds;
+        stream.WriteTimeout = (int)_ioTimeout.TotalMilliseconds;
         byte[] payload = Encoding.UTF8.GetBytes(command.EndsWith('\n') ? command : command + "\n");
         stream.Write(payload, 0, payload.Length);
 

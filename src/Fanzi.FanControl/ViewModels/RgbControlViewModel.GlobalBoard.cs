@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,12 +25,40 @@ public sealed partial class RgbControlViewModel
     [ObservableProperty] private string _globalBoardStatusText =
         "Universal Global Control ready — drives OpenRGB (SMBus/ARGB/GPU/RAM) + Windows Dynamic Lighting on any motherboard.";
 
+    private CancellationTokenSource? _dynamicLightingSyncCts;
+
+    /// <summary>
+    /// v15 fix: Windows Dynamic Lighting registry writes are debounced onto a background task. They used to run
+    /// synchronously inside the PrimaryColor / Brightness property-changed handlers, i.e. on the UI thread on
+    /// every scene click and every slider tick - a slow receiver (e.g. Dynamic Lighting enabled on a keyboard)
+    /// made the RGB Studio buttons feel frozen.
+    /// </summary>
+    private void QueueDynamicLightingSync(RgbColor color, double brightness)
+    {
+        if (!GlobalAnyBoardSyncEnabled || IsTestHostProcess()) return;
+
+        var cts = new CancellationTokenSource();
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _dynamicLightingSyncCts, cts);
+        try { previous?.Cancel(); previous?.Dispose(); } catch { }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(180, cts.Token).ConfigureAwait(false);
+                UniversalRgbGlobalService.WriteWindowsDynamicLightingGlobalColor(color, brightness);
+            }
+            catch (OperationCanceledException) { }
+            catch { /* best effort - lighting must never break the UI */ }
+        });
+    }
+
     partial void OnGlobalAnyBoardSyncEnabledChanged(bool value)
     {
         PersistGlobalAnyBoardSync?.Invoke(value);
         if (value && !IsTestHostProcess())
         {
-            UniversalRgbGlobalService.WriteWindowsDynamicLightingGlobalColor(PrimaryColor, Brightness);
+            QueueDynamicLightingSync(PrimaryColor, Brightness);
             OnGlobalNeonColorSync?.Invoke(PrimaryColor.ToHex());
         }
     }
@@ -38,7 +67,7 @@ public sealed partial class RgbControlViewModel
     {
         if (GlobalAnyBoardSyncEnabled && !IsTestHostProcess())
         {
-            UniversalRgbGlobalService.WriteWindowsDynamicLightingGlobalColor(value, Brightness);
+            QueueDynamicLightingSync(value, Brightness);
             OnGlobalNeonColorSync?.Invoke(value.ToHex());
         }
     }
@@ -46,7 +75,7 @@ public sealed partial class RgbControlViewModel
     partial void OnBrightnessChanged(double value)
     {
         if (GlobalAnyBoardSyncEnabled && !IsTestHostProcess())
-            UniversalRgbGlobalService.WriteWindowsDynamicLightingGlobalColor(PrimaryColor, value);
+            QueueDynamicLightingSync(PrimaryColor, value);
     }
 
     [RelayCommand]
@@ -88,7 +117,8 @@ public sealed partial class RgbControlViewModel
             if (_rgbService.IsConnected)
                 await _rgbService.SetAllDevicesColorAsync(scaled, _cts.Token);
 
-            bool winDyn = !IsTestHostProcess() && UniversalRgbGlobalService.WriteWindowsDynamicLightingGlobalColor(PrimaryColor, Brightness);
+            QueueDynamicLightingSync(PrimaryColor, Brightness);
+            bool winDyn = GlobalAnyBoardSyncEnabled && !IsTestHostProcess();
             OnGlobalNeonColorSync?.Invoke(PrimaryColor.ToHex());
 
             GlobalBoardStatusText = $"✓ Global Any-Board Active ({DetectedBoardLabel}) · {conflictSummary}"
@@ -110,6 +140,7 @@ public sealed partial class RgbControlViewModel
         if (string.IsNullOrWhiteSpace(hex) || !RgbColor.TryParseHex(hex, out var parsed))
             return;
 
+        StopRgbTest();
         TakeManualControl();
         SelectedEffect = RgbEffectType.Static;
         if (Brightness < 0.15) Brightness = 1.0;
@@ -123,16 +154,13 @@ public sealed partial class RgbControlViewModel
             (byte)Math.Clamp((int)Math.Round(parsed.G * Brightness), 0, 255),
             (byte)Math.Clamp((int)Math.Round(parsed.B * Brightness), 0, 255));
 
-        if (_rgbService.IsConnected)
-        {
-            try { await _rgbService.SetAllDevicesColorAsync(scaled, _cts.Token); }
-            catch { }
-        }
-        if (!IsTestHostProcess())
-            UniversalRgbGlobalService.WriteWindowsDynamicLightingGlobalColor(parsed, Brightness);
+        // v15.0.1: fire-and-forget on a background push loop - the UI thread never awaits OpenRGB / MAXSUN / SMBus.
+        if (_rgbService.IsConnected) QueueHardwareColorPush(scaled);
+        QueueDynamicLightingSync(parsed, Brightness);
         OnGlobalNeonColorSync?.Invoke(parsed.ToHex());
 
         GlobalBoardStatusText = $"✓ Applied Global Color {parsed.ToHex()} across all Motherboard, RAM, GPU & Dynamic Lighting zones.";
+        await Task.CompletedTask;
     }
 
     private static bool IsTestHostProcess()

@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Fanzi.FanControl.AI;
 using Fanzi.FanControl.Models;
 using Fanzi.FanControl.Services;
+using Fanzi.FanControl.Services.Rgb;
 
 namespace Fanzi.FanControl.ViewModels;
 
@@ -78,7 +79,7 @@ public partial class MainWindowViewModel
             RepairRgb = () => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => RgbControl.ConnectCommand.ExecuteAsync(null)),
             MaxsunOnline = () => _rgbServiceForDoctor is MaxsunSyncRgbService { IsMaxsunOnline: true },
             MaxsunServiceState = () => OperatingSystem.IsWindows() && _rgbServiceForDoctor is MaxsunSyncRgbService ? WindowsServiceState("MaxsunSyncService") : null,
-            StartMaxsunService = () => StartWindowsService("MaxsunSyncService"),
+            StartMaxsunService = () => MaxsunSyncInstaller.TryStartService() || StartWindowsService("MaxsunSyncService"),
             WorkingSetBytes = () => { using var p = Process.GetCurrentProcess(); return p.WorkingSet64; },
             UiResponds = async timeout =>
             {

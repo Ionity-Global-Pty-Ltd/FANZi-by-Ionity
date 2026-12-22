@@ -139,7 +139,19 @@ public partial class MainWindowViewModel
             }
         }
 
-        // Legal, anonymous usage telemetry — one tiny ping a day (user count + basic hardware/app data only).
+        // v15: automatic Google Drive cloud backup every day at 12:00 local (no manual Sync Up / Sync Down needed).
+        if (IsLoggedInGoogle && !string.IsNullOrWhiteSpace(GoogleUserEmail))
+        {
+            DateTime? lastAutoUtc = DateTime.TryParse(_appSettings.LastCloudAutoSyncUtc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var lastAuto)
+                ? lastAuto.ToUniversalTime() : null;
+            if (IsDailyCloudSyncDue(DateTime.Now, lastAutoUtc))
+            {
+                MarkCloudAutoSyncNow();
+                _ = RunDailyCloudSyncAsync();
+            }
+        }
+
+        // Legal, anonymous usage telemetry - one tiny ping a day (user count + basic hardware/app data only).
         string today = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         if (ShareUsageTelemetry && _appSettings.TelemetryLastPingDate != today && now - _lastUsagePingUtc > TimeSpan.FromMinutes(1))
         {

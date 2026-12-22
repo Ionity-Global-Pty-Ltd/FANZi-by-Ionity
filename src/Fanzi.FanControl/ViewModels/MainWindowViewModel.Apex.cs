@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Fanzi.FanControl.ViewModels;
@@ -58,11 +59,38 @@ public partial class MainWindowViewModel
     public string NeonGlowIntensityText => $"{Math.Round(NeonFrameGlowIntensity * 100):F0}%";
     public string NeonFrameSpeedText => $"{NeonFrameSpeed:0.00}x";
 
+    private CancellationTokenSource? _settingsSaveDebounceCts;
+
+    /// <summary>
+    /// v15.0.1: RGB Studio / colour pickers change the neon border colour several times per click. Coalesce those
+    /// settings writes (one save ~450 ms after the last change) instead of serialising + writing on every tick.
+    /// </summary>
+    private void QueueSettingsSave()
+    {
+        if (_disposed) return;
+        var cts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _settingsSaveDebounceCts, cts);
+        try { previous?.Cancel(); previous?.Dispose(); } catch { }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(450, cts.Token).ConfigureAwait(false);
+                if (cts.IsCancellationRequested || _disposed) return;
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (!cts.IsCancellationRequested && !_disposed) _ = SaveSettingsAsync();
+                });
+            }
+            catch (OperationCanceledException) { }
+        });
+    }
+
     partial void OnBorderCustomColorHexChanged(string value)
     {
         if (_suppressProfileSync || string.IsNullOrWhiteSpace(value)) return;
         _appSettings.BorderCustomColorHex = value;
-        _ = SaveSettingsAsync();
+        QueueSettingsSave();
     }
 
     partial void OnAutoRamTrimEnabledChanged(bool value)
@@ -113,7 +141,7 @@ public partial class MainWindowViewModel
         if (value == "Thermal") ThermalFrameEnabled = true;
         if (_suppressProfileSync) return;
         _appSettings.NeonFrameStyle = value;
-        _ = SaveSettingsAsync();
+        QueueSettingsSave();
     }
 
     partial void OnNeonFrameGlowIntensityChanged(double value)
@@ -122,7 +150,7 @@ public partial class MainWindowViewModel
         OnPropertyChanged(nameof(NeonGlowIntensityText));
         if (_suppressProfileSync) return;
         _appSettings.NeonFrameGlowIntensity = Math.Clamp(value, 0.0, 1.0);
-        _ = SaveSettingsAsync();
+        QueueSettingsSave();
     }
 
     partial void OnIsThermalEmergencyActiveChanged(bool value)

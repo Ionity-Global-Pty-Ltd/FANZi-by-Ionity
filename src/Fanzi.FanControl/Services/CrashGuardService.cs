@@ -21,7 +21,9 @@ public static class CrashGuardService
     // doesn't spam the disk with thousands of identical files.
     private static DateTime _lastLogWriteUtc = DateTime.MinValue;
     private static string _lastLoggedSignature = "";
-    private static readonly TimeSpan LogCooldown = TimeSpan.FromMinutes(1);
+    // Same non-terminating exception signature is logged at most once every 30 minutes (was 1 minute, which
+    // still produced a crash-log file per minute for repeating background faults).
+    private static readonly TimeSpan LogCooldown = TimeSpan.FromMinutes(30);
 
     internal const string RecoveredArgument = "--recovered";
     internal const string RestartCountArgumentPrefix = "--restart-count=";
@@ -98,7 +100,7 @@ public static class CrashGuardService
         try
         {
             release();
-            AppLog.Info("CrashGuard: fans handed back to automatic control before exit.");
+            AppLog.Info("CrashGuard: fans handed back safely - left spinning at a safe duty before exit.");
         }
         catch (Exception releaseEx)
         {

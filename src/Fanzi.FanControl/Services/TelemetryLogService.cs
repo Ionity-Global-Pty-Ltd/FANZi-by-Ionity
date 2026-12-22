@@ -46,24 +46,27 @@ public sealed class TelemetryLogService
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
-    private readonly string _telemetryDir;
-    private readonly string _telemetryFile;
-    private readonly string _logsDir;
+    // v15: null = follow DiagnosticsFolder live, so changing the dedicated folder in Settings moves telemetry too.
+    private readonly string? _baseDirOverride;
     private readonly object _fileLock = new();
     private DateTime _lastAutoUploadUtc = DateTime.MinValue;
 
     public TelemetryLogService(string? baseDir = null)
     {
-        string root = baseDir ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FANZI");
-        _telemetryDir = Path.Combine(root, "telemetry");
-        _telemetryFile = Path.Combine(_telemetryDir, "fanzi-telemetry.jsonl");
-        _logsDir = Path.Combine(root, "logs");
+        _baseDirOverride = string.IsNullOrWhiteSpace(baseDir) ? null : baseDir;
     }
 
-    public string TelemetryDirectory => _telemetryDir;
-    public string TelemetryFilePath => _telemetryFile;
-    public string LogsDirectory => _logsDir;
+    private string ResolvedTelemetryDirectory => _baseDirOverride is null
+        ? DiagnosticsFolder.TelemetryDirectory
+        : Path.Combine(_baseDirOverride, "telemetry");
+    private string ResolvedTelemetryFile => Path.Combine(ResolvedTelemetryDirectory, "fanzi-telemetry.jsonl");
+    private string ResolvedLogsDirectory => _baseDirOverride is null
+        ? DiagnosticsFolder.LogsDirectory
+        : Path.Combine(_baseDirOverride, "logs");
+
+    public string TelemetryDirectory => ResolvedTelemetryDirectory;
+    public string TelemetryFilePath => ResolvedTelemetryFile;
+    public string LogsDirectory => ResolvedLogsDirectory;
 
     /// <summary>Appends one compact JSONL sample locally and enforces the 512 KB rolling cap.</summary>
     public void RecordLocalSample(TelemetrySample sample)
@@ -72,10 +75,10 @@ public sealed class TelemetryLogService
         {
             lock (_fileLock)
             {
-                Directory.CreateDirectory(_telemetryDir);
+                Directory.CreateDirectory(ResolvedTelemetryDirectory);
                 string line = JsonSerializer.Serialize(sample);
-                File.AppendAllText(_telemetryFile, line + Environment.NewLine, Encoding.UTF8);
-                EnforceRollingCap(_telemetryFile, MaxLocalTelemetryBytes);
+                File.AppendAllText(ResolvedTelemetryFile, line + Environment.NewLine, Encoding.UTF8);
+                EnforceRollingCap(ResolvedTelemetryFile, MaxLocalTelemetryBytes);
             }
         }
         catch (Exception ex)
@@ -89,10 +92,10 @@ public sealed class TelemetryLogService
     {
         try
         {
-            if (!Directory.Exists(_logsDir))
+            if (!Directory.Exists(ResolvedLogsDirectory))
                 return new[] { "No FANZi log files found yet." };
 
-            var latest = new DirectoryInfo(_logsDir)
+            var latest = new DirectoryInfo(ResolvedLogsDirectory)
                 .GetFiles("*.log")
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .FirstOrDefault();
@@ -133,16 +136,16 @@ public sealed class TelemetryLogService
         long logBytes = 0;
         try
         {
-            if (File.Exists(_telemetryFile))
-                telemetryBytes = new FileInfo(_telemetryFile).Length;
+            if (File.Exists(ResolvedTelemetryFile))
+                telemetryBytes = new FileInfo(ResolvedTelemetryFile).Length;
         }
         catch { }
 
         try
         {
-            if (Directory.Exists(_logsDir))
+            if (Directory.Exists(ResolvedLogsDirectory))
             {
-                foreach (var f in Directory.EnumerateFiles(_logsDir, "*.log"))
+                foreach (var f in Directory.EnumerateFiles(ResolvedLogsDirectory, "*.log"))
                 {
                     try { logBytes += new FileInfo(f).Length; } catch { }
                 }
@@ -161,10 +164,10 @@ public sealed class TelemetryLogService
         {
             lock (_fileLock)
             {
-                if (File.Exists(_telemetryFile))
+                if (File.Exists(ResolvedTelemetryFile))
                 {
-                    freed += new FileInfo(_telemetryFile).Length;
-                    File.Delete(_telemetryFile);
+                    freed += new FileInfo(ResolvedTelemetryFile).Length;
+                    File.Delete(ResolvedTelemetryFile);
                 }
             }
         }
@@ -172,10 +175,10 @@ public sealed class TelemetryLogService
 
         try
         {
-            if (Directory.Exists(_logsDir))
+            if (Directory.Exists(ResolvedLogsDirectory))
             {
                 string today = DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-                foreach (var f in Directory.EnumerateFiles(_logsDir, "*.log"))
+                foreach (var f in Directory.EnumerateFiles(ResolvedLogsDirectory, "*.log"))
                 {
                     if (Path.GetFileName(f).Contains(today, StringComparison.OrdinalIgnoreCase)) continue;
                     try

@@ -39,6 +39,8 @@ public sealed class MaxsunSyncRgbService : IRgbService
     private readonly Dictionary<int, (RgbColor[] Frame, long Ticks)> _lastFrame = new();
     private readonly HashSet<int> _staticArmed = new();
     private long _lastProbeTicks;
+    private long _lastServiceStartTicks;
+    private bool _uiCloseTried;
     private bool _online;
     private bool _failureLogged;
     private string _host = "localhost";
@@ -138,7 +140,7 @@ public sealed class MaxsunSyncRgbService : IRgbService
             lock (_lock) _ownerKeys[index] = Fanzi.FanControl.Services.Rgb.RgbDeviceOwnership.Key(name, vendor, location);
             list.Add(new RgbDeviceInfo(index, name, d.IsDram ? "Dram" : "Motherboard", d.LedCount, IsConnected: true)
             {
-                Zones = new[] { new RgbZoneInfo(index, 0, d.IsDram ? "DIMM" : "LED chain", d.LedCount) },
+                Zones = new[] { new RgbZoneInfo(index, 0, d.IsDram ? "DIMM" : "Board ARGB chain", d.LedCount) },
                 ControlLabel = "Per-LED · MAXSUN Sync (ENE HAL)",
                 IsControllable = true,
                 Vendor = vendor,
@@ -150,12 +152,20 @@ public sealed class MaxsunSyncRgbService : IRgbService
         return list;
     }
 
+    /// <summary>
+    /// OpenRGB controller count adjusted for the devices MaxsunSyncService adds / hides. Re-probes the MAXSUN
+    /// service first (throttled): if MaxsunSyncService was just installed or started, the count changes and the
+    /// RGB watchdog refreshes the device list, so the board ARGB chain + RGB RAM appear without a restart.
+    /// </summary>
     public Task<int?> GetDeviceCountAsync(CancellationToken cancellationToken = default) =>
-        _inner.IsConnected
-            ? _inner.GetDeviceCountAsync(cancellationToken).ContinueWith(t =>
-                t.Status == TaskStatus.RanToCompletion && t.Result is int n ? n - HiddenRamCount() + MaxsunCount() : (int?)null,
-                cancellationToken, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
-            : Task.FromResult<int?>(null);
+        Task.Run<int?>(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ProbeMaxsun(force: false);
+            if (!_inner.IsConnected) return null;
+            int? inner = _inner.GetDeviceCountAsync(cancellationToken).GetAwaiter().GetResult();
+            return inner is int n ? n - HiddenRamCount() + MaxsunCount() : null;
+        }, cancellationToken);
 
     // ── IRgbService: colour ──────────────────────────────────────────────────
 
@@ -346,6 +356,31 @@ public sealed class MaxsunSyncRgbService : IRgbService
         }
 
         bool reachable = _client.IsReachable();
+        if (!reachable && MaxsunSyncInstaller.IsInstalled && MaxsunSyncInstaller.IsServiceInstalled)
+        {
+            // v15.0.1: the service is registered but stopped (manual start) - start it ourselves, at most every 30 s.
+            long ticks = Stopwatch.GetTimestamp();
+            bool due;
+            lock (_lock)
+            {
+                due = _lastServiceStartTicks == 0 || Stopwatch.GetElapsedTime(_lastServiceStartTicks, ticks) > TimeSpan.FromSeconds(30);
+                if (due) _lastServiceStartTicks = ticks;
+            }
+            if (due)
+            {
+                AppLog.Info("MAXSUN Sync: MaxsunSyncService is installed but not answering - starting it");
+                if (MaxsunSyncInstaller.TryStartService())
+                {
+                    // The service opens port 5150 shortly after reaching RUNNING.
+                    for (int i = 0; i < 20 && !reachable; i++)
+                    {
+                        Thread.Sleep(250);
+                        reachable = _client.IsReachable();
+                    }
+                }
+            }
+        }
+
         MaxsunLedDevice[] devices = Array.Empty<MaxsunLedDevice>();
         if (reachable)
         {
@@ -363,6 +398,21 @@ public sealed class MaxsunSyncRgbService : IRgbService
             _lastFrame.Clear();
             _staticArmed.Clear();
             if (online) _failureLogged = false;
+        }
+
+        // v15.0.1: the MAXSUN Sync window streams its own saved effect to the same HAL devices. Close it once
+        // (the service stays up) so box-fan / board ARGB and RAM colours come from FANZi only.
+        if (online && changed && !_uiCloseTried)
+        {
+            _uiCloseTried = true;
+            if (MaxsunSyncInstaller.CloseUiProcesses() > 0)
+            {
+                lock (_lock)
+                {
+                    _lastFrame.Clear();
+                    _staticArmed.Clear();
+                }
+            }
         }
 
         if (_openRgb is not null) _openRgb.SuppressDramWrites = online && devices.Any(d => d.IsDram);

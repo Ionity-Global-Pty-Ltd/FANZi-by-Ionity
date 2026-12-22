@@ -386,9 +386,11 @@ public static class RgbHardwareInventory
             string speed = fanHeadersWithRpm > 0
                 ? $"{fanHeadersWithRpm} fan header{(fanHeadersWithRpm == 1 ? "" : "s")} report RPM, so speed control works on the Fans tab."
                 : "No fan RPM sensors were read yet.";
+            string hint = system.Motherboard.Contains("MAXSUN", StringComparison.OrdinalIgnoreCase)
+                ? "On this MAXSUN board install the official MAXSUN Sync service from the banner above — FANZi then drives the MAXSUN motherboard ARGB chain (box fans / case lighting) through its HAL. "
+                : "Boards without an OpenRGB driver keep their LEDs in the BIOS / board-software effect — set them there, or connect the fans to a supported USB ARGB hub. ";
             list.Add(new("Fans", "No fan RGB controller exposed",
-                $"{speed} Fan LEDs are driven by the motherboard ARGB header or a fan hub; OpenRGB found neither for {system.Motherboard}. " +
-                "Boards without an OpenRGB driver keep their LEDs in the BIOS / board-software effect — set them there, or connect the fans to a supported USB ARGB hub.",
+                $"{speed} Fan LEDs are driven by the motherboard ARGB header or a fan hub; OpenRGB found neither for {system.Motherboard}. " + hint,
                 DeepScanStatus.Missing));
         }
 
@@ -400,9 +402,13 @@ public static class RgbHardwareInventory
                 ? new("Motherboard", $"{system.Motherboard} — {family} not detected",
                     $"OpenRGB has a {family} driver for this maker, but it did not answer: install PawnIO, run FANZi as Administrator, close the vendor's own RGB app, then Restart OpenRGB.",
                     DeepScanStatus.Warning)
-                : new("Motherboard", $"{system.Motherboard} — onboard RGB not supported",
-                    "No open-source tool (OpenRGB, SignalRGB's free tier, LibreHardwareMonitor) has a lighting driver for this board maker. Its onboard / ARGB-header lighting stays " +
-                    "on the BIOS or the maker's own app. FANZi still controls RAM, GPU, monitor and USB RGB devices.",
+                : new("Motherboard", $"{system.Motherboard} — onboard RGB not supported by OpenRGB",
+                    system.Motherboard.Contains("MAXSUN", StringComparison.OrdinalIgnoreCase)
+                        ? "OpenRGB has no lighting driver for MAXSUN boards, so FANZi uses the official MAXSUN Sync service instead: " +
+                          "install it from the RGB tab banner and FANZi drives the MAXSUN motherboard ARGB chain (box fans, case LEDs) and RGB RAM through its HAL. " +
+                          "Until then the onboard lighting stays in the BIOS / MAXSUN Sync effect; RAM, GPU, monitor and USB RGB already follow FANZi."
+                        : "No open-source tool (OpenRGB, SignalRGB's free tier, LibreHardwareMonitor) has a lighting driver for this board maker. Its onboard / ARGB-header lighting stays " +
+                          "on the BIOS or the maker's own app. FANZi still controls RAM, GPU, monitor and USB RGB devices.",
                     DeepScanStatus.Info));
 
         // ── GPU ──

@@ -2,8 +2,86 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Fanzi.FanControl.ViewModels"
              xmlns:svc="using:Fanzi.FanControl.Services"
+             xmlns:controls="using:Fanzi.FanControl.Controls"
              x:Class="Fanzi.FanControl.Views.NetworkManagerView"
              x:DataType="vm:NetworkManagerViewModel">
+    <UserControl.Resources>
+        <!-- v15: one ranked network usage row (process -> bytes -> active time -> where/when destinations) -->
+        <DataTemplate x:Key="NetworkUsageRowTemplate" x:DataType="vm:NetworkUsageRowVm">
+            <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="9" Padding="10,7" Margin="0,0,0,5">
+                <StackPanel Spacing="5">
+                    <Grid ColumnDefinitions="40,*,Auto,104" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0" Text="{Binding RankText}" FontSize="11" FontWeight="Black" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock Text="{Binding ProcessName}" FontSize="12" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding PidText}" FontSize="9.5" Foreground="#5A7899"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="1" HorizontalAlignment="Right">
+                            <TextBlock Text="{Binding TotalText}" FontSize="11.5" FontWeight="Black" Foreground="{Binding Color}" HorizontalAlignment="Right"/>
+                            <TextBlock FontSize="9.5" Foreground="#6A8AAF" HorizontalAlignment="Right">
+                                <Run Text="↓ "/><Run Text="{Binding DownText}"/><Run Text="  ↑ "/><Run Text="{Binding UpText}"/>
+                            </TextBlock>
+                        </StackPanel>
+                        <TextBlock Grid.Column="3" Text="{Binding ActiveText}" FontSize="9.5" Foreground="#7C9DBF" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <ProgressBar Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding BarPercent}" Height="6" Foreground="{Binding Color}" Background="#0D1B2E" CornerRadius="3"/>
+                        <TextBlock Grid.Column="1" Text="{Binding ShareText}" FontSize="9.5" Foreground="#7C9DBF" Width="64" TextAlignment="Right"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <ToggleButton Grid.Column="0" IsChecked="{Binding IsExpanded, Mode=TwoWay}" Content="{Binding FlowToggleText}" Classes="ghost" Padding="8,2" FontSize="10" HorizontalAlignment="Left"
+                                      Foreground="#7DD3FC"/>
+                        <!-- v15.0.1: per-process controls right on each usage row (End process / cap / block / clear) -->
+                        <WrapPanel Grid.Column="1" Orientation="Horizontal" IsVisible="{Binding HasProcess}">
+                            <Button Content="End process" Classes="danger" Padding="9,3" FontSize="10" FontWeight="Bold" Margin="0,0,5,3" IsEnabled="{Binding CanEndProcess}"
+                                    ToolTip.Tip="End this process now - its network traffic stops immediately"
+                                    Command="{Binding $parent[UserControl].((vm:NetworkManagerViewModel)DataContext).EndUsageProcessCommand}"
+                                    CommandParameter="{Binding}"/>
+                            <Button Content="Limit 1 Mbps" Classes="ghost" Padding="8,3" FontSize="10" FontWeight="Bold" Margin="0,0,5,3"
+                                    ToolTip.Tip="Throttle this app to 1 Mbps (1000 kbps) via Windows QoS"
+                                    Command="{Binding $parent[UserControl].((vm:NetworkManagerViewModel)DataContext).LimitUsageProcess1MCommand}"
+                                    CommandParameter="{Binding}"/>
+                            <Button Content="Limit 5 Mbps" Classes="ghost" Padding="8,3" FontSize="10" FontWeight="Bold" Margin="0,0,5,3"
+                                    ToolTip.Tip="Throttle this app to 5 Mbps (5000 kbps) via Windows QoS"
+                                    Command="{Binding $parent[UserControl].((vm:NetworkManagerViewModel)DataContext).LimitUsageProcess5MCommand}"
+                                    CommandParameter="{Binding}"/>
+                            <Button Content="Block" Classes="danger" Padding="8,3" FontSize="10" FontWeight="Bold" Margin="0,0,5,3"
+                                    ToolTip.Tip="Block internet for this app via Windows Firewall"
+                                    Command="{Binding $parent[UserControl].((vm:NetworkManagerViewModel)DataContext).BlockUsageProcessCommand}"
+                                    CommandParameter="{Binding}"/>
+                            <Button Content="Clear" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,5,3"
+                                    ToolTip.Tip="Remove throttle &amp; firewall block for this app"
+                                    Command="{Binding $parent[UserControl].((vm:NetworkManagerViewModel)DataContext).ClearUsageProcessCommand}"
+                                    CommandParameter="{Binding}"/>
+                        </WrapPanel>
+                    </Grid>
+                    <StackPanel Spacing="4" IsVisible="{Binding IsExpanded}">
+                        <TextBlock Text="{Binding FlowsHeader}" FontSize="9.5" FontWeight="Bold" Foreground="#7A9EC6"/>
+                        <ItemsControl ItemsSource="{Binding Flows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NetworkFlowVm">
+                                    <Border Background="#060F1C" BorderBrush="#13233C" BorderThickness="1" CornerRadius="7" Padding="8,5" Margin="0,0,0,3">
+                                        <Grid ColumnDefinitions="*,140,110" ColumnSpacing="8">
+                                            <StackPanel Grid.Column="0" Spacing="1">
+                                                <TextBlock Text="{Binding WhereText}" FontSize="11" FontWeight="SemiBold" Foreground="#D6E6FA" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding WhenText}" FontSize="9.5" Foreground="#6A8AAF"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="1" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding BytesText}" FontSize="10" Foreground="#C4D8F4" HorizontalAlignment="Right"/>
+                                                <TextBlock Text="{Binding ProtocolText}" FontSize="9" Foreground="#6A8AAF" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                            <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding SharePercent}" Height="5" VerticalAlignment="Center" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3"
+                                                         ToolTip.Tip="{Binding ShareText}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
     <Panel>
     <ScrollViewer Classes="tab-scroll">
     <Border Classes="panel">
@@ -276,6 +354,54 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
+                    <!-- v15: real per-app bytes from the usage tracker (rates = peak per-minute rate in the last 60 min). -->
+                    <TextBlock Text="{Binding UsageStatus}" Foreground="#7DD3FC" FontSize="10" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- v15: NETWORK USAGE HISTORY - WHAT USED WHAT, WHEN &amp; WHERE (LAST 60 MINUTES + SAVED DAYS) -->
+            <Border Classes="tile" Padding="14,12">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="NETWORK USAGE - WHAT USED WHAT, WHEN &amp; WHERE (LAST 60 MINUTES)" Classes="label-caps" FontSize="11"/>
+                            <TextBlock Text="{Binding UsageHint}" Foreground="#5A7899" FontSize="10.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Open History Folder" Command="{Binding OpenNetworkLogsFolderCommand}" Classes="ghost" Padding="10,5" FontSize="10.5" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock Text="{Binding UsageStatus}" Foreground="#7DD3FC" FontSize="10.5" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding UsageActionStatus}" Foreground="#86EFAC" FontSize="10.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+
+                    <controls:MetricsChart Height="170" Title="Traffic per minute - download &amp; upload (last 60 minutes, top to low)"
+                                           Series="{Binding UsageChartSeries}" ValueFormat="bytes"
+                                           WindowStartUtc="{Binding UsageChartStartUtc}" WindowEndUtc="{Binding UsageChartEndUtc}"
+                                           EmptyText="No traffic recorded in the last 60 minutes yet"/>
+                    <TextBlock Text="{Binding UsageTotalsText}" Foreground="#C8E0FA" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+
+                    <ItemsControl ItemsSource="{Binding RecentUsage}" IsVisible="{Binding HasRecentUsage}" ItemTemplate="{StaticResource NetworkUsageRowTemplate}"/>
+
+                    <!-- HISTORY: logs further back (one JSONL per day in the dedicated folder) -->
+                    <Border Background="#050B16" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="12,10">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="HISTORY - LOGS FURTHER BACK" Classes="label-caps" FontSize="10.5"/>
+                                    <TextBlock Text="Every saved day is a file network-YYYYMMDD.jsonl in the diagnostics folder, kept for the retention period you chose." Foreground="#5A7899" FontSize="10.5" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding HistoryDateOptions}" SelectedIndex="{Binding SelectedHistoryDateIndex, Mode=TwoWay}" MinWidth="130" FontSize="11" Padding="8,4" VerticalAlignment="Center"
+                                          ToolTip.Tip="Days with saved network history"/>
+                                <Button Grid.Column="2" Content="Load Day" Command="{Binding LoadHistoryCommand}" IsEnabled="{Binding !IsLoadingHistory}" Classes="primary" Padding="11,5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Button Grid.Column="3" Content="Rescan Days" Command="{Binding RefreshHistoryDatesCommand}" Classes="ghost" Padding="10,5" FontSize="11" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="{Binding HistoryStatus}" Foreground="#7DD3FC" FontSize="10.5" TextWrapping="Wrap"/>
+                            <controls:MetricsChart Height="170" Title="Saved day - download &amp; upload per minute"
+                                                   Series="{Binding HistoryChartSeries}" ValueFormat="bytes"
+                                                   WindowStartUtc="{Binding HistoryChartStartUtc}" WindowEndUtc="{Binding HistoryChartEndUtc}"
+                                                   EmptyText="Pick a day above and press Load Day"/>
+                            <TextBlock Text="{Binding HistoryTotalsText}" Foreground="#C8E0FA" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding HistoryUsage}" IsVisible="{Binding HasHistoryUsage}" ItemTemplate="{StaticResource NetworkUsageRowTemplate}"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 

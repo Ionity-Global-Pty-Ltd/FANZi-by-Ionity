@@ -142,6 +142,8 @@ public sealed partial class NetworkManagerViewModel : ViewModelBase, IDisposable
         _ = RefreshAsync();
         RefreshListeningPorts();
         _ = RefreshLimitsAsync();
+        // v15: real per-process usage history (last 60 minutes + saved days) and charts.
+        InitializeUsageTracking();
     }
 
     private readonly IDisposable _liveSync;
@@ -164,8 +166,10 @@ public sealed partial class NetworkManagerViewModel : ViewModelBase, IDisposable
     private async Task<Action?> CollectAsync(CancellationToken token)
     {
         var adapters = await _service.GetAdaptersAsync(token).ConfigureAwait(false);
-        var procs = await _service.GetProcessNetworkActivityAsync(token).ConfigureAwait(false);
-        return () => Apply(adapters, procs);
+        // v15 perf: the 1 s live-sync tick only drives the adapter bars and reuses the process rows from the
+        // usage timer's last snapshot (5 s cadence). It must NOT re-read and re-aggregate today's network
+        // JSONL from disk on every tick - that belonged to the slow-path cost of the open window.
+        return () => Apply(adapters, _lastUsageProcs);
     }
 
     private async Task RefreshAsync()
@@ -173,8 +177,8 @@ public sealed partial class NetworkManagerViewModel : ViewModelBase, IDisposable
         try
         {
             var adapters = await _service.GetAdaptersAsync(_cts.Token);
-            var procs = await _service.GetProcessNetworkActivityAsync(_cts.Token);
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => Apply(adapters, procs));
+            var usage = await Task.Run(BuildUsageSnapshot, _cts.Token);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => { Apply(adapters, usage.Procs); ApplyUsage(usage.Snapshot); });
         }
         catch (OperationCanceledException) { }
         catch (ObjectDisposedException) { }
@@ -545,6 +549,7 @@ public sealed partial class NetworkManagerViewModel : ViewModelBase, IDisposable
         _timer.Dispose();
         _cts.Cancel();
         _cts.Dispose();
+        DisposeUsageTracking();
     }
 }
 

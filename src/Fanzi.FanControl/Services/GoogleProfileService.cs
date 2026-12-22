@@ -87,42 +87,60 @@ public sealed class GoogleProfileService : IDisposable
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(authUrl) { UseShellExecute = true });
 
             Status = "Waiting for Google sign-in in your browser...";
-            var query = await WaitForCallbackAsync(ct);
+
+            // The token exchange runs BEFORE the browser page is answered, so the page shows the real outcome
+            // (green "You're signed in." only when Google actually issued tokens; errors show the reason).
+            GoogleToken? issued = null;
+            string? loginError = null;
+            var query = await WaitForCallbackAsync(async q =>
+            {
+                if (q.TryGetValue("error", out var error))
+                {
+                    loginError = error == "access_denied"
+                        ? "Access was denied. While the Google Cloud app is in testing, only added test users can sign in."
+                        : $"Google sign-in error: {error}";
+                    return (false, loginError);
+                }
+                if (!q.TryGetValue("state", out var returnedState) || returnedState != state)
+                {
+                    loginError = "Sign-in rejected: state mismatch.";
+                    return (false, loginError);
+                }
+                if (!q.TryGetValue("code", out var code) || string.IsNullOrEmpty(code))
+                {
+                    loginError = "Google did not return an authorization code.";
+                    return (false, loginError);
+                }
+
+                Status = "Completing sign-in...";
+                GoogleToken? tokenResult = await RequestTokenAsync(new Dictionary<string, string>
+                {
+                    ["code"] = code,
+                    ["code_verifier"] = verifier,
+                    ["redirect_uri"] = redirectUri,
+                    ["grant_type"] = "authorization_code",
+                }, previousRefreshToken: null, ct);
+                if (tokenResult is null)
+                {
+                    loginError = Status;
+                    return (false, Status);
+                }
+                issued = tokenResult;
+                return (true, null);
+            }, ct);
+
             if (query is null)
             {
                 Status = "Sign-in cancelled or timed out";
                 return false;
             }
-
-            if (query.TryGetValue("error", out var error))
+            if (issued is null)
             {
-                Status = error == "access_denied"
-                    ? "Sign-in denied (while the app is in testing, only added test users can sign in)"
-                    : $"Google sign-in error: {error}";
-                return false;
-            }
-            if (!query.TryGetValue("state", out var returnedState) || returnedState != state)
-            {
-                Status = "Sign-in rejected: state mismatch";
-                return false;
-            }
-            if (!query.TryGetValue("code", out var code) || string.IsNullOrEmpty(code))
-            {
-                Status = "No auth code received";
+                Status = loginError ?? "Sign-in was not completed";
                 return false;
             }
 
-            Status = "Completing sign-in...";
-            var tokenResult = await RequestTokenAsync(new Dictionary<string, string>
-            {
-                ["code"] = code,
-                ["code_verifier"] = verifier,
-                ["redirect_uri"] = redirectUri,
-                ["grant_type"] = "authorization_code",
-            }, previousRefreshToken: null, ct);
-            if (tokenResult is null) return false; // Status set by RequestTokenAsync
-
-            _token = tokenResult;
+            _token = issued;
             SaveToken();
             await FetchUserInfoAsync(ct);
 
@@ -288,8 +306,12 @@ public sealed class GoogleProfileService : IDisposable
 
     // ── Private helpers ──────────────────────────────────────────────────
 
-    /// <summary>Waits (max <see cref="LoginTimeout"/>) for Google's redirect and answers the browser tab.</summary>
-    private async Task<Dictionary<string, string>?> WaitForCallbackAsync(CancellationToken ct)
+    /// <summary>
+    /// Waits (max <see cref="LoginTimeout"/>) for Google's redirect, lets <paramref name="exchange"/> complete the
+    /// token exchange, then answers the browser tab with the ionity.co.za-themed page showing the real outcome.
+    /// </summary>
+    private async Task<Dictionary<string, string>?> WaitForCallbackAsync(
+        Func<Dictionary<string, string>, Task<(bool Ok, string? Error)>>? exchange, CancellationToken ct)
     {
         try
         {
@@ -300,28 +322,187 @@ public sealed class GoogleProfileService : IDisposable
 
                 // Browsers also ask for /favicon.ico etc.; only the redirect carries code / error.
                 bool isRedirect = query.ContainsKey("code") || query.ContainsKey("error");
-                bool ok = query.ContainsKey("code");
-                string html = !isRedirect ? "" :
-                    "<html><head><meta charset='utf-8'><title>FANZi IO-nity</title></head>" +
-                    "<body style='background:#050A12;color:#E8F0FF;font-family:Segoe UI,sans-serif;text-align:center;padding:60px'>" +
-                    "<h1 style='background:linear-gradient(90deg,#38BDF8,#8B5CF6,#EF4444);-webkit-background-clip:text;color:transparent'>FANZi IO-nity</h1>" +
-                    (ok ? "<p style='color:#22C55E'>Signed in with Google. You can close this tab and return to FANZi.</p>"
-                        : "<p style='color:#EF4444'>Sign-in was not completed. You can close this tab.</p>") +
-                    "</body></html>";
-                byte[] buffer = Encoding.UTF8.GetBytes(html);
-                context.Response.StatusCode = isRedirect ? 200 : 404;
-                context.Response.ContentType = "text/html; charset=utf-8";
-                context.Response.ContentLength64 = buffer.Length;
-                await context.Response.OutputStream.WriteAsync(buffer, ct);
-                context.Response.OutputStream.Close();
+                if (!isRedirect)
+                {
+                    try { context.Response.StatusCode = 404; context.Response.Close(); } catch { }
+                    continue;
+                }
 
-                if (isRedirect) return query;
+                bool ok = false;
+                string? detail = query.TryGetValue("error", out var err) ? err : null;
+                if (exchange is not null)
+                {
+                    try
+                    {
+                        (ok, detail) = await exchange(query);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        ok = false;
+                        detail = "Sign-in was cancelled.";
+                    }
+                    catch (Exception ex)
+                    {
+                        ok = false;
+                        detail = ex.Message;
+                        AppLog.Warn("Google sign-in exchange failed", ex);
+                    }
+                }
+                else ok = query.ContainsKey("code");
+
+                string html = BuildCallbackPage(ok, ok ? null : detail);
+                try
+                {
+                    byte[] buffer = Encoding.UTF8.GetBytes(html);
+                    context.Response.StatusCode = 200;
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    context.Response.ContentLength64 = buffer.Length;
+                    await context.Response.OutputStream.WriteAsync(buffer, CancellationToken.None);
+                    context.Response.OutputStream.Close();
+                }
+                catch (Exception ex) { AppLog.Warn("Google sign-in page could not be sent", ex); }
+                return query;
             }
         }
         catch (TimeoutException) { return null; }
         catch (OperationCanceledException) { return null; }
         catch (HttpListenerException) { return null; }
         catch (ObjectDisposedException) { return null; }
+    }
+
+    /// <summary>Where the browser lands when it cannot close itself (ionity.co.za, the Ionity Global home page).</summary>
+    internal const string IonityHomeUrl = "https://ionity.co.za/?from=fanzi";
+
+    /// <summary>
+    /// The page Google's loopback redirect shows in the browser, themed like ionity.co.za: #07080D dark canvas,
+    /// grid + glow, Space Grotesk / Inter / JetBrains Mono, blue #0079E3 → cyan #00D2FF → violet #7A5CFF gradient.
+    /// Shows the real sign-in outcome, a Google pill button, "click here to close", auto-closes after ~0.9 s and
+    /// auto-redirects to <see cref="IonityHomeUrl"/> when the browser refuses window.close().
+    /// </summary>
+    internal static string BuildCallbackPage(bool ok, string? detail = null)
+    {
+        string safeDetail = WebUtility.HtmlEncode(detail ?? string.Empty);
+        string mark = ok
+            ? "<svg width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 12.5l5 5L20 6.5'/></svg>"
+            : "<svg width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2.8' stroke-linecap='round' aria-hidden='true'><path d='M6 6l12 12M18 6L6 18'/></svg>";
+        string heading = ok ? "You're <span>signed in</span>." : "Sign-in <span>wasn't</span> completed.";
+        string tag = ok
+            ? "Google is connected to FANZi. This window closes itself and returns you to the app<span class='dots' aria-hidden='true'><i></i><i></i><i></i></span>"
+            : "Return to FANZi and press Sign in with Google again.";
+        string button = ok ? "Signed in with Google - close this window" : "Close this window";
+        string detailHtml = safeDetail.Length > 0 ? "<p class='detail'>" + safeDetail + "</p>" : "";
+        string hint = ok
+            ? "Closing automatically… or <a href=\"#\" onclick=\"closeWindow();return false;\">click here to close</a> · auto-redirects to ionity.co.za"
+            : "You can <a href=\"#\" onclick=\"closeWindow();return false;\">click here to close</a> · auto-redirects to ionity.co.za";
+
+        const string template = """
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07080D">
+<title>FANZi IO-nity · Google sign-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#07080D;--bg2:#0A0B12;--ink:#EEF2FB;--soft:#A9B4C8;--muted:#7C879C;--blue:#0079E3;--cyan:#00D2FF;--violet:#7A5CFF;--amber:#FFB23E;--line:#1E2636;--grad:linear-gradient(120deg,#0079E3,#00D2FF 52%,#7A5CFF)}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--bg);display:grid;place-items:center;padding:24px;overflow:hidden;color-scheme:dark;-webkit-font-smoothing:antialiased}
+  .grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,210,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(0,210,255,.055) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 18%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 40%,#000 18%,transparent 78%)}
+  .glow{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+  .glow.a{width:min(600px,96vw);height:360px;left:50%;top:24%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(0,121,227,.42),rgba(0,210,255,.16) 55%,transparent)}
+  .glow.b{width:420px;height:420px;right:-140px;bottom:-180px;background:radial-gradient(closest-side,rgba(122,92,255,.30),transparent)}
+  .brand{position:fixed;top:22px;left:26px;z-index:2;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit}
+  .brand .wm{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;letter-spacing:4px;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand .sub{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2.2px;text-transform:uppercase;color:var(--muted)}
+  .brand .sub b{color:var(--cyan);font-weight:600}
+  main{position:relative;z-index:1;width:min(640px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:13px;animation:rise .85s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#9FD8FF;border:1px solid #1E3557;background:#0A1220;border-radius:999px;padding:7px 14px}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+  .mark{width:70px;height:70px;border-radius:22px;display:grid;place-items:center;background:var(--grad);box-shadow:0 14px 40px rgba(0,121,227,.42), inset 0 0 0 1px rgba(255,255,255,.12)}
+  .mark.err{background:linear-gradient(135deg,#D64545,#FF8A3C);box-shadow:0 14px 40px rgba(214,69,69,.32)}
+  h1{margin:4px 0 0;font-family:'Space Grotesk',sans-serif;font-size:clamp(34px,6.2vw,56px);line-height:1.04;font-weight:700;letter-spacing:-1.4px;color:var(--ink)}
+  h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{margin:0;font-size:16.5px;line-height:1.55;color:var(--soft);max-width:48ch}
+  .detail{margin:2px 0 0;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--amber);max-width:520px;overflow-wrap:anywhere;border:1px solid #3A2E14;background:#171206;border-radius:10px;padding:10px 14px}
+  .btn-google{margin-top:12px;display:inline-flex;align-items:center;gap:12px;padding:13px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:var(--grad);color:#fff;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;box-shadow:0 10px 34px rgba(0,210,255,.32), inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s, box-shadow .2s}
+  .btn-google:hover{transform:translateY(-2px);box-shadow:0 14px 44px rgba(0,210,255,.5), inset 0 1px 0 rgba(255,255,255,.3)}
+  .btn-google .g{background:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;flex:none}
+  .dots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+  .dots i{width:3px;height:15px;border-radius:2px;background:var(--cyan);display:inline-block;animation:dot 1.1s ease-in-out infinite}
+  .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+  @keyframes dot{0%,100%{transform:scaleY(.45);opacity:.35}50%{transform:scaleY(1);opacity:1}}
+  @media (prefers-reduced-motion:reduce){main{animation:none}.dots i{animation:none;opacity:.6}}
+  .hint{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+  .hint a{color:var(--cyan);text-decoration:none;border-bottom:1px solid rgba(0,210,255,.35)}
+  .foot{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:1.1px;color:#5E6A80;z-index:1;padding:0 16px;line-height:1.7}
+  .foot b{color:#9FD8FF;font-weight:600}
+  .foot a{color:#8A96AC;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="grid"></div><div class="glow a"></div><div class="glow b"></div>
+<a class="brand" href="https://ionity.co.za/" aria-label="Ionity Global">
+  <span class="wm">IONITY</span>
+  <span class="sub">FANZi IO-nity <b>·</b> Native-AI · Fan Control · Telemetry</span>
+</a>
+<main>
+  <span class="pill"><span class="dot"></span>GOOGLE SIGN-IN</span>
+  <div class="mark __MARK_CLASS__" aria-hidden="true">__MARK__</div>
+  <h1>__HEADING__</h1>
+  <p class="tag">__TAG__</p>
+  __DETAIL__
+  <button class="btn-google" type="button" onclick="closeWindow()">
+    <span class="g"><svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span>
+    <span>__BUTTON__</span>
+  </button>
+  <p class="hint">__HINT__</p>
+</main>
+<div class="foot">© 2018–2026 Ionity Global (Pty) Ltd · Policy 986 AED · <b>BUILDING TOMORROW, TODAY</b> · <a href="https://ionity.co.za/">ionity.co.za</a></div>
+<script>
+  var IONITY_HOME = '__IONITY_URL__';
+  function closeWindow() {
+    try { window.close(); } catch (e) { }
+    setTimeout(function () { try { window.location.replace(IONITY_HOME); } catch (e) { } }, 450);
+  }
+  // Auto-close when the browser allows it; otherwise auto-redirect to ionity.co.za.
+  setTimeout(function () { try { window.close(); } catch (e) { } }, __AUTO_CLOSE_MS__);
+  setTimeout(function () { try { window.location.replace(IONITY_HOME); } catch (e) { } }, __AUTO_REDIRECT_MS__);
+</script>
+</body>
+</html>
+""";
+
+        return template
+            .Replace("__MARK_CLASS__", ok ? "" : "err")
+            .Replace("__MARK__", mark)
+            .Replace("__HEADING__", heading)
+            .Replace("__TAG__", tag)
+            .Replace("__DETAIL__", detailHtml)
+            .Replace("__BUTTON__", button)
+            .Replace("__HINT__", hint)
+            .Replace("__IONITY_URL__", IonityHomeUrl)
+            .Replace("__AUTO_CLOSE_MS__", ok ? "900" : "0")
+            .Replace("__AUTO_REDIRECT_MS__", ok ? "2600" : "9000");
+    }
+
+    /// <summary>Turns raw Google token-endpoint errors into a short, actionable FANZi message (null = keep raw).</summary>
+    internal static string? FriendlyTokenError(string? error)
+    {
+        string text = error ?? string.Empty;
+        if (text.Contains("client_secret is missing", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("invalid_client", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("unauthorized_client", StringComparison.OrdinalIgnoreCase))
+            return "Google needs the desktop client secret. Open Settings -> Cloud Sync -> Import OAuth and pick the google_oauth.json downloaded from Google Cloud Console (project fanzi-io-nity -> Credentials -> FANZi IO-nity Desktop).";
+        if (text.Contains("redirect_uri_mismatch", StringComparison.OrdinalIgnoreCase))
+            return "Google rejected the loopback redirect - the OAuth client must be a Desktop app client (not Web).";
+        if (text.Contains("invalid_grant", StringComparison.OrdinalIgnoreCase))
+            return "Google sign-in expired or was already used - please press Sign in with Google again.";
+        return null;
     }
 
     /// <summary>
@@ -337,8 +518,9 @@ public sealed class GoogleProfileService : IDisposable
         var json = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
-            Status = $"Google token error: {DescribeError(json, response.StatusCode)}";
-            AppLog.Warn(Status);
+            string raw = DescribeError(json, response.StatusCode);
+            Status = FriendlyTokenError(raw) ?? $"Google token error: {raw}";
+            AppLog.Warn($"Google token error: {raw}");
             return null;
         }
 

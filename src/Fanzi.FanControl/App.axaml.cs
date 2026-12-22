@@ -92,10 +92,10 @@ public partial class App : Application
 
             desktop.Exit += (_, _) =>
             {
-                AppLog.Info("Application exit: restoring automatic fan control and releasing hardware.");
+                AppLog.Info("Application exit: keeping fans spinning at a safe duty and releasing hardware.");
                 CrashGuardService.EmergencyFanRelease = null; // the normal path below does it
                 try { viewModel.RestoreAutomaticControlOnExit(); }
-                catch (Exception ex) { AppLog.Warn("Restoring automatic fan control on exit failed", ex); }
+                catch (Exception ex) { AppLog.Warn("Safe fan hold on exit failed", ex); }
 
                 // 4.7: hand the lights back to the apps FANZi closed for this session (Settings switch).
                 try { Fanzi.FanControl.Services.Rgb.TakeOverLedger.RestoreAll(); }
@@ -111,6 +111,10 @@ public partial class App : Application
             {
                 // Launched by Windows logon task (--minimized): honour StartMinimized / tray mode.
                 MinimizeMainWindow(mainWindow, viewModel);
+                // v15 perf: the lifetime shows the main window AFTER this method returns, which un-hid it
+                // (it ended up visible-but-minimised at -32000). Re-apply once it has really opened and
+                // tell the view model explicitly that the UI is hidden so the background loops idle.
+                mainWindow.Opened += (_, _) => Dispatcher.UIThread.Post(() => MinimizeMainWindow(mainWindow, viewModel));
             }
             else
             {
@@ -154,6 +158,10 @@ public partial class App : Application
             window.WindowState = WindowState.Minimized;
             if (viewModel.MinimizeToTray)
                 window.Hide();
+            // v15 perf: make sure the background loops (hardware poll, RGB frame timer, GPU sampler,
+            // live-sync panels) really know the UI is hidden even if Avalonia never raises IsVisible/IsActive.
+            viewModel.SetWindowVisibility(false);
+            viewModel.SetWindowActive(false);
         }
         catch (Exception ex)
         {

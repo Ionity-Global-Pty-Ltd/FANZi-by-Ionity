@@ -45,9 +45,12 @@ public sealed class MouseSensingAuraControl : Control
         Focusable = false;
     }
 
+    /// <summary>v15 perf: the pointer aura only follows the mouse while FANZi is the active window.</summary>
+    private bool WindowIsActive => TopLevel.GetTopLevel(this) is not Window window || window.IsActive;
+
     public void UpdatePointer(Point windowPoint)
     {
-        if (!AuraEnabled || !IsVisible) return;
+        if (!AuraEnabled || !IsVisible || !WindowIsActive) return;
         _targetPointer = windowPoint;
         if (!_pointerActive)
         {
@@ -65,7 +68,7 @@ public sealed class MouseSensingAuraControl : Control
 
     private void RequestFrame()
     {
-        if (_frameQueued || !AuraEnabled || !IsVisible) return;
+        if (_frameQueued || !AuraEnabled || !IsVisible || !WindowIsActive) return;
         if (TopLevel.GetTopLevel(this) is not { } top) return;
         _frameQueued = true;
         top.RequestAnimationFrame(_ =>

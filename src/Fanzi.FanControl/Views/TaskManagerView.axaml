@@ -2,11 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Fanzi.FanControl.ViewModels"
              xmlns:svc="using:Fanzi.FanControl.Services"
+             xmlns:controls="using:Fanzi.FanControl.Controls"
              x:Class="Fanzi.FanControl.Views.TaskManagerView"
              x:DataType="vm:TaskManagerViewModel">
     <Panel>
     <Border Classes="panel">
-        <Grid RowDefinitions="Auto,10,Auto,10,Auto,8,Auto,8,*" RowSpacing="0">
+        <Grid RowDefinitions="Auto,10,Auto,10,Auto,8,Auto,6,Auto,8,*" RowSpacing="0">
 
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -101,9 +102,177 @@
                 </StackPanel>
             </Grid>
 
+            <!-- v15.0.1: sub-tabs so the process list (with per-row End) and the GPU monitor each use the full page height -->
+            <Border Grid.Row="8" Background="#07101F" BorderBrush="#1A2C4A" BorderThickness="1" CornerRadius="11" Padding="6,5">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal">
+                        <Button Command="{Binding SelectSectionCommand}" CommandParameter="0"
+                                Classes="primary" IsVisible="{Binding IsProcessSection}" Padding="12,6" Margin="0,0,6,2" FontWeight="Bold" FontSize="11.5">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><Image Source="/Assets/Icons/ionity-tasks.png" Width="13.5" Height="13.5" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Processes · End Tasks" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button Command="{Binding SelectSectionCommand}" CommandParameter="0"
+                                Classes="ghost" IsVisible="{Binding !IsProcessSection}" Padding="12,6" Margin="0,0,6,2" FontSize="11.5">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><Image Source="/Assets/Icons/ionity-tasks.png" Width="13.5" Height="13.5" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Processes · End Tasks" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button Command="{Binding SelectSectionCommand}" CommandParameter="1"
+                                Classes="primary" IsVisible="{Binding IsGpuSection}" Padding="12,6" Margin="0,0,6,2" FontWeight="Bold" FontSize="11.5">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="GPU Monitor &amp; History" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button Command="{Binding SelectSectionCommand}" CommandParameter="1"
+                                Classes="ghost" IsVisible="{Binding !IsGpuSection}" Padding="12,6" Margin="0,0,6,2" FontSize="11.5">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="GPU Monitor &amp; History" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding GpuSummaryLine}" IsVisible="{Binding IsGpuSection}" Foreground="#A78BFA" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="460"
+                               ToolTip.Tip="Board summary: temperature, fan %, power, VRAM used/total, GPU utilisation"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="10" RowDefinitions="Auto,*" RowSpacing="8">
+            <!-- v15: GPU MONITOR - what processes are holding up the GPU (live + 60 min + saved days) -->
+            <Border Grid.Row="0" Classes="tile" Padding="12,10" IsVisible="{Binding IsGpuSection}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0" Text="GPU MONITOR" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding GpuSummaryLine}" FontSize="12.5" FontWeight="Black" Foreground="#A78BFA" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   ToolTip.Tip="Board summary: temperature, fan %, power, VRAM used/total, GPU utilisation"/>
+                        <Button Grid.Column="2" Content="Open GPU Logs" Command="{Binding OpenGpuLogsFolderCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"/>
+                        <Button Grid.Column="3" Content="vram_watch.txt" Command="{Binding OpenVramWatchCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"
+                                ToolTip.Tip="Open the human-readable GPU watch log saved in your diagnostics folder"/>
+                        <ToggleButton Grid.Column="4" IsChecked="{Binding IsGpuPanelExpanded, Mode=TwoWay}" Classes="ghost" Padding="9,4" FontSize="10.5" Content="Show / Hide"/>
+                    </Grid>
+
+                    <StackPanel Spacing="8" IsVisible="{Binding IsGpuPanelExpanded}">
+                        <TextBlock Text="{Binding GpuStatus}" Foreground="#7DD3FC" FontSize="10" TextWrapping="Wrap"/>
+
+                        <Grid ColumnDefinitions="1*,1.15*" ColumnSpacing="12">
+                            <!-- Live: who is on the GPU right now -->
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="{Binding GpuLiveHeader}" Classes="label-caps" FontSize="10" Foreground="#C4B5FD"/>
+                                <Border Background="#060F1C" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="9" Padding="8" MinHeight="120">
+                                    <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding GpuLiveProcesses}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:GpuProcessRowVm">
+                                                    <Border Background="#0A1728" CornerRadius="7" Padding="8,5" Margin="0,0,0,4">
+                                                        <StackPanel Spacing="3">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                <StackPanel Grid.Column="0" Spacing="0">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Text="{Binding PidText}" FontSize="9" Foreground="#5A7899"/>
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="0">
+                                                                    <TextBlock Text="{Binding GpuText}" FontSize="11.5" FontWeight="Black" Foreground="#A78BFA" HorizontalAlignment="Right"/>
+                                                                    <TextBlock Text="{Binding VramText}" FontSize="9.5" Foreground="#7EA3CC" HorizontalAlignment="Right"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="5">
+                                                                <ProgressBar Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding GpuBarPercent}" Height="4" Foreground="#A78BFA" Background="#0D1B2E" CornerRadius="2" ToolTip.Tip="GPU engine utilisation"/>
+                                                                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding VramBarPercent}" Height="4" Foreground="#34D399" Background="#0D1B2E" CornerRadius="2" ToolTip.Tip="Dedicated + shared GPU memory"/>
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                                <TextBlock IsVisible="{Binding !HasGpuLiveProcesses}" Text="No process is using the GPU right now." FontSize="10.5" Foreground="#5A7899"/>
+                            </StackPanel>
+
+                            <!-- Last 60 minutes: GPU % and VRAM curves + ranking -->
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="LAST 60 MINUTES - GPU % &amp; VRAM (TOP TO LOW)" Classes="label-caps" FontSize="10" Foreground="#34D399"/>
+                                <controls:MetricsChart Height="150" Title="GPU utilisation % and VRAM (MB) per minute"
+                                                       Series="{Binding GpuChartSeries}" ValueFormat="percent"
+                                                       WindowStartUtc="{Binding GpuChartStartUtc}" WindowEndUtc="{Binding GpuChartEndUtc}"
+                                                       EmptyText="Sampling GPU every 3 s - the curve appears within a minute"/>
+                                <TextBlock Text="{Binding GpuRecentTotalsText}" FontSize="10.5" Foreground="#C8E0FA" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding GpuRecentRows}" IsVisible="{Binding HasGpuRecentRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:GpuProcessUsageRowVm">
+                                            <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="7" Padding="8,5" Margin="0,0,0,4">
+                                                <StackPanel Spacing="3">
+                                                    <Grid ColumnDefinitions="32,*,Auto,Auto" ColumnSpacing="6">
+                                                        <TextBlock Grid.Column="0" Text="{Binding RankText}" FontSize="10.5" FontWeight="Black" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                                        <StackPanel Grid.Column="1" Spacing="0">
+                                                            <TextBlock Text="{Binding ProcessName}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding DetailText}" FontSize="9.5" Foreground="#6A8AAF"/>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding HeldShortText}" FontSize="10.5" FontWeight="Black" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="3" Text="{Binding HeldText}" FontSize="9" Foreground="#5A7899" VerticalAlignment="Center" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                                                    </Grid>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding HeldBarPercent}" Height="5" Foreground="{Binding Color}" Background="#0D1B2E" CornerRadius="3"
+                                                                 ToolTip.Tip="{Binding HeldText}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- History: saved GPU days -->
+                        <StackPanel Spacing="8">
+                            <ToggleButton IsChecked="{Binding IsGpuHistoryExpanded, Mode=TwoWay}" Classes="ghost" Padding="9,4" FontSize="10.5" Content="History - saved GPU days (logs further back)" HorizontalAlignment="Left" Foreground="#7DD3FC"/>
+                            <Border Background="#050B16" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="12,10" IsVisible="{Binding IsGpuHistoryExpanded}">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="GPU HISTORY - WHO HELD THE GPU, FOR HOW LONG" Classes="label-caps" FontSize="10.5"/>
+                                            <TextBlock Text="One file per day (gpu-YYYYMMDD.jsonl) plus vram_watch.txt in the diagnostics folder, kept for your retention period." Foreground="#5A7899" FontSize="10.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding GpuHistoryDateOptions}" SelectedIndex="{Binding GpuHistoryDateIndex, Mode=TwoWay}" MinWidth="130" FontSize="11" Padding="8,4" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="2" Content="Load Day" Command="{Binding LoadGpuHistoryCommand}" IsEnabled="{Binding !IsLoadingGpuHistory}" Classes="primary" Padding="11,5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="3" Content="Rescan Days" Command="{Binding RefreshGpuHistoryDatesCommand}" Classes="ghost" Padding="10,5" FontSize="11" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding GpuHistoryStatus}" Foreground="#7DD3FC" FontSize="10.5" TextWrapping="Wrap"/>
+                                    <controls:MetricsChart Height="150" Title="Saved GPU day - utilisation % and VRAM (MB) per minute"
+                                                           Series="{Binding GpuHistoryChartSeries}" ValueFormat="percent"
+                                                           WindowStartUtc="{Binding GpuHistoryChartStartUtc}" WindowEndUtc="{Binding GpuHistoryChartEndUtc}"
+                                                           EmptyText="Pick a day above and press Load Day"/>
+                                    <TextBlock Text="{Binding GpuHistoryTotalsText}" Foreground="#C8E0FA" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding GpuHistoryRows}" IsVisible="{Binding HasGpuHistoryRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:GpuProcessUsageRowVm">
+                                                    <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="7" Padding="8,5" Margin="0,0,0,4">
+                                                        <StackPanel Spacing="3">
+                                                            <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="6">
+                                                                <TextBlock Grid.Column="0" Text="{Binding RankText}" FontSize="10.5" FontWeight="Black" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                                                <StackPanel Grid.Column="1" Spacing="0">
+                                                                    <TextBlock Text="{Binding ProcessName}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Text="{Binding DetailText}" FontSize="9.5" Foreground="#6A8AAF"/>
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="0">
+                                                                    <TextBlock Text="{Binding HeldText}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding Color}" HorizontalAlignment="Right"/>
+                                                                    <TextBlock Text="{Binding PidText}" FontSize="9" Foreground="#5A7899" HorizontalAlignment="Right"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding HeldBarPercent}" Height="5" Foreground="{Binding Color}" Background="#0D1B2E" CornerRadius="3"
+                                                                         ToolTip.Tip="{Binding HeldText}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Live Process Table + Full Action Dock -->
-            <Border Grid.Row="8" Classes="tile" Background="#061018" Padding="0" ClipToBounds="True">
+            <Border Grid.Row="1" Classes="tile" Background="#061018" Padding="0" ClipToBounds="True" IsVisible="{Binding IsProcessSection}">
                 <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="#081222" Padding="12,7" BorderBrush="#1A2845" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0" Text="LIVE PROCESS LIST — click End on any row to stop that process, or tick several and press End Selected." FontSize="10.5" Foreground="#7DD3FC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBox Grid.Column="1" Width="220" Watermark="Filter by name or window title" Text="{Binding Filter, Mode=TwoWay}" FontSize="11" Padding="8,4" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
                     <Border DockPanel.Dock="Bottom" Background="#081222" Padding="12,9" BorderBrush="#1A2845" BorderThickness="0,1,0,0">
                         <WrapPanel Orientation="Horizontal">
                             <Button Content="⚡ Trim RAM" Command="{Binding TrimSelectedRamCommand}" Classes="primary" Padding="11,5" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"
@@ -124,6 +293,16 @@
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" CanUserResizeColumns="True" CanUserReorderColumns="True"
                               Background="Transparent" Foreground="#C4D8F4" RowBackground="Transparent" BorderThickness="0">
                         <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="End" Width="68">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:ProcessInfoItem">
+                                        <Button Content="End" Classes="danger" Padding="9,2" FontSize="10" FontWeight="Bold" Margin="2,1"
+                                                Command="{Binding $parent[UserControl].((vm:TaskManagerViewModel)DataContext).KillProcessCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="End this process now (same as End Task)"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay}" Width="38"/>
                             <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="62"/>
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="175"/>
@@ -136,6 +315,7 @@
                     </DataGrid>
                 </DockPanel>
             </Border>
+            </Grid> <!-- end GPU panel + live process table -->
 
         </Grid>
     </Border>

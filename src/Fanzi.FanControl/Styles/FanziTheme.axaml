@@ -1096,12 +1096,24 @@
     <Style Selector="Button.studios-hero:pressed">
         <Setter Property="RenderTransform" Value="translateY(1px)"/>
     </Style>
-    <!-- compact title bar: quick Overlay becomes icon-only so the STUDIOS button and window controls fit at 1100 px -->
+    <!-- compact title bar: the Overlay button keeps its label (only slightly smaller) so it never disappears at narrow widths -->
     <Style Selector="Window.compact-tabs Button#QuickOverlayButton TextBlock">
-        <Setter Property="IsVisible" Value="False"/>
+        <Setter Property="FontSize" Value="10"/>
     </Style>
     <Style Selector="Window.compact-tabs Button#QuickOverlayButton">
-        <Setter Property="Padding" Value="9,6"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Margin" Value="0,0,5,0"/>
+    </Style>
+    <Style Selector="Window.compact-tabs Button#QuickOverlayButton Image">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+    </Style>
+    <!-- compact title bar: version pill and website link move into Gear -> About so Overlay + Studios always fit at 1100 px -->
+    <Style Selector="Window.compact-tabs Border#TitleVersionBadge">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Window.compact-tabs Button#TitleWebsiteButton">
+        <Setter Property="IsVisible" Value="False"/>
     </Style>
     <Style Selector="Window.compact-tabs Button#TitleStudiosButton">
         <Setter Property="Padding" Value="12,7"/>
@@ -1737,6 +1749,118 @@
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="FontFamily" Value="Consolas,monospace"/>
         <Setter Property="Foreground" Value="{StaticResource FanziTextPrimaryBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- ═══ v15: Tools section rail — grouped cards, one clean pill per tool ═══ -->
+    <Style Selector="Border.toolgroup">
+        <Setter Property="Background" Value="#FF0A1628"/>
+        <Setter Property="BorderBrush" Value="#1C3359"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="6,8"/>
+    </Style>
+    <Style Selector="TextBlock.toolgroup-title">
+        <Setter Property="FontSize" Value="9"/>
+        <Setter Property="FontWeight" Value="Black"/>
+        <Setter Property="LetterSpacing" Value="1.2"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.tool-nav">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="7,5"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="Foreground" Value="#C4D8F4"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.tool-nav:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#152A4A"/>
+        <Setter Property="BorderBrush" Value="#2A4E88"/>
+    </Style>
+    <Style Selector="Button.tool-nav.active">
+        <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+        <Setter Property="BorderBrush" Value="#7DD3FC"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style Selector="Button.tool-nav.active:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+        <Setter Property="BorderBrush" Value="#BAE6FD"/>
+    </Style>
+    <Style Selector="Border.tool-nav-ic">
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="CornerRadius" Value="7"/>
+        <Setter Property="Background" Value="#10223D"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.tool-nav.active Border.tool-nav-ic">
+        <Setter Property="Background" Value="#38FFFFFF"/>
+    </Style>
+
+    <!-- ═══ v15: main action pill per tab — ionity.co.za gradient (blue #0079E3 -> cyan #00D2FF -> violet #7A5CFF) ═══ -->
+    <Style Selector="Button.tab-main-action">
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#0079E3" Offset="0"/>
+                <GradientStop Color="#00D2FF" Offset="0.55"/>
+                <GradientStop Color="#7A5CFF" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="BorderBrush" Value="#66E0FFFF"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.tab-main-action /template/ ContentPresenter">
+        <Setter Property="BoxShadow" Value="0 6 22 0 #9900D2FF, inset 0 1 0 0 #33FFFFFF"/>
+    </Style>
+    <Style Selector="Button.tab-main-action:pointerover">
+        <Setter Property="RenderTransform" Value="translateY(-1px)"/>
+    </Style>
+    <Style Selector="Button.tab-main-action:pointerover /template/ ContentPresenter">
+        <Setter Property="BoxShadow" Value="0 8 30 0 #CC00D2FF, inset 0 1 0 0 #44FFFFFF"/>
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#0A86F0" Offset="0"/>
+                <GradientStop Color="#19DBFF" Offset="0.55"/>
+                <GradientStop Color="#8A6BFF" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+    <Style Selector="Button.tab-main-action:pressed">
+        <Setter Property="RenderTransform" Value="translateY(1px)"/>
+    </Style>
+
+    <!-- ═══ v15: Left studio icon rail — larger tap targets, separators, hover glow ═══ -->
+    <Style Selector="Button.studio-rail-btn">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Width" Value="34"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Background" Value="#101D34"/>
+        <Setter Property="BorderBrush" Value="#1F3A64"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.studio-rail-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#17305A"/>
+        <Setter Property="BorderBrush" Value="#3B82F6"/>
+        <Setter Property="BoxShadow" Value="0 0 10 0 #552563EB"/>
+    </Style>
+    <Style Selector="Button.studio-rail-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#0F2547"/>
+    </Style>
+    <Style Selector="Border.studio-rail-sep">
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Background" Value="#24457A"/>
+        <Setter Property="Margin" Value="0,2"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
 </Styles>

@@ -38,7 +38,7 @@ public sealed class NeonRgbEdgeFrame : Control
 
     /// <summary>Inward glow width beyond the core line. v11.2: trimmed from 22 px to 8 px so the glow stays a crisp, subtle halo instead of washing over the studio rail / title bar as blocky bands.</summary>
     public const double GlowWidth = 8.0;
-    public const double MaxFps = 50.0;
+    public const double MaxFps = 30.0;
     private const double SampleSpacing = 10.0;
 
     public bool IsAnimated { get => GetValue(IsAnimatedProperty); set => SetValue(IsAnimatedProperty, value); }
@@ -335,11 +335,14 @@ public sealed class NeonRgbEdgeFrame : Control
         }
     }
 
+    // v15 perf: the perimeter only moves while FANZi is the ACTIVE window (was: any visible window, even
+    // behind a game/browser) and when motion is allowed. Deactivating pauses the loop completely.
     private bool ShouldAnimate =>
         IsAnimated && IsVisible && LapsPerSecond > 0.001
+        && !MotionPreferences.ReduceMotion
         && _size.Width > 0 && _size.Height > 0
         && TopLevel.GetTopLevel(this) is { } top && top.IsVisible
-        && _window?.WindowState != WindowState.Minimized;
+        && _window is { IsActive: true, WindowState: not WindowState.Minimized };
 
     private void RequestTick()
     {
@@ -419,7 +422,7 @@ public sealed class NeonRgbEdgeFrame : Control
 
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == Window.WindowStateProperty || e.Property == IsVisibleProperty)
+        if (e.Property == Window.WindowStateProperty || e.Property == IsVisibleProperty || e.Property == Window.IsActiveProperty)
         {
             _lastTick = null;
             _sinceDraw = TimeSpan.Zero;

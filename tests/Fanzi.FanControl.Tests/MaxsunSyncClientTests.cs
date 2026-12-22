@@ -135,6 +135,61 @@ public class MaxsunSyncClientTests
     }
 
     [Fact]
+    public void Installed_HALs_cover_board_ARGB_and_Kingston_DRAM()
+    {
+        var guids = MaxsunSyncRgbService.InstalledHalGuids().ToArray();
+        Assert.Contains(MaxsunLedDevice.BoardHalGuid, guids);          // MAXSUN MOTHERBOARD LED ENE (box fans / ARGB chain)
+        Assert.Contains(MaxsunLedDevice.KingstonDramHalGuid, guids);   // KINGSTON DRAM LED (0x70000 = Dram)
+        Assert.True(new MaxsunLedDevice(MaxsunLedDevice.KingstonDramHalGuid, 0, "KINGSTON DRAM LED", 16, 458752, "Kingston").IsDram);
+    }
+
+    [Fact]
+    public void Reply_timeout_allows_the_slow_first_RAM_static_switch()
+    {
+        // v15.0.1: the first Static switch of the Kingston HAL took ~11.6 s on real hardware. The command
+        // reply must not be abandoned after the old 1.5 s timeout (that re-sent "light" forever).
+        var client = new MaxsunSyncClient();
+        Assert.True(client.IoTimeout >= TimeSpan.FromSeconds(15));
+    }
+
+    [Fact]
+    public async Task A_slow_reply_beyond_1_5_seconds_is_still_accepted()
+    {
+        using var server = new FakeMaxsunService(cmd =>
+        {
+            if (cmd.StartsWith("capab /guids 136a7445", StringComparison.Ordinal) && cmd.EndsWith("/d 0"))
+                return Capab("KINGSTON DRAM LED", 16);
+            if (cmd.StartsWith("capab", StringComparison.Ordinal)) return "Error (HRESULT: 0x80004005)";
+            if (cmd.StartsWith("light", StringComparison.Ordinal))
+            {
+                Thread.Sleep(1800);
+                return "Set effect to device[0] with GUID: {136A7445-3013-4FA5-AE40-B5CDBC67F425}";
+            }
+            return "Unknown command";
+        }, splitWrites: false);
+
+        var client = new MaxsunSyncClient(server.Port); // default timeouts: 1.5 s connect, 20 s reply
+        var devices = client.DiscoverDevices(MaxsunSyncRgbService.InstalledHalGuids(), 0);
+        var ram = Assert.Single(devices);
+        Assert.True(ram.IsDram);
+        string reply = client.Send(MaxsunSyncClient.StaticCommand(ram, new[] { RgbColor.Red }, switchMode: true));
+        Assert.True(MaxsunSyncClient.IsOk(reply));
+    }
+
+    [Fact]
+    public void Maxsun_installer_only_trusts_official_url_and_maxsun_signers()
+    {
+        Assert.StartsWith("https://download.maxsun.com.cn:8443/", MaxsunSyncInstaller.OfficialZipUrl, StringComparison.OrdinalIgnoreCase);
+        Assert.True(MaxsunSyncInstaller.IsMaxsunBoardName("MAXSUN", "MS-iCraft X870M"));
+        Assert.True(MaxsunSyncInstaller.IsMaxsunBoardName("", "MAXSUN MS-iCraft X870M"));
+        Assert.False(MaxsunSyncInstaller.IsMaxsunBoardName("ASUSTeK COMPUTER INC.", "ROG STRIX X670E-F"));
+        string fake = Path.Combine(Path.GetTempPath(), $"fanzi-maxsun-fake-{Guid.NewGuid():N}.exe");
+        File.WriteAllBytes(fake, new byte[] { 0x4D, 0x5A, 0, 0 });
+        try { Assert.False(MaxsunSyncInstaller.IsTrustedSigner(fake, out _)); }
+        finally { File.Delete(fake); }
+    }
+
+    [Fact]
     public async Task Without_the_service_it_is_a_pass_through()
     {
         int freePort;

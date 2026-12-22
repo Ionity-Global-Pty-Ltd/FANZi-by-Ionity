@@ -55,7 +55,11 @@ public partial class MainWindowViewModel
     /// <summary>Overlay Studio / title-bar button caption.</summary>
     public string OverlayToggleText => MiniOverlayVisible ? "Hide overlay" : "Show overlay";
 
-    partial void OnMiniOverlayVisibleChanged(bool value) => OnPropertyChanged(nameof(OverlayToggleText));
+    partial void OnMiniOverlayVisibleChanged(bool value)
+    {
+        Services.UiActivity.OverlayVisible = value;
+        OnPropertyChanged(nameof(OverlayToggleText));
+    }
 
     /// <summary>True when the overlay shows at least one gauge (hides the empty gauge row).</summary>
     public bool OverlayGaugesVisible => OverlayShowCpu || OverlayShowGpu;

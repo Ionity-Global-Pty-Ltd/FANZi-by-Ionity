@@ -36,6 +36,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _suppressProfileSync;
     private bool _disposed;
     private bool _isWindowVisible = true;
+    // v15 perf: false while another app / game / browser is in front of a still-visible FANZi window.
+    private bool _isWindowActive = true;
     private DateTimeOffset _lastAlertEmailSent = DateTimeOffset.MinValue;
     private static readonly TimeSpan AlertEmailCooldown = TimeSpan.FromMinutes(10);
 
@@ -88,9 +90,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     partial void OnSelectedTabIndexChanged(int value)
     {
         if (OmniVm.IsOmniActive) OmniVm.ActiveFolder = "";
+        // v15.0.1: the RGB preview only repaints while the RGB tab is the visible tab.
+        RgbControl.IsRgbPageVisible = value == RgbTabIndex;
         if (value == ToolsTabIndex) _ = ToolsVm.EnsureLoadedAsync();
         if (value == BrowserTabIndex) BrowserVm.RefreshProfileDetails();
         HandleV9TabChanged(value);
+        // v15: the floating main action pill follows the selected tab (Apply / Scan / Run).
+        NotifyTabMainActionChanged();
     }
     public SmartFanCurveEngine AiEngine => _aiEngine;
 
@@ -258,6 +264,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _googleUserName = "";
     [ObservableProperty] private string _googleUserEmail = "";
     [ObservableProperty] private string _googleStatus = "Not signed in";
+    /// <summary>v15: only the action/error text for the compact Cloud Sync card (empty in the idle states - no grey clutter).</summary>
+    [ObservableProperty] private string _googleCardMessage = "";
     [ObservableProperty] private string _googleSyncStatus = "";
 
     // ── AEDi Search ───────────────────────────────────────────────────────
@@ -380,6 +388,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         ClearLocalLogsCommand = new RelayCommand(ClearLocalLogs);
         SetLogFilterCommand = new RelayCommand<string>(lvl => { if (!string.IsNullOrWhiteSpace(lvl)) { LogFilterLevel = lvl; RefreshLogs(); } });
         SyncTelemetryNowCommand = new AsyncRelayCommand(SyncTelemetryNowAsync);
+        InitializeDiagnosticsFolder();
+        InitializeAip();
+        InitializeVramGuard();
         AcceptTermsCommand = new RelayCommand(AcceptTerms, () => TermsAcceptedCheck);
         DeclineTermsCommand = new RelayCommand(DeclineTerms);
         UnlockAllFansCommand = new RelayCommand(UnlockAllFans);
@@ -440,8 +451,19 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     public void SetWindowVisibility(bool visible)
     {
         _isWindowVisible = visible;
+        UiActivity.MainVisible = visible;
         // Back on screen: the tray alert has been seen (or is stale), drop it from the tooltip.
         if (visible) ClearTrayAlert();
+    }
+
+    /// <summary>
+    /// v15 perf: tracks whether FANZi is the foreground window. When it is not (user is in a game or another
+    /// app with FANZi still open in the background) the live-sync panels slow down and the frame animations stop.
+    /// </summary>
+    public void SetWindowActive(bool active)
+    {
+        _isWindowActive = active;
+        UiActivity.MainActive = active;
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -720,11 +742,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             bool ok = await _googleProfile.RestoreSessionAsync(_disposeTokenSource.Token);
             IsLoggedInGoogle = ok;
-            GoogleUserName = _googleProfile.UserName ?? "";
+            GoogleUserName = _googleProfile.UserName ?? _googleProfile.UserEmail ?? "";
             GoogleUserEmail = _googleProfile.UserEmail ?? "";
             GoogleStatus = ok ? _googleProfile.Status
                 : _googleProfile.IsConfigured ? (_googleProfile.Status == "Restoring Google session..." ? "Not signed in" : _googleProfile.Status)
                 : @"Google sign-in needs google_oauth.json in %APPDATA%\FANZI";
+            GoogleCardMessage = ok ? "" : (_googleProfile.Status == "Not signed in" || _googleProfile.Status == "Restoring Google session..." ? "" : _googleProfile.Status);
+            UpdateGoogleAutoSyncText();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Warn("Restoring Google session failed", ex); }
@@ -750,21 +774,28 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     private async Task GoogleLoginAsync()
     {
         GoogleStatus = "Signing in to Google...";
+        GoogleCardMessage = "Opening Google sign-in in your browser…";
         bool ok = await _googleProfile.LoginAsync(_disposeTokenSource.Token);
         IsLoggedInGoogle = ok;
-        GoogleUserName = _googleProfile.UserName ?? "";
+        GoogleUserName = _googleProfile.UserName ?? _googleProfile.UserEmail ?? "";
         GoogleUserEmail = _googleProfile.UserEmail ?? "";
         GoogleStatus = _googleProfile.Status;
+        GoogleCardMessage = ok ? "" : _googleProfile.Status;
         if (ok)
         {
-            // Automatically back up minor profile preferences on first sign-in if no cloud backup exists yet.
+            // v15: no manual Sync Up / Sync Down buttons - on sign-in merge with the cloud bundle (if any) and push
+            // the merged result; after that an automatic two-way sync runs every day at 12:00 local time.
             try
             {
-                var existing = await _googleProfile.DownloadProfileAsync(CloudProfileBundleFileName, _disposeTokenSource.Token);
-                if (existing is not null)
-                    GoogleSyncStatus = "Cloud profile found — press Sync Down to restore or Sync Up to overwrite";
-                else
-                    await GoogleSyncUpAsync();
+                GoogleSyncStatus = "Syncing with your Google Drive…";
+                await GoogleSyncDownAsync();
+                await GoogleSyncUpAsync();
+                MarkCloudAutoSyncNow();
+                if (IsLoggedInGoogle)
+                {
+                    GoogleSyncStatus = $"Synced · {Profiles.Count} profile(s) backed up to your Google Drive";
+                    UpdateGoogleAutoSyncText();
+                }
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { AppLog.Warn("Post-login cloud check failed", ex); }
@@ -778,7 +809,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         GoogleUserName = "";
         GoogleUserEmail = "";
         GoogleStatus = "Signed out";
+        GoogleCardMessage = "";
         GoogleSyncStatus = "";
+        UpdateGoogleAutoSyncText();
     }
 
     private async Task GoogleSyncUpAsync()
@@ -1053,6 +1086,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         UnwireAlerts();
         DisposeAedi();
+        DisposeAip();
         RgbControl.Dispose();
         TaskManagerVm.Dispose();
         NetworkManagerVm.Dispose();
@@ -1276,6 +1310,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             AppLog.MinimumLevel = AppLogLevelIndex;
             AppLogRetentionIndex = _appSettings.LogRetentionDays switch { <= 3 => 0, >= 30 => 3, >= 14 => 2, _ => 1 };
             AppLog.RetentionDays = _appSettings.LogRetentionDays;
+            // v15: the dedicated stats/logs/metrics folder is applied before any log or history is written.
+            ApplyDiagnosticsFolderSettings();
             if (string.IsNullOrWhiteSpace(_appSettings.TelemetryInstallId))
                 _appSettings.TelemetryInstallId = TelemetryLogService.CreateAnonymousInstallId();
             RefreshLogs();
@@ -1811,7 +1847,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 var tickStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 await RefreshAsync();
 
-                int intervalMs = _isWindowVisible
+                // v15 perf: only poll at the full hardware cadence while FANZi is visible AND in front.
+                int intervalMs = _isWindowVisible && _isWindowActive
                     ? _appSettings.PollingIntervalSeconds * 1000
                     : _appSettings.ReducedPollingIntervalSeconds * 1000;
 
@@ -1823,11 +1860,14 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         catch (OperationCanceledException) { }
     }
 
-    /// <summary>Tasks / Network / Power / RAM panel cadence while the window is visible (2 updates per second).</summary>
-    internal static readonly TimeSpan LiveSyncInterval = TimeSpan.FromMilliseconds(500);
+    /// <summary>Tasks / Network / Power / RAM panel cadence while FANZi is the ACTIVE window (1 Hz; was 2 Hz).</summary>
+    internal static readonly TimeSpan LiveSyncInterval = TimeSpan.FromMilliseconds(1000);
 
-    /// <summary>Panel cadence while the main window is hidden (overlay RAM still updates).</summary>
-    internal static readonly TimeSpan LiveSyncHiddenInterval = TimeSpan.FromSeconds(2);
+    /// <summary>Panel cadence while the window is visible but in the background (behind a game / browser).</summary>
+    internal static readonly TimeSpan LiveSyncBackgroundInterval = TimeSpan.FromMilliseconds(2500);
+
+    /// <summary>Panel cadence while the main window is hidden or minimised (tray / overlay only).</summary>
+    internal static readonly TimeSpan LiveSyncHiddenInterval = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// v4.0.2 live-sync loop: every 0.5 s start one background collection of all registered panels (never two
@@ -1843,7 +1883,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             while (!token.IsCancellationRequested)
             {
                 var tickStart = System.Diagnostics.Stopwatch.GetTimestamp();
-                var interval = _isWindowVisible ? LiveSyncInterval : LiveSyncHiddenInterval;
+                // v15 perf: foreground 1 Hz, visible-but-unfocused 2.5 s, hidden/minimised 5 s.
+                var interval = !_isWindowVisible || _isWindowMinimized
+                    ? LiveSyncHiddenInterval
+                    : (_isWindowActive ? LiveSyncInterval : LiveSyncBackgroundInterval);
 
                 _liveCollect ??= LiveSyncHub.Shared.CollectAsync(token);
                 var pending = _liveCollect;
@@ -2174,6 +2217,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 HasCpuTempWarning = false;
                 CpuTempWarningMessage = string.Empty;
             }
+
+            // v15: Watchman (built-in Ai telemetry worker) watches temps, VRAM and RAM every 5 s.
+            ObserveWatchman(snapshot);
+            // v15: Watcher (local neuro-symbolic Ai worker) verifies temps / VRAM / RAM every 15 s.
+            ObserveWatcher(snapshot);
         }
         catch (OperationCanceledException) { }
         catch (ObjectDisposedException) when (_disposed) { }
@@ -2315,9 +2363,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Called on application exit before disposal: hands every controllable channel back to
-    /// automatic/BIOS control so no fan is left pinned at a manual duty after FANZi closes.
-    /// Bounded to a few seconds so a hung driver can't block exit.
+    /// Called on application exit / crash before disposal. v15.0.1: keeps every controllable channel spinning at a
+    /// safe software duty (fans >= 75 %, pumps 100 %) - it must NEVER hand a header to "automatic" on exit, because
+    /// LibreHardwareMonitor's SetDefault restored a 0 % PWM value on the Nuvoton NCT6799D and stopped the fans while
+    /// FANZi was closed / restarting. Bounded to a few seconds so a hung driver can't block exit.
     /// </summary>
     public void RestoreAutomaticControlOnExit()
     {
@@ -2327,25 +2376,27 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             .ToList();
         if (CpuFanCanControl && !string.IsNullOrEmpty(_cpuFanChannelId))
             channelIds.Add(_cpuFanChannelId);
+        // Any channel the service knows about (and therefore could have put into software mode) is included.
+        foreach (var channel in FanChannels.Where(c => c.CanControl || c.IsPump))
+            if (!channelIds.Contains(channel.Id, StringComparer.OrdinalIgnoreCase)) channelIds.Add(channel.Id);
 
         channelIds = channelIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (channelIds.Count == 0)
             return;
 
-        // The service runs each call on the thread pool, so waiting here can't deadlock the UI thread.
-        var tasks = channelIds
-            .Select(id => _hardwareMonitorService.RestoreAutomaticControlAsync(id, CancellationToken.None))
-            .ToArray();
         try
         {
-            if (!Task.WaitAll(tasks, TimeSpan.FromSeconds(3)))
-                AppLog.Warn("Restoring automatic fan control on exit timed out.");
-            else
-                AppLog.Info($"Automatic fan control restored on {channelIds.Count} channel(s).");
+            var hold = _hardwareMonitorService.ApplySafeExitHoldAsync(channelIds, CancellationToken.None);
+            if (!hold.Wait(TimeSpan.FromSeconds(3)))
+            {
+                AppLog.Warn("Safe fan hold on exit timed out.");
+                return;
+            }
+            AppLog.Info(HardwareMonitorService.DescribeSafeExitHold(hold.Result));
         }
-        catch (AggregateException ex)
+        catch (Exception ex)
         {
-            AppLog.Warn("Restoring automatic fan control on exit partly failed", ex.Flatten());
+            AppLog.Warn("Safe fan hold on exit failed", ex);
         }
     }
 

@@ -40,22 +40,31 @@ public static class PawnIoInstaller
         return c;
     }
 
-    /// <summary>True when the PawnIO driver service is registered on this PC.</summary>
+    /// <summary>
+    /// True when the PawnIO driver device (ROOT\PAWNIO) is really present - not just a leftover service
+    /// registration. OpenRGB's pawnio_open() needs the PnP device; a registered-but-stopped/removed device
+    /// makes OpenRGB log "Could not open PawnIO" and hides all SMBus hardware (RGB RAM + motherboard headers).
+    /// </summary>
     public static bool IsInstalled
     {
         get
         {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return true; // not applicable
-            try
-            {
-                using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO");
-                if (key is not null) return true;
-            }
-            catch { /* fall through to the file check */ }
-
-            string sys = Environment.GetFolderPath(Environment.SpecialFolder.System);
-            return File.Exists(Path.Combine(sys, "drivers", "PawnIO.sys"));
+            return IsDevicePresent();
         }
+    }
+
+    /// <summary>True when the PawnIO software device node exists (HKLM\SYSTEM\CurrentControlSet\Enum\ROOT\PAWNIO).</summary>
+    public static bool IsDevicePresent()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return true;
+        try
+        {
+            using var dev = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\ROOT\PAWNIO");
+            if (dev is not null && dev.SubKeyCount > 0) return true;
+        }
+        catch { /* fall through */ }
+        return false;
     }
 
     /// <summary>Outcome of an install attempt.</summary>
@@ -69,8 +78,10 @@ public static class PawnIoInstaller
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return new Result(true, false, "PawnIO is only needed on Windows");
-        if (IsInstalled)
+        if (IsInstalled && IsDevicePresent())
             return new Result(true, false, "PawnIO is already installed");
+        // v15 fix: a stale service registration without the ROOT\PAWNIO device used to look "installed" and
+        // blocked the repair. The setup below re-creates the device (and updates the driver when needed).
 
         string dir = Path.Combine(Path.GetTempPath(), "fanzi-pawnio");
         string setup = Path.Combine(dir, "PawnIO_setup.exe");
@@ -111,8 +122,8 @@ public static class PawnIoInstaller
                 return new Result(false, false, $"PawnIO setup failed (code {code})");
 
             return IsInstalled
-                ? new Result(true, false, "PawnIO installed")
-                : new Result(false, false, "PawnIO setup finished but the driver is not registered");
+                ? new Result(true, false, "PawnIO installed - restarting OpenRGB to detect RGB RAM and motherboard headers")
+                : new Result(false, false, "PawnIO setup finished but the ROOT\\PAWNIO device was not created (reboot Windows and turn RGB on again)");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

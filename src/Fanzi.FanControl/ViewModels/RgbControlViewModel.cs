@@ -48,8 +48,33 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
     // Frame counter for throttling hardware sends.
     private int _frameCounter;
 
+    // v15 perf: last time a frame was rendered, so the 33 ms loop can idle at ~10 fps while FANZi is
+    // hidden/behind another window (typing FX still runs at the full rate).
+    private double _lastRenderedAt;
+    private const double BackgroundFrameIntervalSeconds = 0.10;
+    private const int HardwareSendEveryNthBackground = 2;
+
     // 1 while a hardware frame is being written (see OnTimerTick).
     private int _frameInFlight;
+
+    // v15.0.1: RGB Studio feedback. The preview orb only repaints when its colour really changed (and only
+    // while the RGB tab is on screen); Studio button clicks push their colour on a background task so the
+    // UI thread never waits for OpenRGB / MAXSUN Sync / a slow SMBus RAM write.
+    private RgbColor _lastPreviewPosted = new(255, 255, 255);
+    private double _lastPreviewPostedAt = -1;
+    private bool _hasPreviewPosted;
+
+    // True while the RGB tab is the selected tab (set by MainWindowViewModel).
+    public bool IsRgbPageVisible { get; set; }
+
+    private readonly object _pushSync = new();
+    private RgbColor _pendingPushColor;
+    private bool _pushHasPending;
+    private bool _pushRunning;
+
+    // Test RGB pauses the frame loop and is cancelled by any other user lighting choice.
+    private CancellationTokenSource? _testRgbCts;
+    private int _testRgbActive;
 
     // Current device list (populated after connect).
     private int _deviceCount = 1;
@@ -365,7 +390,7 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
 
         ConnectCommand    = new AsyncRelayCommand(ConnectAsync);
         DisconnectCommand = new RelayCommand(DisconnectFromServer);
-        ApplyThemeCommand = new RelayCommand<RgbThemePreset>(p => { TakeManualControl(); ApplyTheme(p); });
+        ApplyThemeCommand = new RelayCommand<RgbThemePreset>(p => { StopRgbTest(); TakeManualControl(); ApplyTheme(p); });
         StartServerCommand = new AsyncRelayCommand(StartServerAsync);
         StopServerCommand  = new RelayCommand(StopServer);
         InstallOpenRgbCommand = new AsyncRelayCommand(InstallOpenRgbAsync);
@@ -861,7 +886,18 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
 
     private void OnTimerTick(object? sender, ElapsedEventArgs e)
     {
+        // v15.0.1: Test RGB owns the hardware while it cycles colours (it sets the preview itself).
+        if (Volatile.Read(ref _testRgbActive) != 0) return;
+
         double elapsed = _stopwatch.Elapsed.TotalSeconds;
+
+        // v15 perf: full 30 fps only while FANZi is in front (or while the user is typing for Typing FX).
+        // Hidden in the tray / behind a game the lighting still animates, just at ~10 fps, and the UI
+        // preview properties (which keep the hidden Avalonia window busy) are not touched at all.
+        bool typing = TypingFxActive(elapsed);
+        bool interactive = UiActivity.IsInteractive;
+        if (!interactive && !typing && elapsed - _lastRenderedAt < BackgroundFrameIntervalSeconds) return;
+        _lastRenderedAt = elapsed;
 
         // Use hardware-reactive data only when the toggle is on (AI scenes always see the sensors).
         bool reactive = HardwareReactiveEnabled || _aiOverride is not null;
@@ -874,17 +910,27 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
 
         RgbColor color = TickLook(elapsed, 0, Math.Max(1, _deviceCount), cpuTemp, gpuTemp, cpuLoad);
 
-        // Update UI preview (Avalonia requires Dispatcher for property changes).
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        // v15.0.1: repaint the UI preview only when its colour actually changed, at most ~22 fps, and only
+        // while the RGB tab is the visible tab. A static colour costs zero UI work; RGB Studio stays snappy.
+        if (UiActivity.MainVisible && IsRgbPageVisible
+            && (!_hasPreviewPosted || color != _lastPreviewPosted)
+            && elapsed - _lastPreviewPostedAt >= 0.045)
         {
-            PreviewColor = color;
-            PreviewHex   = color.ToHex();
-        });
+            _hasPreviewPosted = true;
+            _lastPreviewPosted = color;
+            _lastPreviewPostedAt = elapsed;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (Volatile.Read(ref _testRgbActive) != 0) return;
+                PreviewColor = color;
+                PreviewHex   = color.ToHex();
+            });
+        }
 
-        // 4.3 Typing FX: while keystroke effects are alive, every frame (33 ms) goes to the hardware — rings and
+        // 4.3 Typing FX: while keystroke effects are alive, every frame (33 ms) goes to the hardware - rings and
         // beams need the full rate on USB/HID devices; SMBus RAM is rate-limited inside the service.
         _frameCounter++;
-        if (TypingFxActive(elapsed))
+        if (typing)
         {
             if (RgbEnabled && _rgbService.IsConnected && _identifyingDevice < 0
                 && Interlocked.CompareExchange(ref _frameInFlight, 1, 0) == 0)
@@ -896,8 +942,8 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
         }
 
         // Send to hardware every Nth frame to avoid overwhelming OpenRGB.
-        // Gated on RgbEnabled — when user toggles off, frames stop reaching hardware.
-        if (_frameCounter >= HardwareSendEveryNth)
+        // Gated on RgbEnabled - when user toggles off, frames stop reaching hardware.
+        if (_frameCounter >= (interactive ? HardwareSendEveryNth : HardwareSendEveryNthBackground))
         {
             _frameCounter = 0;
             // v4: one frame in flight at most. v3 queued a new frame task every 100 ms even when OpenRGB was
@@ -1162,10 +1208,66 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
         SyncSecondarySliders();
     }
 
-    [RelayCommand]
-    private void ApplyStudioScene(string? scene)
+    /// <summary>Cancels a running Test RGB so the user's next lighting choice is not overwritten by the test colours.</summary>
+    private void StopRgbTest()
     {
-        if (string.IsNullOrWhiteSpace(scene)) return;
+        var cts = Interlocked.Exchange(ref _testRgbCts, null);
+        try { cts?.Cancel(); } catch { }
+        Interlocked.Exchange(ref _testRgbActive, 0);
+    }
+
+    /// <summary>
+    /// Pushes one look colour to every device on a background task (latest colour wins, one push in flight).
+    /// This is what makes Studio / global colour clicks act immediately without ever blocking the UI thread -
+    /// previously the click only changed properties and waited for the frame loop, which can be stuck behind a
+    /// slow SMBus / OpenRGB write.
+    /// </summary>
+    private void QueueHardwareColorPush(RgbColor color)
+    {
+        lock (_pushSync)
+        {
+            _pendingPushColor = color;
+            _pushHasPending = true;
+            if (_pushRunning) return;
+            _pushRunning = true;
+        }
+        _ = Task.Run(PushHardwareColorLoopAsync);
+    }
+
+    private async Task PushHardwareColorLoopAsync()
+    {
+        while (true)
+        {
+            RgbColor color;
+            lock (_pushSync)
+            {
+                if (!_pushHasPending) { _pushRunning = false; return; }
+                color = _pendingPushColor;
+                _pushHasPending = false;
+            }
+            if (!RgbEnabled || !_rgbService.IsConnected || Volatile.Read(ref _testRgbActive) != 0) continue;
+            try { await _rgbService.SetAllDevicesColorAsync(color, _cts.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return; }
+            catch (Exception ex) { LogFrameFailure(ex); }
+        }
+    }
+
+    /// <summary>Colour to push for the current look right now (same maths the frame loop uses).</summary>
+    private RgbColor CurrentLookColor()
+    {
+        var look = FrameParameters();
+        double elapsed = _stopwatch.Elapsed.TotalSeconds;
+        bool reactive = HardwareReactiveEnabled || _aiOverride is not null;
+        return TickLook(elapsed, 0, Math.Max(1, _deviceCount),
+            reactive ? _cpuTempC : null, reactive ? _gpuTempC : null, reactive ? _cpuLoadPct : null);
+    }
+
+    [RelayCommand]
+    private Task ApplyStudioScene(string? scene)
+    {
+        if (string.IsNullOrWhiteSpace(scene)) return Task.CompletedTask;
+        StopRgbTest();
+        TakeManualControl();
         switch (scene)
         {
             case "IonityCyan":
@@ -1202,6 +1304,8 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
         SyncPrimarySliders();
         SyncSecondarySliders();
         AiLightingStatus = $"Studio Scene active: {scene} — pushed live to all connected RGB devices.";
+        QueueHardwareColorPush(CurrentLookColor());
+        return Task.CompletedTask;
     }
 
     // ── Slider ↔ colour sync ──────────────────────────────────────────────────
@@ -1213,10 +1317,13 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
     public void OnPrimarySliderChanged()
     {
         if (_updatingPrimary) return;
+        var next = new RgbColor((byte)PrimaryR, (byte)PrimaryG, (byte)PrimaryB);
+        if (next == PrimaryColor) return; // SyncPrimarySliders / Studio button already set this colour
+        StopRgbTest();
         PauseAmbientForManualLook();
         _updatingPrimary = true;
-        PrimaryColor     = new RgbColor((byte)PrimaryR, (byte)PrimaryG, (byte)PrimaryB);
-        PrimaryHex       = PrimaryColor.ToHex();
+        PrimaryColor     = next;
+        PrimaryHex       = next.ToHex();
         _updatingPrimary = false;
     }
 
@@ -1240,10 +1347,13 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
     public void OnSecondarySliderChanged()
     {
         if (_updatingSecondary) return;
+        var next = new RgbColor((byte)SecondaryR, (byte)SecondaryG, (byte)SecondaryB);
+        if (next == SecondaryColor) return;
+        StopRgbTest();
         PauseAmbientForManualLook();
         _updatingSecondary = true;
-        SecondaryColor     = new RgbColor((byte)SecondaryR, (byte)SecondaryG, (byte)SecondaryB);
-        SecondaryHex       = SecondaryColor.ToHex();
+        SecondaryColor     = next;
+        SecondaryHex       = next.ToHex();
         _updatingSecondary = false;
     }
 
@@ -1387,30 +1497,53 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        StopRgbTest();
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        Interlocked.Exchange(ref _testRgbCts, cts);
+        Interlocked.Exchange(ref _testRgbActive, 1);
+
         ConnectionStatus = "AEDi: Testing RGB — cycling colours on all devices...";
         RgbColor[] testColors = [RgbColor.Red, RgbColor.Green, RgbColor.Blue, RgbColor.White, RgbColor.Black];
 
-        foreach (var color in testColors)
+        try
         {
-            try
+            foreach (var color in testColors)
             {
-                await _rgbService.SetAllDevicesColorAsync(color, _cts.Token);
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                {
-                    PreviewColor = color;
-                    PreviewHex = color.ToHex();
-                });
-                await Task.Delay(600, _cts.Token);
+                cts.Token.ThrowIfCancellationRequested();
+                // Runs inside the service on the thread pool - the UI thread is never blocked, even when a
+                // slow SMBus device (RGB RAM) takes a moment to accept the colour.
+                await _rgbService.SetAllDevicesColorAsync(color, cts.Token);
+                _hasPreviewPosted = true;
+                _lastPreviewPosted = color;
+                _lastPreviewPostedAt = _stopwatch.Elapsed.TotalSeconds;
+                PreviewColor = color;
+                PreviewHex = color.ToHex();
+                await Task.Delay(600, cts.Token);
             }
-            catch (OperationCanceledException) { return; }
-            catch { break; }
+            ConnectionStatus = $"AEDi: RGB test complete — {Devices.Count} device(s)";
         }
-
-        ConnectionStatus = $"AEDi: RGB test complete — {Devices.Count} device(s)";
+        catch (OperationCanceledException)
+        {
+            if (!_cts.IsCancellationRequested)
+                ConnectionStatus = "AEDi: RGB test stopped — your lighting choice is live.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("RGB test failed", ex);
+            ConnectionStatus = $"AEDi: RGB test failed — {ex.Message}";
+        }
+        finally
+        {
+            var current = Interlocked.CompareExchange(ref _testRgbCts, null, cts);
+            if (ReferenceEquals(current, cts))
+                Interlocked.Exchange(ref _testRgbActive, 0);
+            cts.Dispose();
+        }
     }
 
     public void Dispose()
     {
+        StopRgbTest();
         _timer.Stop();
         _timer.Dispose();
         DisposeTypingFx();

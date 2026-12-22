@@ -136,8 +136,19 @@ public sealed class AppMasterService
 
     public static (bool Succeeded, string Message) LaunchUninstaller(InstalledAppInfo app)
     {
+        var (ok, message, process) = StartUninstaller(app);
+        process?.Dispose();
+        return (ok, message);
+    }
+
+    /// <summary>
+    /// Starts the vendor uninstaller and, when it is a Windows Installer (msiexec) package, returns the process so
+    /// bulk uninstall can wait for one wizard to finish before opening the next. Never deletes anything itself.
+    /// </summary>
+    public static (bool Succeeded, string Message, Process? Process) StartUninstaller(InstalledAppInfo app)
+    {
         if (string.IsNullOrWhiteSpace(app.UninstallString))
-            return (false, $"No uninstaller command registered for '{app.DisplayName}'.");
+            return (false, $"No uninstaller command registered for '{app.DisplayName}'.", null);
 
         try
         {
@@ -145,17 +156,18 @@ public sealed class AppMasterService
             if (cmd.StartsWith("MsiExec", StringComparison.OrdinalIgnoreCase))
             {
                 var args = cmd.Length > 11 ? cmd[cmd.IndexOf(' ')..].Trim() : "";
-                Process.Start(new ProcessStartInfo("msiexec.exe", args) { UseShellExecute = true });
+                Process? p = Process.Start(new ProcessStartInfo("msiexec.exe", args) { UseShellExecute = true });
+                return (true, $"Launched uninstaller for '{app.DisplayName}'. Click 'Leftovers' after it finishes.", p);
             }
             else
             {
                 Process.Start(new ProcessStartInfo("cmd.exe", $"/c start \"\" {cmd}") { UseShellExecute = false, CreateNoWindow = true });
+                return (true, $"Launched uninstaller for '{app.DisplayName}'. Click 'Leftovers' after it finishes.", null);
             }
-            return (true, $"Launched uninstaller for '{app.DisplayName}'. Click 'Scan Leftovers' after it finishes.");
         }
         catch (Exception ex)
         {
-            return (false, $"Could not launch uninstaller: {ex.Message}");
+            return (false, $"Could not launch uninstaller: {ex.Message}", null);
         }
     }
 

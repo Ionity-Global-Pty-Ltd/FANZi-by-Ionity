@@ -67,21 +67,20 @@
             <Panel>
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" Margin="14,0" VerticalAlignment="Center">
-                    <!-- v11.2: larger flagship IONITY logo at its true 3:2 aspect ratio (92×62 inside a soft 104×84 halo) -->
+                    <!-- v11.2: larger flagship IONITY logo at its true 3:2 aspect ratio (92×62) -->
                     <Panel Width="94" Height="64" VerticalAlignment="Center">
-                        <Ellipse Width="104" Height="84" Margin="-5,-10" Fill="{StaticResource LogoGlow}" Opacity="1.0"
-                                 IsHitTestVisible="False" Effect="blur(14)"/>
+                        <!-- v15.0.1: no glow halo behind the IONITY wordmark (it came back when the blur pass was removed) -->
                         <Image Source="/Assets/ionity-logo.png" Width="92" Height="62" Stretch="Uniform" Opacity="1.0"
                                RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Panel>
                     <Image Source="/Assets/fanzi-icon.png" Width="26" Height="26" Opacity="0.98" VerticalAlignment="Center"
                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     <TextBlock Text="FANZi by IONITY" FontSize="18" FontWeight="Black" Foreground="{StaticResource AccentGradient}" VerticalAlignment="Center"/>
-                    <Border CornerRadius="6" Background="#121E36" BorderBrush="#233960" BorderThickness="1" Padding="7,1.5" VerticalAlignment="Center">
+                    <Border x:Name="TitleVersionBadge" CornerRadius="6" Background="#121E36" BorderBrush="#233960" BorderThickness="1" Padding="7,1.5" VerticalAlignment="Center">
                         <TextBlock Text="{x:Static services:AppVersion.ShortLabel}" FontSize="10" FontWeight="Bold" Foreground="#7A9EC8"/>
                     </Border>
                     <Button Content="ionity.co.za ↗" Command="{Binding OpenIonityWebsiteCommand}" CommandParameter="home"
-                            Classes="ghost" Padding="8,2.5" CornerRadius="7" FontSize="10" FontWeight="SemiBold" Foreground="#93C5FD" VerticalAlignment="Center"
+                            x:Name="TitleWebsiteButton" Classes="ghost" Padding="8,2.5" CornerRadius="7" FontSize="10" FontWeight="SemiBold" Foreground="#93C5FD" VerticalAlignment="Center"
                             ToolTip.Tip="Open Ionity Global Official Portal (https://www.ionity.co.za)"/>
                     <Button x:Name="UpdateBadge" IsVisible="{Binding IsUpdateAvailable}" Command="{Binding ShowUpdatesCommand}"
                             ToolTip.Tip="{Binding UpdateTooltip}" Content="{Binding UpdateBadgeText}"
@@ -174,7 +173,7 @@
                 <!-- Pulsing glow behind the logo (animation in FanziTheme: Border.loading Ellipse.logo-pulse) -->
                 <Panel Width="200" HorizontalAlignment="Center">
                     <Ellipse Classes="logo-pulse" Width="300" Height="300" Margin="-50" Fill="{StaticResource LogoGlow}"
-                             IsHitTestVisible="False" Effect="blur(24)"/>
+                             IsHitTestVisible="False"/>
                     <Image Source="/Assets/fanzi-icon.png" Width="200" Opacity="0.98"
                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
                 </Panel>
@@ -2538,7 +2537,201 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- v12 Logs & Diagnostics — LOCAL ONLY: log level, retention, local telemetry, viewer -->
+                                <!-- v15: AiP - Artificial Intelligence Protection by Ionity Global (one-button protection, live progress, safe fixes, never deletes files) -->
+                                <Border x:Name="AipProtectionCard" Classes="card">
+                                    <StackPanel Spacing="12">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                <Border Classes="pill info" Padding="8,4" VerticalAlignment="Center">
+                                                    <TextBlock Text="AiP" FontSize="13" FontWeight="Black" Foreground="#FFB23E" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Spacing="1">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="AiP - Artificial Intelligence Protection" FontSize="16" FontWeight="Black" Foreground="#E8F0FF" VerticalAlignment="Center"/>
+                                                        <Border CornerRadius="7" Background="#2A1A05" BorderBrush="#8A5A12" BorderThickness="1" Padding="7,1.5" VerticalAlignment="Center">
+                                                            <TextBlock Text="BY IONITY GLOBAL" FontSize="9" FontWeight="Black" LetterSpacing="1" Foreground="#FBBF24"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="Automated driver &amp; Windows protection: crash forensics, registry, devices, live GPU / disk / network / memory holders, DISM + SFC. Safe fixes only - it never deletes files."
+                                                               Foreground="{StaticResource FanziTextMutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <Button x:Name="AipRunButton" Content="RUN AiP PROTECTION &amp; FIX" Command="{Binding RunAipProtectionCommand}" Classes="primary" Padding="13,7" FontSize="12" FontWeight="Black"
+                                                        ToolTip.Tip="Runs the complete AiP protection pass with live progress: where it is now and what it is doing. Safe repairs only; no files are deleted."/>
+                                                <Button Content="Stop" Command="{Binding StopAipProtectionCommand}" IsEnabled="{Binding IsAipRunning}" Classes="danger" Padding="11,7" FontSize="11" FontWeight="Bold"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <WrapPanel Orientation="Horizontal">
+                                            <CheckBox x:Name="AipDiagnosticsOnlyCheckBox" Content="Diagnostics only (read-only scan: crashes, drivers, DWM signature, live holders - no fixes)" IsChecked="{Binding AipDiagnosticsOnly, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}"
+                                                      FontSize="11" Foreground="#7DD3FC" Margin="0,0,14,0"
+                                                      ToolTip.Tip="Runs the diagnostics scan only: no registry writes, no repairs, no DISM/SFC, no VRAM hardening. Perfect for 'show me what is wrong right now'."/>
+                                            <CheckBox Content="Deep Windows repair (DISM component store + SFC /scannow, 5-20 min)" IsChecked="{Binding AipDeepScan, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}"
+                                                      FontSize="11" Foreground="#C8E0FA" Margin="0,0,14,0"/>
+                                            <CheckBox x:Name="AipVramHardeningCheckBox" Content="HARDEN VRAM (HwSchMode=1, TDR 10 s, MPO off, transparency off, block WU drivers; closes NVIDIA Overlay &amp; restarts Explorer)"
+                                                      IsChecked="{Binding AipVramHardening, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}" FontSize="11" Foreground="#FBBF24" Margin="0,0,14,0"
+                                                      ToolTip.Tip="Applies the GPU / VRAM hardening presets from the README: closes NVIDIA Overlay.exe, writes the six registry values, restarts explorer.exe and compares nvidia-smi before/after. Takes effect after a restart. No files are deleted."/>
+                                            <Button Content="Open AiP report" Command="{Binding OpenAipReportCommand}" IsEnabled="{Binding AipCanOpenReport}" Classes="ghost" Padding="10,4" FontSize="10.5" Margin="0,0,6,0"/>
+                                            <Button Content="Open AiP folder" Command="{Binding OpenAipFolderCommand}" Classes="ghost" Padding="10,4" FontSize="10.5"/>
+                                        </WrapPanel>
+
+                                        <!-- progress: how far, where it is now, what it is doing -->
+                                        <Border Background="#050B16" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="12,10">
+                                            <StackPanel Spacing="7">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                                    <TextBlock Grid.Column="0" Text="PROGRESS" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                    <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding AipProgressPercent}" Height="10" CornerRadius="5" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding AipProgressText}" FontSize="15" FontWeight="Black" Foreground="#FFB23E" VerticalAlignment="Center" MinWidth="48" TextAlignment="Right"/>
+                                                    <Border Grid.Column="3" CornerRadius="8" Background="#0D1E34" BorderBrush="{Binding AipVerdictColor}" BorderThickness="1" Padding="9,3" VerticalAlignment="Center" IsVisible="{Binding AipHasRun}">
+                                                        <TextBlock Text="{Binding AipVerdict}" FontSize="10" FontWeight="Black" Foreground="{Binding AipVerdictColor}"/>
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock x:Name="AipCurrentStepText" Text="{Binding AipCurrentStep}" Foreground="#E8F0FF" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock x:Name="AipStatusText" Text="{Binding AipStatus}" Foreground="#7DD3FC" FontSize="10.5" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding AipSummaryText}" Foreground="#34D399" FontSize="11" FontWeight="Bold" TextWrapping="Wrap"
+                                                           IsVisible="{Binding AipSummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- live step log: what it is doing right now -->
+                                        <Border Background="#050B16" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="8" MaxHeight="150">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" x:Name="AipLogScroll">
+                                                <ItemsControl ItemsSource="{Binding AipLogEntries}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding}" FontFamily="Consolas,monospace" FontSize="10" Foreground="#98B8DC" Margin="0,1" TextWrapping="Wrap"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </Border>
+
+                                        <!-- findings and fixes applied -->
+                                        <ItemsControl ItemsSource="{Binding AipFindings}" x:Name="AipFindingsList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:AipFindingVm">
+                                                    <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="9" Padding="10,7" Margin="0,0,0,5">
+                                                        <StackPanel Spacing="3">
+                                                            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                                                                <Border Grid.Column="0" CornerRadius="6" Padding="7,2" VerticalAlignment="Center" Background="#0D1E34" BorderBrush="{Binding ColorHex}" BorderThickness="1">
+                                                                    <TextBlock Text="{Binding SeverityText}" FontSize="9" FontWeight="Black" Foreground="{Binding ColorHex}"/>
+                                                                </Border>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Area}" FontSize="9.5" FontWeight="Bold" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="#E8F0FF" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#98B8DC" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Recommendation}" FontSize="10.5" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding FixLine}" FontSize="10.5" FontWeight="SemiBold" Foreground="#34D399" TextWrapping="Wrap" IsVisible="{Binding HasFix}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- v15: WATCHMAN - built-in Ai telemetry worker (tray notifications on/off) -->
+                                <Border x:Name="WatchmanCard" Classes="card">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                <Border Classes="pill info" Padding="8,4" VerticalAlignment="Center">
+                                                    <TextBlock Text="W" FontSize="14" FontWeight="Black" Foreground="#34D399" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Spacing="1">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="Watchman - built-in Ai telemetry worker" FontSize="16" FontWeight="Black" Foreground="#E8F0FF" VerticalAlignment="Center"/>
+                                                        <Border CornerRadius="7" Background="#0A2419" BorderBrush="#1C6E4E" BorderThickness="1" Padding="7,1.5" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding WatchmanBadgeText}" FontSize="9" FontWeight="Black" LetterSpacing="1" Foreground="{Binding WatchmanBadgeColor}"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding WatchmanStatus}" Foreground="{StaticResource FanziTextMutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                                <CheckBox x:Name="WatchmanEnabledCheckBox" Content="Watchman on" IsChecked="{Binding WatchmanEnabled, Mode=TwoWay}" FontSize="11.5" FontWeight="SemiBold" Foreground="#C8E0FA"/>
+                                                <CheckBox x:Name="WatchmanTrayCheckBox" Content="Tray notifications" IsChecked="{Binding WatchmanTrayNotifications, Mode=TwoWay}" IsEnabled="{Binding WatchmanEnabled}"
+                                                          FontSize="11.5" FontWeight="SemiBold" Foreground="#C8E0FA" ToolTip.Tip="Watchman warns about high CPU/GPU temperature, VRAM exhaustion and RAM pressure via the tray (window hidden) or an in-app toast (window visible). Off = silent."/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Background="#050B16" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="10,7">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Text="{Binding WatchmanReadingText}" Foreground="#7EA3CC" FontSize="10.5" FontFamily="Consolas,monospace" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding WatchmanLastAlertText}" Foreground="#FBBF24" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                           IsVisible="{Binding WatchmanLastAlertText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- v15: VRAM GUARD - native self-healing watchdog (ported from Install-Ionity-VRAM-Guard.ps1) -->
+                                        <Border Background="#050B16" BorderBrush="#25406B" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                                        <TextBlock Text="VRAM GUARD" Classes="label-caps" FontSize="10.5" Foreground="#F472B6"/>
+                                                        <TextBlock Text="SELF-HEALING WATCHDOG" FontSize="9" FontWeight="Black" LetterSpacing="1" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                                                        <CheckBox x:Name="VramGuardEnabledCheckBox" Content="Guard on" IsChecked="{Binding VramGuardEnabled, Mode=TwoWay}" FontSize="11" Foreground="#C8E0FA"/>
+                                                        <CheckBox x:Name="VramGuardAutoHealCheckBox" Content="Auto-heal" IsChecked="{Binding VramGuardAutoHeal, Mode=TwoWay}" IsEnabled="{Binding VramGuardEnabled}" FontSize="11" Foreground="#C8E0FA"
+                                                                  ToolTip.Tip="Closes respawned NVIDIA Overlay, restarts explorer.exe above 600 MB VRAM and respawns dwm.exe above 1800 MB (30 min cooldown). Off = warnings only."/>
+                                                        <Button x:Name="OpenVramGuardLogButton" Content="Open guard log" Command="{Binding OpenVramGuardLogCommand}" Classes="ghost" Padding="8,3" FontSize="10"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <TextBlock Text="{Binding TaskManagerVm.VramGuardStatus}" FontSize="10.5" Foreground="#9BB7D8" TextWrapping="Wrap" FontFamily="Consolas,monospace"/>
+                                                <TextBlock Text="{Binding TaskManagerVm.VramGuardLastEvent}" FontSize="10.5" Foreground="#FBBF24" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                           IsVisible="{Binding TaskManagerVm.VramGuardLastEvent, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                <TextBlock Text="Every 30 s: closes respawned NVIDIA Overlay, restarts explorer.exe above 600 MB VRAM, respawns dwm.exe above 1800 MB (30 min cooldown), logs HIGH-VRAM above 8500 MB to gpu\vram_guard.log. Nothing else is touched." FontSize="10" Foreground="#5A7899" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- v15: WATCHER — local neuro-symbolic AI worker (AI/Watcher: attention+GRU cell + exact rational verifier, guardrails, stripped usage capture) -->
+                                <Border x:Name="WatcherCard" Classes="card">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                <Border Classes="pill info" Padding="8,4" VerticalAlignment="Center">
+                                                    <TextBlock Text="W" FontSize="14" FontWeight="Black" Foreground="#A78BFA" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Spacing="1">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="Watcher — local neuro-symbolic Ai worker" FontSize="16" FontWeight="Black" Foreground="#E8F0FF" VerticalAlignment="Center"/>
+                                                        <Border CornerRadius="7" Background="#120F2A" BorderBrush="#4C3FB5" BorderThickness="1" Padding="7,1.5" VerticalAlignment="Center">
+                                                            <TextBlock x:Name="WatcherBadgeTextBlock" Text="{Binding WatcherBadgeText}" FontSize="9" FontWeight="Black" LetterSpacing="1" Foreground="{Binding WatcherSeverityColor}"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding WatcherStatusText}" Foreground="{StaticResource FanziTextMutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <Button x:Name="RunWatcherNowButton" Content="Analyse now" Command="{Binding RunWatcherNowCommand}" Classes="ghost" Padding="10,5" FontSize="10.5"
+                                                        ToolTip.Tip="Run Watcher immediately on the latest telemetry frame"/>
+                                                <Button x:Name="OpenWatcherFolderButton" Content="Open Watcher folder" Command="{Binding OpenWatcherFolderCommand}" Classes="ghost" Padding="10,5" FontSize="10.5"
+                                                        ToolTip.Tip="Open the local stripped usage capture (observations.jsonl + usage-YYYYMMDD.json)"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Background="#050B16" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                                            <StackPanel Spacing="5">
+                                                <TextBlock x:Name="WatcherHeadlineText" Text="{Binding WatcherHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="{Binding WatcherSeverityColor}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding WatcherRelationText}" FontSize="10" FontFamily="Consolas,monospace" Foreground="#9BB7D8" TextWrapping="Wrap"
+                                                           IsVisible="{Binding WatcherRelationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                <ItemsControl ItemsSource="{Binding WatcherClaims}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding}" FontSize="10.5" Foreground="#98B8DC" TextWrapping="Wrap" Margin="0,1"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Text="{Binding WatcherActionText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#34D399" TextWrapping="Wrap"
+                                                           IsVisible="{Binding WatcherActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- v12 Logs & Diagnostics - LOCAL ONLY: log level, retention, local telemetry, viewer -->
                                 <Border x:Name="LogsTelemetryCard" Classes="card">
                                     <StackPanel Spacing="12">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
@@ -2596,6 +2789,43 @@
                                             <ToggleSwitch Grid.Column="1" x:Name="LocalTelemetryToggle" IsChecked="{Binding LocalTelemetryLogsEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                           AutomationProperties.Name="Local telemetry"/>
                                         </Grid>
+
+                                        <!-- v15: dedicated folder for every local stat, log and metric -->
+                                        <Border Background="#050B16" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="12,10">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="Dedicated stats, logs &amp; metrics folder" Foreground="#C8E0FA" FontSize="13" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="One folder for app logs, telemetry, network usage history, GPU samples and exports. Default: %APPDATA%\\FANZi."
+                                                                   Foreground="{StaticResource FanziTextMutedBrush}" FontSize="10.5" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                        <Button x:Name="ChangeDiagnosticsFolderButton" Content="Change Folder..." Command="{Binding ChangeDiagnosticsFolderCommand}" CommandParameter="{Binding $self}"
+                                                                Classes="primary" Padding="10,5" FontSize="11" FontWeight="Bold"/>
+                                                        <Button Content="Open" Command="{Binding OpenDiagnosticsFolderCommand}" Classes="ghost" Padding="10,5" FontSize="11"/>
+                                                        <Button Content="Reset to Default" Command="{Binding ResetDiagnosticsFolderCommand}" Classes="ghost" Padding="10,5" FontSize="11"
+                                                                IsEnabled="{Binding DiagnosticsFolderIsCustom}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0" Text="FOLDER" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                    <TextBox Grid.Column="1" Text="{Binding DiagnosticsFolderPath, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas,monospace" FontSize="11"
+                                                             Padding="8,4" Background="#08111F" BorderBrush="#1A2845"/>
+                                                </Grid>
+                                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+                                                    <TextBlock Grid.Column="0" Text="KEEP HISTORY" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                                                    <ComboBox Grid.Column="1" ItemsSource="{Binding DiagnosticsRetentionChoices}" SelectedIndex="{Binding DiagnosticsRetentionIndex, Mode=TwoWay}"
+                                                              MinWidth="150" FontSize="11" Padding="8,4" AutomationProperties.Name="Metric history retention"/>
+                                                    <WrapPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                                                        <CheckBox Content="Record network usage history (what / when / where)" IsChecked="{Binding NetworkUsageHistoryEnabled, Mode=TwoWay}"
+                                                                  FontSize="11" Foreground="#C8E0FA" VerticalAlignment="Center"/>
+                                                        <CheckBox Content="Record GPU process history" IsChecked="{Binding GpuUsageHistoryEnabled, Mode=TwoWay}"
+                                                                  FontSize="11" Foreground="#C8E0FA" VerticalAlignment="Center"/>
+                                                    </WrapPanel>
+                                                </Grid>
+                                                <TextBlock Text="{Binding DiagnosticsFolderStatus}" Foreground="#7DD3FC" FontSize="10.5" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
 
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
@@ -2726,7 +2956,7 @@
                                         <StackPanel Orientation="Horizontal" Spacing="14">
                                             <Panel Width="48" Height="48" VerticalAlignment="Center">
                                                 <Ellipse Width="72" Height="72" Margin="-12" Fill="{StaticResource LogoGlow}" Opacity="0.75"
-                                                         IsHitTestVisible="False" Effect="blur(10)"/>
+                                                         IsHitTestVisible="False"/>
                                                 <Image Source="/Assets/fanzi-icon.png" Width="48" Opacity="0.98"
                                                        RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                             </Panel>
@@ -2785,6 +3015,18 @@
                     </TabItem>
                 </TabControl>
                 </LayoutTransformControl>
+
+                <!-- v15: ONE clean main action pill for the current tab (Apply / Scan / Run) — ionity.co.za gradient -->
+                <Button x:Name="TabMainActionButton" Command="{Binding TabMainActionCommand}"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,18" ZIndex="30"
+                        Classes="tab-main-action" Padding="18,11" CornerRadius="26"
+                        ToolTip.Tip="{Binding TabMainActionHint}"
+                        AutomationProperties.Name="{Binding TabMainActionLabel}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <TextBlock Text="✦" FontSize="13" FontWeight="Black" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding TabMainActionLabel}" FontSize="12.5" FontWeight="Black" LetterSpacing="1.2" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
                 </Panel>
 
                 </Grid> <!-- End left content -->
@@ -2960,102 +3202,122 @@
                         </Grid>
                     </Border>
 
-                    <!-- Google Profile -->
+                    <!-- Google Profile: compact Cloud Sync card - a Google button when signed out, your Google account when signed in -->
                     <Border Grid.Row="2" Classes="card" CornerRadius="16" Padding="13,11">
-                        <StackPanel Spacing="6">
+                        <StackPanel Spacing="7">
                             <TextBlock Text="CLOUD SYNC" Classes="label-caps" FontSize="9" LetterSpacing="1.5"/>
 
-                            <!-- Logged out state -->
-                            <StackPanel IsVisible="{Binding !IsLoggedInGoogle}" Spacing="5">
-                                <Button Command="{Binding GoogleLoginCommand}"
-                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,7" FontSize="11">
-                                    <StackPanel Orientation="Horizontal" Spacing="7">
-                                        <Border Width="16" Height="16" CornerRadius="8" Background="#2563EB" VerticalAlignment="Center">
-                                            <TextBlock Text="G" FontSize="10" FontWeight="Black" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <TextBlock Text="Sign in with Google" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <!-- Logged out: just the Google button (no grey paragraphs) -->
+                            <StackPanel x:Name="GoogleSignedOutPanel" IsVisible="{Binding !IsLoggedInGoogle}" Spacing="6">
+                                <Button x:Name="GoogleSignInButton" Command="{Binding GoogleLoginCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,8" FontSize="12"
+                                        Background="#FFFFFF" Foreground="#141824" BorderBrush="#D6DAE4" BorderThickness="1" CornerRadius="999"
+                                        ToolTip.Tip="Sign in with your Google account">
+                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                        <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                            <Canvas Width="48" Height="48">
+                                                <Path Fill="#FFC107" Data="M43.6,20.5 H42 V20 H24 v8 h11.3 C33.7,32.7 29.2,36 24,36 c-6.6,0 -12,-5.4 -12,-12 s5.4,-12 12,-12 c3.1,0 5.9,1.2 8,3.1 l5.7,-5.7 C34.1,6.1 29.3,4 24,4 12.9,4 4,12.9 4,24 s8.9,20 20,20 20,-8.9 20,-20 c0,-1.3 -0.1,-2.4 -0.4,-3.5 z"/>
+                                                <Path Fill="#FF3D00" Data="M6.3,14.7 l6.6,4.8 C14.7,15.1 19,12 24,12 c3.1,0 5.9,1.2 8,3.1 l5.7,-5.7 C34.1,6.1 29.3,4 24,4 16.3,4 9.7,8.3 6.3,14.7 z"/>
+                                                <Path Fill="#4CAF50" Data="M24,44 c5.2,0 9.9,-2 13.4,-5.2 l-6.2,-5.2 C29.2,35.1 26.7,36 24,36 c-5.2,0 -9.6,-3.3 -11.3,-7.9 l-6.5,5 C9.5,39.6 16.2,44 24,44 z"/>
+                                                <Path Fill="#1976D2" Data="M43.6,20.5 H42 V20 H24 v8 h11.3 c-0.8,2.2 -2.2,4.2 -4.1,5.6 l6.2,5.2 C37,39.2 44,34 44,24 c0,-1.3 -0.1,-2.4 -0.4,-3.5 z"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                        <TextBlock Text="Sign in with Google" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="5">
-                                    <Button Grid.Column="0" Content="Import OAuth…" Command="{Binding ImportGoogleOAuthJsonCommand}" CommandParameter="{Binding $self}"
-                                            Classes="ghost" Padding="6,4" FontSize="9.5" ToolTip.Tip="Import google_oauth.json from Google Cloud Console"/>
+                                    <Button Grid.Column="0" Content="Import OAuth" Command="{Binding ImportGoogleOAuthJsonCommand}" CommandParameter="{Binding $self}"
+                                            Classes="ghost" Padding="6,3" FontSize="9" Opacity="0.7" ToolTip.Tip="Import google_oauth.json from Google Cloud Console"/>
                                     <Button Grid.Column="1" Content="Local Vault" Command="{Binding SaveLocalProfileVaultCommand}"
-                                            Classes="ghost" Padding="6,4" FontSize="9.5" ToolTip.Tip="Save minor profile snapshot locally right now"/>
+                                            Classes="ghost" Padding="6,3" FontSize="9" Opacity="0.7" ToolTip.Tip="Save minor profile snapshot locally right now"/>
                                 </Grid>
-                                <TextBlock Text="Saves only minor profile data (fan curves &amp; cooling preferences) in your private Google Drive app folder. Zero tracking or data collection."
-                                           FontSize="9.5" Foreground="#5B7DA6" TextWrapping="Wrap" LineHeight="13"/>
+                                <TextBlock x:Name="GoogleSignedOutMessage" Text="{Binding GoogleCardMessage}" FontSize="9.5" Foreground="#7EA3CC" TextWrapping="Wrap"
+                                           IsVisible="{Binding GoogleCardMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             </StackPanel>
 
-                            <!-- Logged in state -->
-                            <StackPanel IsVisible="{Binding IsLoggedInGoogle}" Spacing="5">
-                                <Border CornerRadius="9" Background="#0A2217" Padding="9,5" BorderBrush="#1C6E4E" BorderThickness="1">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding GoogleUserName}" FontSize="11" FontWeight="Bold" Foreground="#34D399"/>
-                                        <TextBlock Text="{Binding GoogleUserEmail}" FontSize="9.5" Foreground="#6C92B8"/>
-                                    </StackPanel>
+                            <!-- Logged in: your Google account -->
+                            <StackPanel x:Name="GoogleSignedInPanel" IsVisible="{Binding IsLoggedInGoogle}" Spacing="6">
+                                <Border CornerRadius="10" Background="#0A2217" Padding="9,7" BorderBrush="#1C6E4E" BorderThickness="1">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="16" Background="#FFFFFF" VerticalAlignment="Center">
+                                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Canvas Width="48" Height="48">
+                                                    <Path Fill="#FFC107" Data="M43.6,20.5 H42 V20 H24 v8 h11.3 C33.7,32.7 29.2,36 24,36 c-6.6,0 -12,-5.4 -12,-12 s5.4,-12 12,-12 c3.1,0 5.9,1.2 8,3.1 l5.7,-5.7 C34.1,6.1 29.3,4 24,4 12.9,4 4,12.9 4,24 s8.9,20 20,20 20,-8.9 20,-20 c0,-1.3 -0.1,-2.4 -0.4,-3.5 z"/>
+                                                    <Path Fill="#FF3D00" Data="M6.3,14.7 l6.6,4.8 C14.7,15.1 19,12 24,12 c3.1,0 5.9,1.2 8,3.1 l5.7,-5.7 C34.1,6.1 29.3,4 24,4 16.3,4 9.7,8.3 6.3,14.7 z"/>
+                                                    <Path Fill="#4CAF50" Data="M24,44 c5.2,0 9.9,-2 13.4,-5.2 l-6.2,-5.2 C29.2,35.1 26.7,36 24,36 c-5.2,0 -9.6,-3.3 -11.3,-7.9 l-6.5,5 C9.5,39.6 16.2,44 24,44 z"/>
+                                                    <Path Fill="#1976D2" Data="M43.6,20.5 H42 V20 H24 v8 h11.3 c-0.8,2.2 -2.2,4.2 -4.1,5.6 l6.2,5.2 C37,39.2 44,34 44,24 c0,-1.3 -0.1,-2.4 -0.4,-3.5 z"/>
+                                                </Canvas>
+                                            </Viewbox>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="GoogleAccountName" Text="{Binding GoogleUserName}" FontSize="12" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock x:Name="GoogleAccountEmail" Text="{Binding GoogleUserEmail}" FontSize="10" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Sign Out" Command="{Binding GoogleLogoutCommand}" Classes="ghost" Padding="8,3" FontSize="9.5" VerticalAlignment="Center"/>
+                                    </Grid>
                                 </Border>
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="5">
-                                    <Button Grid.Column="0" Content="↑ Sync Up" Command="{Binding GoogleSyncUpCommand}"
-                                            Padding="6,4" FontSize="9.5" Foreground="#60A5FA"/>
-                                    <Button Grid.Column="1" Content="↓ Sync Down" Command="{Binding GoogleSyncDownCommand}"
-                                            Padding="6,4" FontSize="9.5" Foreground="#60A5FA"/>
-                                </Grid>
-                                <Button Content="Sign Out" Command="{Binding GoogleLogoutCommand}" Classes="ghost"
-                                        Padding="8,3" FontSize="9.5" HorizontalAlignment="Left"/>
-                                <TextBlock Text="{Binding GoogleSyncStatus}" FontSize="9.5" Foreground="#688CB5" TextWrapping="Wrap"/>
+                                <!-- v15: no manual Sync Up / Sync Down — automatic two-way sync every day at 12:00 local -->
+                                <TextBlock x:Name="GoogleAutoSyncTextBlock" Text="{Binding GoogleAutoSyncText}" FontSize="9.5" Foreground="#7DD3FC" TextWrapping="Wrap"
+                                           IsVisible="{Binding GoogleAutoSyncText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text="{Binding GoogleSyncStatus}" FontSize="9.5" Foreground="#688CB5" TextWrapping="Wrap"
+                                           IsVisible="{Binding GoogleSyncStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             </StackPanel>
-
-                            <TextBlock x:Name="GoogleStatusText" Text="{Binding GoogleStatus}" FontSize="9.5" Foreground="#5A7EA6" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                 </Grid>
 
             </Grid>
 
-            <!-- ── LEFT-SIDE STUDIO ICON RAIL + STACKED 5-GROUP PULLOUT DRAWER (Enlarged 36px Card Inside Neon Frame, 20px Custom Icons) ── -->
+            <!-- v15: left studio icon rail - larger tap targets, grouped with thin separators, hover glow -->
             <Border x:Name="LeftStudioRail" IsVisible="{Binding !OmniVm.IsSidebarOpen}"
-                    ZIndex="48" HorizontalAlignment="Left" VerticalAlignment="Center" Width="36"
-                    Margin="6,10,0,18" Padding="3,7" CornerRadius="10"
-                    Background="#F2071122" BorderBrush="#2A4E88" BorderThickness="1"
-                    BoxShadow="0 8 24 0 #88000000, inset 0 1 0 0 #18FFFFFF">
-                <StackPanel Spacing="5" HorizontalAlignment="Center">
-                    <Button Command="{Binding OmniVm.ToggleSidebarCommand}" Padding="0" Width="30" Height="30"
-                            Background="{StaticResource AccentGradient}" CornerRadius="8"
+                    ZIndex="48" HorizontalAlignment="Left" VerticalAlignment="Center" Width="46"
+                    Margin="8,10,0,18" Padding="5,9" CornerRadius="14"
+                    Background="#F2081224" BorderBrush="#24457A" BorderThickness="1"
+                    BoxShadow="0 10 28 0 #99000000, inset 0 1 0 0 #1AFFFFFF">
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <Button Command="{Binding OmniVm.ToggleSidebarCommand}" Padding="0" Width="34" Height="34" CornerRadius="10"
+                            Background="{StaticResource AccentGradient}" BorderBrush="#7DD3FC" BorderThickness="1" Cursor="Hand"
                             ToolTip.Tip="Pull out the 5-Group IONITY Studios &amp; Tools Sidebar (All 27 Studios)">
-                        <TextBlock Text="▸" FontSize="14" FontWeight="Black" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <TextBlock Text="▸" FontSize="15" FontWeight="Black" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="format-master" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Format Master (USB / ISO)">
+
+                    <Border Classes="studio-rail-sep"/>
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="format-master" ToolTip.Tip="Format Master (USB / ISO)">
                         <Image Source="/Assets/Icons/ionity-tools.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="folder-tree" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Folder-Tree &amp; 7-Zip Studio">
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="folder-tree" ToolTip.Tip="Folder-Tree &amp; 7-Zip Studio">
                         <Image Source="/Assets/Icons/ionity-cleaner.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="network-advisor" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Network Advisor, Wi-Fi/BT &amp; DNS/.PCAP">
-                        <Image Source="/Assets/Icons/ionity-network.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="os-diagnostics" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="OS Diagnostics &amp; Auto-Fix">
-                        <Image Source="/Assets/Icons/ionity-aedi.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="bios" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="BIOS, UEFI &amp; TPM 2.0">
-                        <Image Source="/Assets/Icons/ionity-cpu.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="usb-debug" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="USB Port Debugger &amp; BLE GATT">
-                        <Image Source="/Assets/Icons/ionity-sensors.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="sleep-awake" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Sleep, Stay-Awake &amp; Phone Battery Lab">
-                        <Image Source="/Assets/Icons/ionity-power.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="clipboard" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Clipboard Viewer &amp; App Master">
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="clipboard" ToolTip.Tip="Clipboard Viewer &amp; App Master">
                         <Image Source="/Assets/Icons/ionity-tasks.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="screenshots" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Screenshots, Screens &amp; Resolution/DPI">
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="screenshots" ToolTip.Tip="Screenshots, Screens &amp; Resolution/DPI">
                         <Image Source="/Assets/Icons/ionity-gpu.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="antivirus-proxy" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Antivirus, Focus Lockout, Safe Mode &amp; BSOD">
+
+                    <Border Classes="studio-rail-sep"/>
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="network-advisor" ToolTip.Tip="Network Advisor, Wi-Fi/BT &amp; DNS/.PCAP">
+                        <Image Source="/Assets/Icons/ionity-network.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Button>
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="os-diagnostics" ToolTip.Tip="OS Diagnostics &amp; Auto-Fix">
+                        <Image Source="/Assets/Icons/ionity-aedi.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Button>
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="antivirus-proxy" ToolTip.Tip="Antivirus, Focus Lockout, Safe Mode &amp; BSOD">
                         <Image Source="/Assets/Icons/ionity-alerts.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Button>
-                    <Button Command="{Binding OpenLiveStudioCommand}" CommandParameter="gaming-hud" Classes="ghost" Padding="0" Width="30" Height="30" CornerRadius="8" Background="#101D34" BorderBrush="#1F3A64" BorderThickness="1" ToolTip.Tip="Gaming HUD, Auto-Profiles &amp; Drive Bench">
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="gaming-hud" ToolTip.Tip="Gaming HUD, Auto-Profiles &amp; Drive Bench">
                         <Image Source="/Assets/Icons/ionity-bench.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Button>
+
+                    <Border Classes="studio-rail-sep"/>
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="bios" ToolTip.Tip="BIOS, UEFI &amp; TPM 2.0">
+                        <Image Source="/Assets/Icons/ionity-cpu.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Button>
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="usb-debug" ToolTip.Tip="USB Port Debugger &amp; BLE GATT">
+                        <Image Source="/Assets/Icons/ionity-sensors.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Button>
+                    <Button Classes="studio-rail-btn" Command="{Binding OpenLiveStudioCommand}" CommandParameter="sleep-awake" ToolTip.Tip="Sleep, Stay-Awake &amp; Phone Battery Lab">
+                        <Image Source="/Assets/Icons/ionity-power.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Button>
                 </StackPanel>
             </Border>

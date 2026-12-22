@@ -81,6 +81,69 @@ public class GoogleOAuthTests
     }
 
     [Fact]
+    public void CallbackPage_Success_IsIonityThemed_WithAutoRedirectAndCloseLink()
+    {
+        string html = GoogleProfileService.BuildCallbackPage(true);
+
+        // ionity.co.za theme: #07080D dark canvas, Space Grotesk / Inter / JetBrains Mono, blue -> cyan -> violet gradient.
+        Assert.StartsWith("<!doctype html>", html);
+        Assert.Contains("#07080D", html);
+        Assert.Contains("#0079E3", html);
+        Assert.Contains("#00D2FF", html);
+        Assert.Contains("#7A5CFF", html);
+        Assert.Contains("Space Grotesk", html);
+        Assert.Contains("JetBrains Mono", html);
+        Assert.Contains("color-scheme:dark", html);
+        Assert.Contains("IONITY", html);
+        Assert.Contains("Policy 986 AED", html);
+        Assert.Contains("BUILDING TOMORROW, TODAY", html);
+        // Real outcome + close + auto-redirect.
+        Assert.Contains("signed in", html);
+        Assert.Contains("Signed in with Google", html);
+        Assert.Contains("click here to close", html);
+        Assert.Contains("window.close()", html);
+        Assert.Contains("window.location.replace", html);
+        Assert.Contains("https://ionity.co.za/?from=fanzi", html);
+        Assert.Contains("auto-redirects to ionity.co.za", html);
+        Assert.DoesNotContain("__HEADING__", html);
+        Assert.DoesNotContain("__MARK__", html);
+        Assert.DoesNotContain("__BUTTON__", html);
+        Assert.DoesNotContain("__HINT__", html);
+        Assert.DoesNotContain("__IONITY_URL__", html);
+    }
+
+    [Fact]
+    public void CallbackPage_Failure_ShowsEscapedDetail_AndStillClosesAndRedirects()
+    {
+        string html = GoogleProfileService.BuildCallbackPage(false, "invalid <b>client</b> & secret");
+
+        Assert.Contains("wasn't", html);
+        Assert.Contains("completed", html);
+        Assert.Contains("invalid &lt;b&gt;client&lt;/b&gt; &amp; secret", html);
+        Assert.DoesNotContain("<b>client</b>", html);
+        Assert.Contains("mark err", html);
+        Assert.Contains("click here to close", html);
+        Assert.Contains("https://ionity.co.za/?from=fanzi", html);
+        Assert.DoesNotContain("__DETAIL__", html);
+    }
+
+    [Theory]
+    [InlineData("invalid_request: client_secret is missing.", "Import OAuth")]
+    [InlineData("invalid_client: Unauthorized", "Import OAuth")]
+    [InlineData("invalid_grant: Bad Request", "Google sign-in expired")]
+    [InlineData("redirect_uri_mismatch", "Desktop app client")]
+    public void FriendlyTokenError_ExplainsCommonGoogleRejections(string raw, string expected)
+    {
+        string? friendly = GoogleProfileService.FriendlyTokenError(raw);
+        Assert.NotNull(friendly);
+        Assert.Contains(expected, friendly);
+    }
+
+    [Fact]
+    public void FriendlyTokenError_UnknownError_IsLeftToTheRawMessage()
+        => Assert.Null(GoogleProfileService.FriendlyTokenError("some_other_error: details"));
+
+    [Fact]
     public void SavedToken_RoundTripsAndKnowsWhenExpired()
     {
         var fresh = new GoogleToken("a", "r", 3600, DateTimeOffset.UtcNow);

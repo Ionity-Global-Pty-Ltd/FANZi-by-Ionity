@@ -43,7 +43,7 @@ public sealed class ThermalFrame : Control
     public const double GlowWidth = 7;
 
     /// <summary>Frame-rate cap for the running line.</summary>
-    public const double MaxFps = 50;
+    public const double MaxFps = 30;
 
     /// <summary>Spacing (px) between gradient samples along a straight edge.</summary>
     private const double SampleSpacing = 8;
@@ -291,10 +291,11 @@ public sealed class ThermalFrame : Control
 
     // ── Animation loop ──────────────────────────────────────────────────────
 
+    // v15 perf: only animate while FANZi is the ACTIVE window (a visible-but-unfocused window stays static).
     private bool ShouldAnimate =>
         IsAnimated && !MotionPreferences.ReduceMotion && IsVisible && _size.Width > 0 && _size.Height > 0
         && TopLevel.GetTopLevel(this) is { } top && top.IsVisible
-        && _window?.WindowState != WindowState.Minimized;
+        && _window is { IsActive: true, WindowState: not WindowState.Minimized };
 
     private void RequestTick()
     {
@@ -390,9 +391,9 @@ public sealed class ThermalFrame : Control
 
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == Window.WindowStateProperty || e.Property == IsVisibleProperty)
+        if (e.Property == Window.WindowStateProperty || e.Property == IsVisibleProperty || e.Property == Window.IsActiveProperty)
         {
-            _lastTick = null; // no catch-up jump after a restore
+            _lastTick = null; // no catch-up jump after a restore / reactivation
             _sinceDraw = TimeSpan.Zero;
             Refresh();
         }
