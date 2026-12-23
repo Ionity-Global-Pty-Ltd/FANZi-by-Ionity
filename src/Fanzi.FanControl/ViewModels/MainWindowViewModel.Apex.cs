@@ -689,6 +689,7 @@ public partial class MainWindowViewModel
             LinkBoardFansToVrmTemp = loaded.LinkBoardFansToVrmTemp;
             CpuCoolingBoostMode = string.IsNullOrWhiteSpace(loaded.CpuCoolingBoostMode) ? "Balanced" : loaded.CpuCoolingBoostMode;
             ActiveCoolingPolicy = loaded.ActiveCoolingPolicy;
+            ApplyCoolingCycleSettings(loaded.CoolingCycleIntervalMinutes, loaded.CoolingCycleAsNeeded);
             RgbControl.GlobalAnyBoardSyncEnabled = loaded.GlobalRgbAnyBoardSync;
             RgbControl.PersistGlobalAnyBoardSync = sync =>
             {

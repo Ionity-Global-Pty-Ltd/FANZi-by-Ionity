@@ -679,6 +679,29 @@
                                     </StackPanel>
                                 </Border>
 
+                                <!-- v15.0.4: COOLING CYCLES - 20 s full-system purge on interval / as needed / manually -->
+                                <Border Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="14,11">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="COOLING CYCLES · 20s FULL-SYSTEM PURGE" Classes="label-caps" FontSize="11"/>
+                                                <TextBlock Text="{Binding CoolingCycleStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding CoolingCycleNextText}" FontSize="9.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="{Binding CoolingCycleButtonText}" Command="{Binding RunCoolingCycleCommand}" IsEnabled="{Binding !IsCoolingCycleRunning}"
+                                                    Classes="primary" Padding="14,8" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Runs every controllable fan at 100% for 20 s - including headers currently on the BIOS Smart Fan curve - then restores your settings / BIOS control. Pumps stay on BIOS/firmware."/>
+                                        </Grid>
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding CoolingCycleProgress}" Height="6" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3" IsVisible="{Binding IsCoolingCycleRunning}"/>
+                                        <WrapPanel Orientation="Horizontal">
+                                            <TextBlock Text="SCHEDULE:" Classes="label-caps" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <ComboBox ItemsSource="{Binding CoolingCycleIntervalOptions}" SelectedIndex="{Binding CoolingCycleIntervalIndex, Mode=TwoWay}" MinWidth="130" FontSize="10.5" Padding="8,3" Margin="0,0,10,4"/>
+                                            <CheckBox Content="As needed (CPU ≥ 82°C / GPU ≥ 80°C)" IsChecked="{Binding CoolingCycleAsNeeded, Mode=TwoWay}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                                            <TextBlock Text="Pumps are never driven; every fan returns to its previous speed / BIOS curve after 20 s." FontSize="9.5" Foreground="#5A7899" VerticalAlignment="Center"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- Coach Recommendations -->
                                 <Border IsVisible="{Binding HasCoachRecommendations}" Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="16,10">
                                     <StackPanel Spacing="6">

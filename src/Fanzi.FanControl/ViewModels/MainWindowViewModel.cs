@@ -2066,6 +2066,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             HottestTempValue = hottest;
             // v15.0.2: dashboard Power / Daily / Network / Process pulse strip.
             UpdateDashboardPulse(snapshot);
+            // v15.0.4: scheduled / as-needed 20 s cooling cycles (safety net never throws).
+            RunPollStep("Cooling cycles", TickCoolingCycles);
 
             // 4.6 Autopilot: picks the curve for what the PC is doing (null when it is off).
             var autopilot = StepAutopilot(snapshot, hottest);

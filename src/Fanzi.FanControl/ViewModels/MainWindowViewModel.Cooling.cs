@@ -205,7 +205,14 @@ public partial class MainWindowViewModel
         PumpSummary = pumps.Count == 0
             ? "No pump detected yet — FANZi watches every channel; a pump shows up here within a minute."
             : "Detected: " + string.Join(", ", pumps.Select(p =>
-                $"{p.Name} ({(p.SpeedRpm is double r ? $"{r:F0} RPM" : "no RPM")}, found by {EvidenceText(p.Evidence)})")) + ".";
+            {
+                string text = $"{p.Name} ({(p.SpeedRpm is double r ? $"{r:F0} RPM" : "no RPM")}, found by {EvidenceText(p.Evidence)})";
+                string corsair = CoolingChannelClassifier.DescribePump(p.Name, p.HardwareSource);
+                if (corsair.Length > 0) return $"{text} — {corsair}";
+                if (p.Evidence == CoolingEvidence.RpmSignature)
+                    return $"{text} — steady high RPM looks like an AIO pump on this motherboard header (e.g. a Corsair 3-fan AIO); set its Role to Pump manually if this is a fan";
+                return text;
+            })) + ".";
 
         var system = fans.Where(f => f.Role == CoolingRole.SystemFan).ToList();
         var spinning = system.Where(f => f.SpeedRpm is > 0).Select(f => f.SpeedRpm!.Value).ToList();

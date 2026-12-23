@@ -5,6 +5,9 @@ using System.Threading.Tasks;
 
 namespace Fanzi.FanControl.Services;
 
+/// <summary>Result of a 20 s full-system cooling cycle.</summary>
+public sealed record CoolingCycleResult(bool Success, int Channels, string Message);
+
 public interface IHardwareMonitorService : IDisposable
 {
     /// <summary>Why sensor access failed to start (e.g. driver blocked); null when it started fine.</summary>
@@ -23,6 +26,14 @@ public interface IHardwareMonitorService : IDisposable
     /// </summary>
     Task<int> ApplySafeExitHoldAsync(System.Collections.Generic.IEnumerable<string> channelIds, CancellationToken cancellationToken = default)
         => Task.FromResult(0);
+
+    /// <summary>
+    /// v15.0.4 Cooling Cycle: runs every controllable fan (pump-protected channels excluded) at 100 % for
+    /// <paramref name="duration"/>, then restores each channel to its previous software duty or verified BIOS/auto
+    /// control. Works even when "Use BIOS fan settings" is on (takes the headers over briefly and hands them back).
+    /// </summary>
+    Task<CoolingCycleResult> RunCoolingCycleAsync(TimeSpan duration, CancellationToken cancellationToken = default)
+        => Task.FromResult(new CoolingCycleResult(false, 0, "Cooling cycles are not available on this platform."));
 
     /// <summary>
     /// 4.4: "Use BIOS fan settings". When true, fans on motherboard headers (Super IO / embedded controller) are left to

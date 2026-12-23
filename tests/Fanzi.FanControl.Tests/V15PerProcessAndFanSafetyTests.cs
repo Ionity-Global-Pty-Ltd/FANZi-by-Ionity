@@ -30,6 +30,36 @@ public sealed class V15PerProcessAndFanSafetyTests
         Assert.False(idle.CanEndProcess);
     }
 
+    [Theory]
+    [InlineData("Corsair iCUE LINK TITAN 360 RX", 3)]
+    [InlineData("Corsair Hydro H150i ELITE CAPELLIX", 3)]
+    [InlineData("Corsair Hydro H170i ELITE LCD", 3)]
+    [InlineData("Corsair Hydro H115i RGB PRO XT", 2)]
+    [InlineData("Corsair Hydro H100i RGB PLATINUM", 2)]
+    [InlineData("Corsair Hydro H60", 1)]
+    public void Corsair_AIO_radiator_fan_count_is_recognised(string model, int expected)
+        => Assert.Equal(expected, CoolingChannelClassifier.CorsairRadiatorFanCount(model));
+
+    [Fact]
+    public void Corsair_cooler_pump_is_identified_and_protected()
+    {
+        var c = CoolingChannelClassifier.Classify("Pump", "Cooler", "Corsair iCUE LINK TITAN 360 RX");
+        Assert.True(c.IsPump);
+        string text = CoolingChannelClassifier.DescribePump("Pump", "Corsair iCUE LINK TITAN 360 RX");
+        Assert.Contains("Corsair AIO", text);
+        Assert.Contains("3-fan radiator", text);
+        Assert.Equal("", CoolingChannelClassifier.DescribePump("Fan #3", "Nuvoton NCT6799D"));
+    }
+
+    [Fact]
+    public void Cooling_cycle_defaults_are_scheduled_every_hour_and_as_needed()
+    {
+        var s = new Fanzi.FanControl.Models.AppSettings();
+        Assert.Equal(60, s.CoolingCycleIntervalMinutes);
+        Assert.True(s.CoolingCycleAsNeeded);
+        Assert.Equal(20, MainWindowViewModel.CoolingCycleDurationSeconds);
+    }
+
     [Fact]
     public void Safe_exit_hold_never_parks_fans_at_zero()
     {

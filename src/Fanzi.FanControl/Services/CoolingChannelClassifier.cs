@@ -45,6 +45,7 @@ public static class CoolingChannelClassifier
         "kraken", "asetek", "ryujin", "ryuo", "eisbaer", "celsius", "liqtech", "coolit", "castle", "galahad",
         "waterforce", "coreliquid", "masterliquid", "hydroshift", "mystique", "nucleus", "capellix", "nautilus",
         "pump1", "pump2", "h60", "h80", "h100", "h100i", "h110", "h115", "h115i", "h150", "h150i", "h170", "h170i",
+        "capellix",
     };
 
     private static readonly string[] PumpPhrases =
@@ -123,9 +124,36 @@ public static class CoolingChannelClassifier
             "kraken", "hydro", "liquid", "aio", "asetek", "ryujin", "ryuo", "celsius", "eisbaer", "castle",
             "galahad", "hydroshift", "capellix", "nautilus", "h100", "h115", "h150", "h170", "waterforce",
             "coreliquid", "mag core", "masterliquid", "deepcool", "mystique", "thermalright", "frozen",
-            "arctic", "nucleus", "pure loop", "silent loop", "toughliquid", "frostflow"
+            "arctic", "nucleus", "pure loop", "silent loop", "toughliquid", "frostflow",
+            // v15.0.4: Corsair AIO (iCUE H-series, iCUE LINK TITAN / Commander) pumps
+            "corsair", "icue", "commander", "titan"
         };
         return marks.Any(m => h.Contains(m, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// v15.0.4: human description of a detected pump, with a Corsair AIO / radiator-fan-count hint when the name or
+    /// hardware points at a Corsair cooler (the user's Corsair 3-fan AIO). Returns "" for non-Corsair pumps.
+    /// </summary>
+    public static string DescribePump(string? name, string? hardwareName)
+    {
+        string text = ((hardwareName ?? "") + " " + (name ?? "")).ToLowerInvariant();
+        if (!text.Contains("corsair") && !text.Contains("icue") && !text.Contains("commander") && !text.Contains("hydro"))
+            return "";
+        int fans = CorsairRadiatorFanCount(text);
+        return fans > 0
+            ? $"Corsair AIO · {fans}-fan radiator · pump protected (firmware speed)"
+            : "Corsair AIO · pump protected (firmware speed)";
+    }
+
+    /// <summary>Corsair AIO model → radiator fan count (H150i/H170i/TITAN 360/420 = 3 fans, H100i/H115i/TITAN 240/280 = 2, H60/H80 = 1).</summary>
+    public static int CorsairRadiatorFanCount(string? modelText)
+    {
+        string t = (modelText ?? "").ToLowerInvariant();
+        if (t.Contains("h170") || t.Contains("420") || t.Contains("h150") || t.Contains("360")) return 3;
+        if (t.Contains("h115") || t.Contains("h100") || t.Contains("280") || t.Contains("240") || t.Contains("titan 240") || t.Contains("titan 280")) return 2;
+        if (t.Contains("h60") || t.Contains("h80") || t.Contains("120mm")) return 1;
+        return 0;
     }
 
     private static HashSet<string> Tokens(string s)

@@ -279,6 +279,12 @@ public sealed class AppSettings
     /// <summary>7.3: Windows ACPI System Cooling Policy (true = Active Fan First before throttling).</summary>
     public bool ActiveCoolingPolicy { get; set; } = true;
 
+    /// <summary>v15.0.4: scheduled 20 s whole-system cooling cycle interval in minutes (0 = off, 15/30/60/120).</summary>
+    public int CoolingCycleIntervalMinutes { get; set; } = 60;
+
+    /// <summary>v15.0.4: as-needed cooling cycle when CPU/GPU get hot (CPU >= 82 °C or GPU >= 80 °C, 5 min gap).</summary>
+    public bool CoolingCycleAsNeeded { get; set; } = true;
+
     /// <summary>7.3: Universal Any-Board Global RGB sync (drives OpenRGB SMBus/HID + Windows Dynamic Lighting + Neon Frame together).</summary>
     public bool GlobalRgbAnyBoardSync { get; set; } = true;
 

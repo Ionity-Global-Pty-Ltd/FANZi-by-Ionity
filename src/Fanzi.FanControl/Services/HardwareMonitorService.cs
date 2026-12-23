@@ -86,6 +86,8 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     private readonly HashSet<string> _unsafeDefaultChannels = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _unsafeDefaultSync = new();
     private readonly Dictionary<string, ISensor> _rpmSensors = new(StringComparer.OrdinalIgnoreCase);
+    // v15.0.4: every controllable fan control (including BIOS-owned headers), for the cooling-cycle burst.
+    private readonly Dictionary<string, IControl> _allControls = new(StringComparer.OrdinalIgnoreCase);
     private bool _startupFanSafetyDone;
     private bool _startupSoftwareCleanupDone;
 
@@ -573,7 +575,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     /// hand-back parked it (Nuvoton NCT6799D). Failed channels stay in safe software hold for the rest of the session.
     /// Caller holds <see cref="_syncRoot"/>.
     /// </summary>
-    private SetFanControlResult HandBackToDefaultSafely(string channelId, IControl control, string reason)
+    private SetFanControlResult HandBackToDefaultSafely(string channelId, IControl control, string reason, float? rescueDutyOverride = null)
     {
         if (control.ControlMode != ControlMode.Software)
             return new SetFanControlResult(true, "Automatic or BIOS control restored for this channel.");
@@ -583,7 +585,18 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         _rpmSensors.TryGetValue(channelId, out ISensor? rpmSensor);
         float before = rpmSensor?.Value ?? -1f;
         if (knownUnsafe || rpmSensor is null || before < SpinningRpmThreshold)
+        {
+            // Cooling-cycle restore (and similar) may ask for an exact safe fallback instead of keeping the burst's 100 %.
+            if (rescueDutyOverride is float forced)
+            {
+                float max = Math.Max(control.MinSoftwareValue, control.MaxSoftwareValue);
+                float target = (float)Math.Clamp(forced, control.MinSoftwareValue, max);
+                if (control.SoftwareValue != target) control.SetSoftware(target);
+                try { control.Sensor?.Hardware?.Update(); } catch { }
+                return new SetFanControlResult(true, $"Safe hold at {target:F0}% ({reason}).");
+            }
             return HoldSafeDuty(channelId, control, reason);
+        }
 
         string name = control.Sensor?.Name ?? channelId;
         try
@@ -598,8 +611,9 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         }
 
         // v15.0.2: remember the software duty so a rescue never lowers a fan that was running faster.
+        // A cooling-cycle restore passes its own fallback (the duty before the burst, not the 100 % burst duty).
         float previousSoftware = control.SoftwareValue;
-        float safeDuty = Math.Max(SafeHoldDuty(channelId, control), previousSoftware);
+        float safeDuty = rescueDutyOverride ?? Math.Max(SafeHoldDuty(channelId, control), previousSoftware);
         _ = Task.Run(async () =>
         {
             try
@@ -749,6 +763,83 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             AppLog.Info($"Fan safety: {count} channel(s) were left in software control by a previous session - handed back to automatic/BIOS with RPM verification.");
     }
 
+    /// <summary>
+    /// v15.0.4: 20-second whole-system cooling cycle. Ramps EVERY controllable fan - including motherboard headers
+    /// that are currently following the BIOS Smart Fan curve, so BIOS fan speeds are accurately taken over - to
+    /// 100 %, keeps protected pumps on their BIOS/firmware speed, then restores each channel to the exact software
+    /// duty it had before the burst or hands BIOS-owned headers back with the RPM-verified path (rescue floor 75 %,
+    /// never 0 %). Cancellation restores immediately.
+    /// </summary>
+    public async Task<CoolingCycleResult> RunCoolingCycleAsync(TimeSpan duration, CancellationToken cancellationToken = default)
+    {
+        var saved = new List<(string Id, IControl Control, bool WasSoftware, float Previous, string Name)>();
+        lock (_syncRoot)
+        {
+            if (_disposed) return new CoolingCycleResult(false, 0, "Hardware monitor is closed.");
+            foreach (var (id, control) in _allControls)
+            {
+                if (_pumpChannels.Contains(id)) continue; // protected pumps are never driven by FANZi
+                try
+                {
+                    bool wasSoftware = control.ControlMode == ControlMode.Software;
+                    float previous = wasSoftware ? control.SoftwareValue : 0f;
+                    float max = Math.Max(control.MinSoftwareValue, control.MaxSoftwareValue);
+                    float burst = (float)Math.Clamp(100f, control.MinSoftwareValue, max);
+                    control.SetSoftware(burst);
+                    try { control.Sensor?.Hardware?.Update(); } catch { }
+                    saved.Add((id, control, wasSoftware, previous, control.Sensor?.Name ?? id));
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Warn($"Cooling cycle: could not ramp '{control.Sensor?.Name ?? id}' to 100%", ex);
+                }
+            }
+        }
+
+        if (saved.Count == 0)
+            return new CoolingCycleResult(false, 0, "Cooling cycle: no controllable fan channel was found (pump protection leaves pumps untouched).");
+
+        AppLog.Info($"Cooling cycle: {saved.Count} fan(s) at 100% for {duration.TotalSeconds:F0} s (protected pumps stay on BIOS/firmware).");
+        bool cancelled = false;
+        try { await Task.Delay(duration, cancellationToken).ConfigureAwait(false); }
+        catch (OperationCanceledException) { cancelled = true; }
+        finally
+        {
+            lock (_syncRoot)
+            {
+                if (!_disposed)
+                {
+                    foreach (var t in saved)
+                    {
+                        try
+                        {
+                            if (t.WasSoftware)
+                            {
+                                float max = Math.Max(t.Control.MinSoftwareValue, t.Control.MaxSoftwareValue);
+                                t.Control.SetSoftware((float)Math.Clamp(t.Previous, t.Control.MinSoftwareValue, max));
+                            }
+                            else
+                            {
+                                // Header was on BIOS / auto before the burst: hand it back with RPM verification; if
+                                // the board's default is unsafe the rescue parks at the safe floor (75 %), never 0 %.
+                                HandBackToDefaultSafely(t.Id, t.Control, "cooling cycle restore", SafeHoldDuty(t.Id, t.Control));
+                            }
+                            try { t.Control.Sensor?.Hardware?.Update(); } catch { }
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLog.Warn($"Cooling cycle: restore failed on '{t.Name}'", ex);
+                        }
+                    }
+                }
+            }
+        }
+
+        return new CoolingCycleResult(true, saved.Count, cancelled
+            ? $"Cooling cycle stopped — {saved.Count} fan(s) restored to their previous speed / BIOS control."
+            : $"Cooling cycle done — {saved.Count} fan(s) at 100% for {duration.TotalSeconds:F0} s, then restored to their previous speed / BIOS control.");
+    }
+
     internal static string DescribeSafeExitHold(int channels) =>
         channels > 0
             ? $"Fan speeds left untouched on exit ({channels} software-controlled channel(s) are at or above the safe floor; fans are never parked at 0% and never lowered)."
@@ -758,6 +849,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     {
         _controlMap.Clear();
         _rpmSensors.Clear();
+        _allControls.Clear();
 
         List<ISensor> fanSensors = sensors.Where(sensor => sensor.SensorType == SensorType.Fan).ToList();
         List<ISensor> controlSensors = sensors.Where(sensor => sensor.Control is not null).ToList();
@@ -826,6 +918,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             fanSensor?.Identifier.ToString(),
             usedIds);
         if (fanSensor is not null) _rpmSensors[id] = fanSensor;
+        if (control is not null) _allControls[id] = control;
 
         IHardware? owner = fanSensor?.Hardware ?? controlSensor?.Hardware;
         string rawName = fanSensor?.Name
