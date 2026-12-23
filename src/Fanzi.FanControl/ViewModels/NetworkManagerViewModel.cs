@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Fanzi.FanControl.Controls;
 using Fanzi.FanControl.Services;
 using System;
 using System.Collections.Generic;
@@ -163,6 +164,17 @@ public sealed partial class NetworkManagerViewModel : ViewModelBase, IDisposable
     /// <summary>Last 120 samples (60 s) of the send rate (bytes/s), newest last.</summary>
     public RingBuffer<double> UploadHistory { get; } = new(120); // 60 s at the 0.5 s panel cadence
 
+    // v15.0.5: live upload/download graph with peak + top-app markers, and the top endpoint line.
+    private readonly List<DateTime> _liveSampleTimes = new();
+    [ObservableProperty] private IReadOnlyList<ChartSeries>? _liveTrafficSeries;
+    [ObservableProperty] private IReadOnlyList<ChartMarker>? _liveTrafficMarkers;
+    [ObservableProperty] private DateTime _liveChartStartUtc = DateTime.UtcNow.AddSeconds(-60);
+    [ObservableProperty] private DateTime _liveChartEndUtc = DateTime.UtcNow;
+    [ObservableProperty] private string _liveTrafficSummary = "Collecting live samples — download & upload appear here within a second…";
+    [ObservableProperty] private string _liveTopText = "Top right now: —";
+    [ObservableProperty] private string _livePeakText = "60 s peak: —";
+    [ObservableProperty] private string _liveEndpointText = "Top endpoint (60 min): waiting for traffic…";
+
     private async Task<Action?> CollectAsync(CancellationToken token)
     {
         var adapters = await _service.GetAdaptersAsync(token).ConfigureAwait(false);
@@ -208,6 +220,60 @@ public sealed partial class NetworkManagerViewModel : ViewModelBase, IDisposable
         TotalDownloadRate = FormatBps(totalDl);
         TotalUploadRate = FormatBps(totalUl);
         LastUpdated = $"Live · {DateTime.Now:HH:mm:ss}";
+        UpdateLiveTrafficGraph(totalDl, totalUl, procs, DateTime.UtcNow);
+    }
+
+    /// <summary>
+    /// v15.0.5: builds the live 60 s download/upload chart from the ring buffers, with markers for the peak download,
+    /// peak upload and the busiest app right now - so the user sees WHAT is top and exactly when it peaked.
+    /// </summary>
+    private void UpdateLiveTrafficGraph(double dl, double ul, IReadOnlyList<ProcessNetworkStats>? procs, DateTime now)
+    {
+        _liveSampleTimes.Add(now);
+        int count = DownloadHistory.Count;
+        while (_liveSampleTimes.Count > count) _liveSampleTimes.RemoveAt(0);
+        if (count == 0 || _liveSampleTimes.Count == 0) return;
+
+        var dlPts = new List<ChartPoint>(count);
+        var ulPts = new List<ChartPoint>(count);
+        int offset = Math.Max(0, count - _liveSampleTimes.Count);
+        double peakDl = 0, peakUl = 0;
+        int peakDlIdx = 0, peakUlIdx = 0;
+        for (int i = 0; i < count; i++)
+        {
+            DateTime t = _liveSampleTimes[Math.Clamp(i - offset, 0, _liveSampleTimes.Count - 1)];
+            double d = DownloadHistory[i];
+            double u = i < UploadHistory.Count ? UploadHistory[i] : 0;
+            dlPts.Add(new ChartPoint(t, d));
+            ulPts.Add(new ChartPoint(t, u));
+            if (d > peakDl) { peakDl = d; peakDlIdx = i; }
+            if (u > peakUl) { peakUl = u; peakUlIdx = i; }
+        }
+
+        LiveTrafficSeries = new[]
+        {
+            new ChartSeries("Download ↓", "#34D399", dlPts),
+            new ChartSeries("Upload ↑", "#38BDF8", ulPts),
+        };
+        LiveChartStartUtc = dlPts[0].TimeUtc;
+        LiveChartEndUtc = dlPts[^1].TimeUtc;
+        if (LiveChartEndUtc <= LiveChartStartUtc) LiveChartEndUtc = LiveChartStartUtc.AddSeconds(1);
+
+        var markers = new List<ChartMarker>(3);
+        if (peakDl > 512) markers.Add(new ChartMarker(dlPts[peakDlIdx].TimeUtc, $"PEAK ↓ {FormatBps(peakDl)}", "#34D399"));
+        if (peakUl > 512) markers.Add(new ChartMarker(ulPts[peakUlIdx].TimeUtc, $"PEAK ↑ {FormatBps(peakUl)}", "#38BDF8"));
+        var top = procs?.Where(p => p.DownloadBps + p.UploadBps > 0)
+            .OrderByDescending(p => p.DownloadBps + p.UploadBps)
+            .FirstOrDefault();
+        if (top is not null)
+            markers.Add(new ChartMarker(dlPts[^1].TimeUtc, $"TOP: {top.Name} ↓{FormatBps(top.DownloadBps)} ↑{FormatBps(top.UploadBps)}", "#FBBF24", Dashed: false));
+        LiveTrafficMarkers = markers.Count > 0 ? markers : null;
+
+        LiveTrafficSummary = $"Live ↓ {FormatBps(dl)} · ↑ {FormatBps(ul)} · window peak ↓ {FormatBps(peakDl)} ↑ {FormatBps(peakUl)}";
+        LivePeakText = $"60 s peak ↓ {FormatBps(peakDl)} · ↑ {FormatBps(peakUl)}";
+        LiveTopText = top is null
+            ? "Top right now: no app traffic in this sample"
+            : $"Top right now: {top.Name} (PID {top.Pid}) · ↓ {FormatBps(top.DownloadBps)} · ↑ {FormatBps(top.UploadBps)}";
     }
 
     partial void OnSelectedActiveProcessChanged(ProcessNetworkStats? value)

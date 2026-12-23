@@ -11,6 +11,9 @@ namespace Fanzi.FanControl.Controls;
 /// <summary>One timestamped value of a chart series.</summary>
 public readonly record struct ChartPoint(DateTime TimeUtc, double Value);
 
+/// <summary>v15.0.5: a vertical marker/annotation on a <see cref="MetricsChart"/> (peak, top app, event).</summary>
+public sealed record ChartMarker(DateTime TimeUtc, string Label, string ColorHex = "#FBBF24", bool Dashed = true);
+
 /// <summary>One coloured line/area of a <see cref="MetricsChart"/>.</summary>
 public sealed class ChartSeries
 {
@@ -54,6 +57,16 @@ public sealed class MetricsChart : Control
     public static readonly StyledProperty<string> EmptyTextProperty =
         AvaloniaProperty.Register<MetricsChart, string>(nameof(EmptyText), "Waiting for samples...");
 
+    /// <summary>Optional vertical markers with labels (peak download/upload, top app, events).</summary>
+    public static readonly StyledProperty<IReadOnlyList<ChartMarker>?> MarkersProperty =
+        AvaloniaProperty.Register<MetricsChart, IReadOnlyList<ChartMarker>?>(nameof(Markers));
+
+    public IReadOnlyList<ChartMarker>? Markers
+    {
+        get => GetValue(MarkersProperty);
+        set => SetValue(MarkersProperty, value);
+    }
+
     public IReadOnlyList<ChartSeries>? Series
     {
         get => GetValue(SeriesProperty);
@@ -93,7 +106,7 @@ public sealed class MetricsChart : Control
     static MetricsChart()
     {
         AffectsRender<MetricsChart>(SeriesProperty, TitleProperty, ValueFormatProperty,
-            WindowStartUtcProperty, WindowEndUtcProperty, EmptyTextProperty);
+            WindowStartUtcProperty, WindowEndUtcProperty, EmptyTextProperty, MarkersProperty);
     }
 
     // Instances (not static): Avalonia brushes, pens and typefaces must be created on the UI thread.
@@ -230,6 +243,47 @@ public sealed class MetricsChart : Control
             }
             context.DrawGeometry(null, new Pen(new SolidColorBrush(WithAlpha(color, 0.30)), 5), line);
             context.DrawGeometry(null, new Pen(new SolidColorBrush(color), 1.8), line);
+        }
+
+        // v15.0.5: vertical markers with labels (peak download/upload, top app, events), clamped into the plot.
+        var markers = Markers?
+            .Where(m => m is not null && m.TimeUtc >= start.AddSeconds(-1) && m.TimeUtc <= end.AddSeconds(1))
+            .OrderBy(m => m.TimeUtc)
+            .Take(6)
+            .ToList();
+        if (markers is { Count: > 0 })
+        {
+            double lastLabelRight = double.NegativeInfinity;
+            foreach (var m in markers)
+            {
+                var color = ParseColor(m.ColorHex);
+                double fraction = Math.Clamp((m.TimeUtc - start).Ticks / (double)Math.Max(1, span.Ticks), 0, 1);
+                double x = Math.Round(plot.Left + fraction * plot.Width) + 0.5;
+                var pen = new Pen(new SolidColorBrush(WithAlpha(color, 0.75)), 1.2,
+                    m.Dashed ? new DashStyle(new double[] { 4, 3 }, 0) : null);
+                context.DrawLine(pen, new Point(x, plot.Top + 2), new Point(x, plot.Bottom));
+                // Small diamond at the top of the marker line.
+                var geo = new StreamGeometry();
+                using (var g = geo.Open())
+                {
+                    g.BeginFigure(new Point(x, plot.Top), true);
+                    g.LineTo(new Point(x + 4, plot.Top + 5));
+                    g.LineTo(new Point(x, plot.Top + 10));
+                    g.LineTo(new Point(x - 4, plot.Top + 5));
+                    g.EndFigure(true);
+                }
+                context.DrawGeometry(new SolidColorBrush(color), null, geo);
+
+                if (string.IsNullOrWhiteSpace(m.Label)) continue;
+                var labelText = Text(m.Label, 9, Bold, new SolidColorBrush(color));
+                double lx = Math.Clamp(x + 4, plot.Left + 2, plot.Right - labelText.Width - 2);
+                if (lx < lastLabelRight + 4) lx = Math.Min(plot.Right - labelText.Width - 2, lastLabelRight + 6);
+                double ly = plot.Top + 12;
+                var bg = new Rect(lx - 2, ly - 1, labelText.Width + 4, labelText.Height + 2);
+                context.DrawRectangle(new SolidColorBrush(Color.Parse("#CC060D1A")), null, bg, 3, 3);
+                context.DrawText(labelText, new Point(lx, ly));
+                lastLabelRight = lx + labelText.Width;
+            }
         }
     }
 

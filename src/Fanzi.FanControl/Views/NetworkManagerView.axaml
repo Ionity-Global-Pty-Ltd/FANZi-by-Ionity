@@ -194,6 +194,32 @@
                 </Border>
             </Grid>
 
+            <!-- v15.0.5: LIVE NETWORK GRAPH - upload / download visibility, peaks + top-app markers, top endpoint -->
+            <Border Classes="tile" Padding="14,12">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse Classes="live-beacon" Width="8" Height="8" Fill="#34D399" VerticalAlignment="Center"/>
+                                <TextBlock Text="LIVE NETWORK GRAPH — DOWNLOAD &amp; UPLOAD (LAST 60 SECONDS)" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding LiveTrafficSummary}" FontSize="11.5" FontWeight="SemiBold" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding LiveTopText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding LiveEndpointText}" FontSize="10.5" Foreground="#86EFAC" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="8" Background="#0D1E34" BorderBrush="#3A2E1A" BorderThickness="1" Padding="9,4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding LivePeakText}" FontSize="10" FontWeight="Bold" Foreground="#FBBF24"/>
+                        </Border>
+                    </Grid>
+                    <controls:MetricsChart Height="195" Title="Live throughput — bytes/s (last 60 s) · markers: PEAK ↓ / PEAK ↑ / TOP app"
+                                           Series="{Binding LiveTrafficSeries}" Markers="{Binding LiveTrafficMarkers}" ValueFormat="bytes"
+                                           WindowStartUtc="{Binding LiveChartStartUtc}" WindowEndUtc="{Binding LiveChartEndUtc}"
+                                           EmptyText="Collecting live samples — download &amp; upload appear here within a second"/>
+                    <TextBlock Text="Markers show the busiest moment for download, upload and the top app right now. The rows below show the actual endpoints (host / IP:port / service / protocol / bytes / time)."
+                               FontSize="9.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
             <!-- GOOGLE PING & LIVE SPEED TEST -->
             <Border Classes="tile" Padding="14,12">
                 <StackPanel Spacing="10">
@@ -402,6 +428,47 @@
                             <ItemsControl ItemsSource="{Binding HistoryUsage}" IsVisible="{Binding HasHistoryUsage}" ItemTemplate="{StaticResource NetworkUsageRowTemplate}"/>
                         </StackPanel>
                     </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- v15.0.5: WHERE IT WENT - process -> endpoint flows (what went where, host / IP:port / service / protocol / bytes / time) -->
+            <Border Classes="tile" Padding="14,12">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="1">
+                            <TextBlock Text="WHERE IT WENT — TOP ENDPOINTS (WHAT → WHERE, LAST 60 MINUTES)" Classes="label-caps" FontSize="11"/>
+                            <TextBlock Text="{Binding EndpointSummary}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="Top → low" FontSize="10" Foreground="#FBBF24" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding TopEndpoints}" IsVisible="{Binding HasTopEndpoints}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NetworkEndpointRowVm">
+                                <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,4">
+                                    <StackPanel Spacing="4">
+                                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="{Binding RankText}" FontSize="11" FontWeight="Black" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Spacing="1">
+                                                <TextBlock Text="{Binding WhatText}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding WhereText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="1" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding BytesText}" FontSize="11" FontWeight="Bold" Foreground="{Binding Color}" HorizontalAlignment="Right"/>
+                                                <TextBlock Text="{Binding ProtocolText}" FontSize="9.5" Foreground="#6A8AAF" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <ProgressBar Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding BarPercent}" Height="5" Foreground="{Binding Color}" Background="#0D1B2E" CornerRadius="3"
+                                                         ToolTip.Tip="{Binding ShareText}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding WhenText}" FontSize="9.5" Foreground="#7C9DBF" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock IsVisible="{Binding !HasTopEndpoints}" Text="No endpoint detail yet — host / IP:port / service / protocol / bytes are captured per connection by the kernel ETW tracker (needs Administrator)."
+                               FontSize="10.5" Foreground="#5A7899" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
 

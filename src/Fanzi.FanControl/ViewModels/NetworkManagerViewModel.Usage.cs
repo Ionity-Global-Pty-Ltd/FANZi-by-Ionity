@@ -48,6 +48,11 @@ public sealed partial class NetworkManagerViewModel
     [ObservableProperty] private string _topNetworkProcess = "—";
     [ObservableProperty] private string _topNetworkProcessDetail = "";
 
+    // v15.0.5: WHERE IT WENT — ranked process -> endpoint flows (what went where, last 60 min).
+    public ObservableCollection<NetworkEndpointRowVm> TopEndpoints { get; } = new();
+    [ObservableProperty] private bool _hasTopEndpoints;
+    [ObservableProperty] private string _endpointSummary = "Waiting for per-connection endpoint data (kernel ETW tracker, needs Administrator)…";
+
     [ObservableProperty] private int _selectedHistoryDateIndex = -1;
     [ObservableProperty] private string _historyStatus = "Pick a day and press 'Load Day' to read the saved network history.";
     [ObservableProperty] private string _historyTotalsText = "";
@@ -242,6 +247,36 @@ public sealed partial class NetworkManagerViewModel
             ? "No traffic in the last 60 minutes"
             : $"{FormatBytes(topRow.TotalBytes)} in 60 min" + (IsProcessAlive(topRow.Pid) ? " · running" : " · not running");
 
+        // v15.0.5: rank every process -> endpoint flow (what went where) top -> low.
+        var allFlows = new List<(NetworkUsageRow Row, NetworkFlowUsage Flow)>();
+        foreach (var r in snapshot.Rows)
+            foreach (var f in r.Flows) allFlows.Add((r, f));
+        var topFlows = allFlows
+            .OrderByDescending(x => x.Flow.DownBytes + x.Flow.UpBytes)
+            .ThenByDescending(x => x.Flow.LastSeenUtc)
+            .Take(14)
+            .ToList();
+        long windowBytes = Math.Max(1, snapshot.TotalDownBytes + snapshot.TotalUpBytes);
+        long maxFlowBytes = topFlows.Count > 0 ? Math.Max(1, topFlows[0].Flow.DownBytes + topFlows[0].Flow.UpBytes) : 1;
+        var endpointRows = topFlows
+            .Select((x, i) => new NetworkEndpointRowVm(x.Row, x.Flow, i + 1, windowBytes, maxFlowBytes))
+            .ToList();
+        CollectionSync.Sync(TopEndpoints, endpointRows, r => r.Key);
+        HasTopEndpoints = endpointRows.Count > 0;
+        if (endpointRows.Count > 0)
+        {
+            var e = endpointRows[0];
+            EndpointSummary = $"{allFlows.Count} process → endpoint flow{(allFlows.Count == 1 ? "" : "s")} in the last 60 min · top: {e.WhatText} → {e.WhereText} · {e.BytesText}";
+            LiveEndpointText = $"Top endpoint (60 min): {e.WhatText} → {e.WhereText} · {e.BytesText}";
+        }
+        else
+        {
+            EndpointSummary = UsagePerProcessAvailable
+                ? "No process → endpoint flows recorded in the last 60 minutes yet."
+                : "Endpoint detail needs the elevated kernel ETW tracker (run FANZi as Administrator).";
+            LiveEndpointText = "Top endpoint (60 min): waiting for traffic…";
+        }
+
         if (snapshot.Rows.Count == 0)
         {
             RecentUsage.Clear();
@@ -425,6 +460,52 @@ public sealed partial class NetworkUsageRowVm : ObservableObject
         if (v < 1024 * 1024 * 1024) return (v / 1024 / 1024).ToString("F1", CultureInfo.InvariantCulture) + " MB";
         return (v / 1024 / 1024 / 1024).ToString("F2", CultureInfo.InvariantCulture) + " GB";
     }
+}
+
+/// <summary>v15.0.5: one ranked process → endpoint flow row ("what went where"): process, host/IP:port, service, protocol, bytes, when.</summary>
+public sealed class NetworkEndpointRowVm
+{
+    private static readonly string[] Palette = { "#34D399", "#38BDF8", "#A78BFA", "#FBBF24", "#F472B6", "#22D3EE", "#FB923C", "#4ADE80" };
+
+    public NetworkEndpointRowVm(NetworkUsageRow row, NetworkFlowUsage flow, int rank, long windowBytes, long maxFlowBytes)
+    {
+        Key = row.Pid + "|" + row.ProcessName + "|" + flow.RemoteAddress + ":" + flow.RemotePort + "|" + flow.Protocol;
+        RankText = "#" + rank.ToString(CultureInfo.InvariantCulture);
+        WhatText = row.Pid > 0
+            ? $"{row.ProcessName} (PID {row.Pid})"
+            : row.ProcessName;
+        string address = string.IsNullOrWhiteSpace(flow.RemoteAddress) ? "unknown" : flow.RemoteAddress;
+        string service = NetworkUsageTracker.PortServiceName(flow.RemotePort);
+        string host = string.IsNullOrWhiteSpace(flow.RemoteHost) || flow.RemoteHost == address ? "" : flow.RemoteHost;
+        string endpoint = $"{address}:{flow.RemotePort}" + (service.Length > 0 ? $" ({service})" : "");
+        WhereText = host.Length > 0 ? $"{host} · {endpoint}" : endpoint;
+        string proto = flow.Protocol.StartsWith("TCP", StringComparison.OrdinalIgnoreCase) ? "TCP"
+            : flow.Protocol.StartsWith("UDP", StringComparison.OrdinalIgnoreCase) ? "UDP" : flow.Protocol;
+        ProtocolText = proto + (flow.Protocol.EndsWith("v6", StringComparison.OrdinalIgnoreCase) ? " · IPv6" : "");
+        long total = flow.DownBytes + flow.UpBytes;
+        BytesText = $"↓ {NetworkManagerViewModel.FormatBytes(flow.DownBytes)} · ↑ {NetworkManagerViewModel.FormatBytes(flow.UpBytes)}";
+        DateTime firstLocal = flow.FirstSeenUtc.ToLocalTime();
+        DateTime lastLocal = flow.LastSeenUtc.ToLocalTime();
+        WhenText = firstLocal == lastLocal
+            ? $"last seen {firstLocal:HH:mm}"
+            : $"seen {firstLocal:HH:mm}–{lastLocal:HH:mm}";
+        BarPercent = Math.Clamp(total / (double)Math.Max(1, maxFlowBytes) * 100.0, 0, 100);
+        ShareText = windowBytes > 0 && total / (double)windowBytes >= 0.001
+            ? (total / (double)windowBytes * 100.0).ToString("F1", CultureInfo.InvariantCulture) + "% of all traffic"
+            : "<0.1% of all traffic";
+        Color = Palette[(Math.Max(1, rank) - 1) % Palette.Length];
+    }
+
+    public string Key { get; }
+    public string RankText { get; }
+    public string WhatText { get; }
+    public string WhereText { get; }
+    public string ProtocolText { get; }
+    public string BytesText { get; }
+    public string WhenText { get; }
+    public string ShareText { get; }
+    public double BarPercent { get; }
+    public string Color { get; }
 }
 
 /// <summary>One destination (remote endpoint) of a process: the "where" and "when".</summary>
