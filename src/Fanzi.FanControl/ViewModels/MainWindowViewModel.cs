@@ -92,6 +92,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         if (OmniVm.IsOmniActive) OmniVm.ActiveFolder = "";
         // v15.0.1: the RGB preview only repaints while the RGB tab is the visible tab.
         RgbControl.IsRgbPageVisible = value == RgbTabIndex;
+        // v15.0.7: hidden panels stop their heavy sampling (process list every 6 s instead of 2 s, no network chart rebuild).
+        TaskManagerVm.SetPageVisible(value == 4);
+        NetworkManagerVm.IsPageVisible = value == 5;
         if (value == ToolsTabIndex) _ = ToolsVm.EnsureLoadedAsync();
         if (value == BrowserTabIndex) BrowserVm.RefreshProfileDetails();
         HandleV9TabChanged(value);
@@ -2068,6 +2071,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             UpdateDashboardPulse(snapshot);
             // v15.0.4: scheduled / as-needed 20 s cooling cycles (safety net never throws).
             RunPollStep("Cooling cycles", TickCoolingCycles);
+            // v15.0.7: periodic GC + working-set trim so FANZi itself stays lean.
+            RunPollStep("Memory hygiene", TickMemoryHygiene);
 
             // 4.6 Autopilot: picks the curve for what the PC is doing (null when it is off).
             var autopilot = StepAutopilot(snapshot, hottest);
@@ -2202,6 +2207,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             HealthEmoji = _healthScorer.GradeEmoji;
             HealthSummary = _healthScorer.Summary;
             HealthInsights = string.Join(" • ", _healthScorer.Insights);
+            // v15.0.7: optional one-click fixes under the health gauge + periodic self memory hygiene.
+            UpdateHealthFixes(snapshot);
             _trayBaseTooltip = TrayTooltipFormatter.Format(
                 snapshot.CpuPackageTemperature ?? snapshot.CpuAverageTemperature,
                 snapshot.GpuCoreTemperature,

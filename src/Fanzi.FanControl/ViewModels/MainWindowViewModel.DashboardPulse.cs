@@ -61,9 +61,11 @@ public sealed partial class MainWindowViewModel
         // ── Processes (Tasks view-model keeps its list live every 2 s) ──
         var procs = TaskManagerVm.Processes;
         DashProcessesText = $"{TaskManagerVm.ProcessCount} processes · {TaskManagerVm.TotalCpuPercent:F0}% total CPU · {TaskManagerVm.TotalMemoryGb:F1} GB RAM";
+        // v15.0.7: the dashboard TOP PROCESS tile reports the busiest application - never FANZi monitoring itself.
+        int selfPid = Environment.ProcessId;
         var top = procs.Count == 0
             ? null
-            : procs.OrderByDescending(p => p.CpuPercent).ThenByDescending(p => p.MemoryMb).FirstOrDefault();
+            : procs.Where(p => p.Pid != selfPid).OrderByDescending(p => p.CpuPercent).ThenByDescending(p => p.MemoryMb).FirstOrDefault();
         if (top is not null)
         {
             DashTopProcessName = top.Name;

@@ -227,12 +227,16 @@ public sealed partial class NetworkManagerViewModel : ViewModelBase, IDisposable
     /// v15.0.5: builds the live 60 s download/upload chart from the ring buffers, with markers for the peak download,
     /// peak upload and the busiest app right now - so the user sees WHAT is top and exactly when it peaked.
     /// </summary>
+    /// <summary>v15.0.7: false while the Network tab is hidden - skip rebuilding chart series/markers (still keeps rates live for the dashboard).</summary>
+    public bool IsPageVisible { get; set; } = true;
+
     private void UpdateLiveTrafficGraph(double dl, double ul, IReadOnlyList<ProcessNetworkStats>? procs, DateTime now)
     {
         _liveSampleTimes.Add(now);
         int count = DownloadHistory.Count;
-        while (_liveSampleTimes.Count > count) _liveSampleTimes.RemoveAt(0);
+        while (count > 0 && _liveSampleTimes.Count > count) _liveSampleTimes.RemoveAt(0);
         if (count == 0 || _liveSampleTimes.Count == 0) return;
+        if (!IsPageVisible) return;
 
         var dlPts = new List<ChartPoint>(count);
         var ulPts = new List<ChartPoint>(count);

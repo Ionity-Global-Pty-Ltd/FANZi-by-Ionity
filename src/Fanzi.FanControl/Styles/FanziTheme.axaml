@@ -127,6 +127,47 @@
                 <GradientStop Color="#CC0E1A30" Offset="0"/>
                 <GradientStop Color="#CC091120" Offset="1"/>
             </LinearGradientBrush>
+            <!-- Dashboard pulse tiles: accent-tinted glass backdrops that fade to transparent, so the strip shows through -->
+            <LinearGradientBrush x:Key="PulsePowerBackdrop" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#42FBBF24" Offset="0"/>
+                <GradientStop Color="#1CFBBF24" Offset="0.42"/>
+                <GradientStop Color="#00FBBF24" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PulsePowerRim" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#8CFBBF24" Offset="0"/>
+                <GradientStop Color="#30FBBF24" Offset="0.45"/>
+                <GradientStop Color="#3320304F" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PulseEnergyBackdrop" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#3D34D399" Offset="0"/>
+                <GradientStop Color="#1A34D399" Offset="0.42"/>
+                <GradientStop Color="#0034D399" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PulseEnergyRim" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#8034D399" Offset="0"/>
+                <GradientStop Color="#2C34D399" Offset="0.45"/>
+                <GradientStop Color="#3320304F" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PulseNetworkBackdrop" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#3834D399" Offset="0"/>
+                <GradientStop Color="#2638BDF8" Offset="0.45"/>
+                <GradientStop Color="#0038BDF8" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PulseNetworkRim" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#8034D399" Offset="0"/>
+                <GradientStop Color="#4A38BDF8" Offset="0.5"/>
+                <GradientStop Color="#3320304F" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PulseProcessBackdrop" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#3DF472B6" Offset="0"/>
+                <GradientStop Color="#2460A5FA" Offset="0.45"/>
+                <GradientStop Color="#0060A5FA" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PulseProcessRim" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#80F472B6" Offset="0"/>
+                <GradientStop Color="#4460A5FA" Offset="0.5"/>
+                <GradientStop Color="#3320304F" Offset="1"/>
+            </LinearGradientBrush>
             <LinearGradientBrush x:Key="TabSelectedBackground" StartPoint="0%,0%" EndPoint="100%,100%">
                 <GradientStop Color="#223F73" Offset="0"/>
                 <GradientStop Color="#142647" Offset="0.55"/>
@@ -457,6 +498,41 @@
     <Style Selector="Border.tile:pointerover">
         <Setter Property="BorderBrush" Value="#4838BDF8"/>
         <Setter Property="BoxShadow" Value="0 6 22 0 #2E38BDF8, inset 0 1 0 0 #28FFFFFF"/>
+    </Style>
+
+    <!-- v15.0.7: dashboard pulse tiles - faded, transparent accent backdrops that blend into the strip -->
+    <Style Selector="Border.pulse-tile">
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="12,9"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BoxShadow" Value="inset 0 1 0 0 #14FFFFFF"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.25"/>
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.25"/>
+                <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.2"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.pulse-tile:pointerover">
+        <Setter Property="BoxShadow" Value="0 6 22 0 #2838BDF8, inset 0 1 0 0 #26FFFFFF"/>
+    </Style>
+    <Style Selector="Border.pulse-tile.power">
+        <Setter Property="Background" Value="{StaticResource PulsePowerBackdrop}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource PulsePowerRim}"/>
+    </Style>
+    <Style Selector="Border.pulse-tile.energy">
+        <Setter Property="Background" Value="{StaticResource PulseEnergyBackdrop}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource PulseEnergyRim}"/>
+    </Style>
+    <Style Selector="Border.pulse-tile.network">
+        <Setter Property="Background" Value="{StaticResource PulseNetworkBackdrop}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource PulseNetworkRim}"/>
+    </Style>
+    <Style Selector="Border.pulse-tile.process">
+        <Setter Property="Background" Value="{StaticResource PulseProcessBackdrop}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource PulseProcessRim}"/>
     </Style>
 
     <!-- Vector icon well inside section/card headers -->

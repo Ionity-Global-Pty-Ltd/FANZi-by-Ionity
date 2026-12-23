@@ -101,9 +101,19 @@ public sealed partial class TaskManagerViewModel : ViewModelBase, IDisposable
 
     private readonly IDisposable _liveSync;
     private IReadOnlyList<ProcessInfo> _lastProcs = Array.Empty<ProcessInfo>();
+    private volatile bool _pageVisible = true;
+    private long _lastCollectTicks;
+
+    /// <summary>v15.0.7: v15 perf - enumerate 355 processes every 2 s only while the Tasks tab is on screen; hidden, every 6 s.</summary>
+    public void SetPageVisible(bool visible) => _pageVisible = visible;
 
     private async Task<Action?> CollectAsync(CancellationToken token)
     {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!_pageVisible && _lastProcs.Count > 0
+            && System.Diagnostics.Stopwatch.GetElapsedTime(_lastCollectTicks, now) < TimeSpan.FromSeconds(6))
+            return null;
+        _lastCollectTicks = now;
         var procs = await _service.GetProcessesAsync(token).ConfigureAwait(false);
         return () => Apply(procs);
     }

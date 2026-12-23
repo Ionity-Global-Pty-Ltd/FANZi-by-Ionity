@@ -524,6 +524,31 @@
                                                     <TextBlock x:Name="HealthInsightsText" Text="{Binding HealthInsights}" FontSize="10" Classes="muted"
                                                                HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
                                                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HealthInsights}"/>
+                                                    <!-- v15.0.7: optional one-click fixes that guide the user to resolve the health errors -->
+                                                    <Button x:Name="HealthFixButton" Content="🔧 FIX" Command="{Binding ToggleHealthFixesCommand}"
+                                                            Classes="primary" Padding="12,4" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                                                            ToolTip.Tip="Show OPTIONAL one-click fixes for the health issues above (cooling cycle, Balanced/Boost fan tuning, Max Cool)"/>
+                                                    <Border x:Name="HealthFixPanel" IsVisible="{Binding ShowHealthFixes}" Background="#0B1B31" BorderBrush="#2B4C7E" BorderThickness="1" CornerRadius="10" Padding="8,6"
+                                                            MaxWidth="340" HorizontalAlignment="Center">
+                                                        <StackPanel Spacing="5">
+                                                            <TextBlock Text="OPTIONAL FIXES — CHOOSE WHAT TO APPLY" Classes="label-caps" FontSize="9" HorizontalAlignment="Center"/>
+                                                            <ItemsControl ItemsSource="{Binding HealthFixes}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:HealthFixItem">
+                                                                        <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="8" Padding="7,5" Margin="0,0,0,4">
+                                                                            <StackPanel Spacing="4">
+                                                                                <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="Bold" Foreground="#E8F0FF" TextWrapping="Wrap"/>
+                                                                                <TextBlock Text="{Binding Detail}" FontSize="9.5" Foreground="#8FB0D6" TextWrapping="Wrap"/>
+                                                                                <Button Content="{Binding ActionLabel}" Command="{Binding Command}" CommandParameter="{Binding}"
+                                                                                        Classes="primary" Padding="8,3" FontSize="9.5" FontWeight="Bold" HorizontalAlignment="Left"/>
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock Text="{Binding HealthFixStatus}" FontSize="9.5" Foreground="#86EFAC" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                    </Border>
                                                 </StackPanel>
 
                                                 <!-- CPU TEMPERATURE -->
@@ -624,7 +649,7 @@
                                         </Grid>
                                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
                                             <!-- SYSTEM POWER -->
-                                            <Border Grid.Column="0" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                            <Border Grid.Column="0" Classes="pulse-tile power">
                                                 <StackPanel Spacing="4">
                                                     <TextBlock Text="SYSTEM POWER" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
                                                     <TextBlock Text="{Binding DashPowerText}" FontSize="21" FontWeight="Black" Foreground="#FBBF24"/>
@@ -635,7 +660,7 @@
                                                 </StackPanel>
                                             </Border>
                                             <!-- DAILY ENERGY -->
-                                            <Border Grid.Column="1" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                            <Border Grid.Column="1" Classes="pulse-tile energy">
                                                 <StackPanel Spacing="4">
                                                     <TextBlock Text="ENERGY TODAY" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
                                                     <TextBlock Text="{Binding DashDailyEnergyText}" FontSize="21" FontWeight="Black" Foreground="#34D399"/>
@@ -646,7 +671,7 @@
                                                 </StackPanel>
                                             </Border>
                                             <!-- NETWORK LIVE -->
-                                            <Border Grid.Column="2" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                            <Border Grid.Column="2" Classes="pulse-tile network">
                                                 <StackPanel Spacing="4">
                                                     <TextBlock Text="NETWORK LIVE" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
                                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
@@ -662,7 +687,7 @@
                                                 </StackPanel>
                                             </Border>
                                             <!-- TOP PROCESS -->
-                                            <Border Grid.Column="3" Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                            <Border Grid.Column="3" Classes="pulse-tile process">
                                                 <StackPanel Spacing="4">
                                                     <TextBlock Text="TOP PROCESS" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
                                                     <TextBlock Text="{Binding DashTopProcessName}" FontSize="15" FontWeight="Black" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"

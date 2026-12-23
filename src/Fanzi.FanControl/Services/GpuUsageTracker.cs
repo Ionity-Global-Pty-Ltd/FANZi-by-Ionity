@@ -305,7 +305,16 @@ public sealed class GpuProcessSampler : IDisposable
             name = p.ProcessName;
         }
         catch { }
-        lock (_sync) _processNames[pid] = (name, now);
+        lock (_sync)
+        {
+            _processNames[pid] = (name, now);
+            // v15.0.7: prune stale PID cache entries (browser/GPU processes churn) so it never grows unbounded.
+            if (_processNames.Count > 400)
+            {
+                foreach (int dead in _processNames.Where(kv => now - kv.Value.At > TimeSpan.FromSeconds(60)).Select(kv => kv.Key).Take(200).ToList())
+                    _processNames.Remove(dead);
+            }
+        }
         return name;
     }
 
