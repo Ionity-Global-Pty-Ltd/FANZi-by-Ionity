@@ -87,6 +87,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     private readonly object _unsafeDefaultSync = new();
     private readonly Dictionary<string, ISensor> _rpmSensors = new(StringComparer.OrdinalIgnoreCase);
     private bool _startupFanSafetyDone;
+    private bool _startupSoftwareCleanupDone;
 
     /// <summary>Motherboard fan headers: Super IO chip, embedded controller, or anything hanging off the board.</summary>
     internal static bool IsBoardHeader(HardwareType type, HardwareType? parentType) =>
@@ -346,6 +347,11 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                 GuardStoppedSoftwareChannels(sensors);
             }
             List<FanChannelSnapshot> fanSnapshots = BuildFanSnapshots(sensors);
+            if (!_startupSoftwareCleanupDone)
+            {
+                _startupSoftwareCleanupDone = true;
+                HandBackStartupLeftoverSoftwareControls();
+            }
             // 4.5: the "CPU cooling" channel shown on the dashboard. A real CPU fan header wins; a pump is shown
             // (read-only) only when there is no CPU fan. The old "fastest-spinning channel" fallback is gone — on
             // liquid-cooled PCs the fastest channel is the pump, and AI Auto-Fan then drove the pump with the fan curve.
@@ -512,14 +518,15 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             lock (_syncRoot)
             {
                 if (_disposed || _computer is null) return false;
-                // v15.0.1 fan safety: never SetDefault before reopening (SetDefault can park a Nuvoton fan at 0%).
-                // Keep every controllable channel at a safe software duty while the driver reopens.
+                // v15.0.2 fan safety: never SetDefault and never lower a fan. Only raise a software-controlled
+                // channel that is below the safe floor; BIOS/auto channels are left alone.
                 foreach (var (id, control) in _controlMap)
                 {
                     try
                     {
-                        float duty = SafeHoldDuty(id, control);
-                        control.SetSoftware(duty);
+                        if (control.ControlMode != ControlMode.Software) continue;
+                        float min = SafeHoldDuty(id, control);
+                        if (control.SoftwareValue < min - 0.5f) control.SetSoftware(min);
                     }
                     catch { }
                 }
@@ -590,12 +597,14 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             return HoldSafeDuty(channelId, control, reason);
         }
 
-        float safeDuty = SafeHoldDuty(channelId, control);
+        // v15.0.2: remember the software duty so a rescue never lowers a fan that was running faster.
+        float previousSoftware = control.SoftwareValue;
+        float safeDuty = Math.Max(SafeHoldDuty(channelId, control), previousSoftware);
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(1300).ConfigureAwait(false);
+                await Task.Delay(600).ConfigureAwait(false);
                 lock (_syncRoot)
                 {
                     if (_disposed) return;
@@ -669,16 +678,17 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     }
 
     /// <summary>
-    /// v15.0.1: process exit / crash hand-back. Keeps every controllable channel spinning at a safe software duty
-    /// (fans at least 75 %, pumps 100 %) instead of calling SetDefault - a blind hand-back can stop Nuvoton fans.
-    /// Returns how many channels were written. Caller may <c>Wait</c> on this task with a short timeout.
+    /// v15.0.2: process exit / crash hand-back. It NEVER calls SetDefault (that parked Nuvoton fans at 0 %), and it
+    /// NEVER lowers a fan: BIOS/auto-controlled channels are left completely untouched, and software-controlled
+    /// channels are only raised to the safe floor (fans 75 %, pumps 100 %) when they are below it - anything already
+    /// faster (e.g. 100 %) stays exactly where it is. Returns how many channels are safe (or were raised).
     /// </summary>
     public Task<int> ApplySafeExitHoldAsync(IEnumerable<string> channelIds, CancellationToken cancellationToken = default)
     {
         var ids = channelIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         return Task.Run(() =>
         {
-            int held = 0;
+            int safe = 0;
             lock (_syncRoot)
             {
                 if (_disposed) return 0;
@@ -687,23 +697,62 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                     if (!_controlMap.TryGetValue(id, out IControl? control)) continue;
                     try
                     {
-                        HoldSafeDuty(id, control, "FANZi exit");
-                        held++;
+                        // Not under software control (BIOS / auto): do not touch it on exit.
+                        if (control.ControlMode != ControlMode.Software) continue;
+                        float floor = SafeHoldDuty(id, control);
+                        if (control.SoftwareValue >= floor - 0.5f)
+                        {
+                            safe++; // already at or above the floor - leave the fan exactly as it is
+                            continue;
+                        }
+                        float old = control.SoftwareValue;
+                        control.SetSoftware(floor);
+                        try { control.Sensor?.Hardware?.Update(); } catch { }
+                        safe++;
+                        AppLog.Info($"Fan safety: raised a software-controlled channel from {old:F0}% to the safe {floor:F0}% floor on exit (faster fans are never lowered).");
                     }
                     catch (Exception ex)
                     {
-                        AppLog.Warn($"Fan safety: safe exit hold failed on {id}", ex);
+                        AppLog.Warn($"Fan safety: safe exit check failed on {id}", ex);
                     }
                 }
             }
-            return held;
+            return safe;
         }, cancellationToken);
+    }
+
+    /// <summary>
+    /// v15.0.3: on the first snapshot, any channel still in software control was left there by a previous session
+    /// (FANZi does not apply fan duties at startup). Hand it back to automatic / BIOS with RPM verification so the
+    /// motherboard's own fan curve takes over again - never leaving fans pinned at a fixed software duty.
+    /// </summary>
+    private void HandBackStartupLeftoverSoftwareControls()
+    {
+        int count = 0;
+        foreach (var (id, control) in _controlMap.ToList())
+        {
+            if (control.ControlMode != ControlMode.Software) continue;
+            // Only clean up channels sitting at/below the safe-hold floor (the old exit bug pinned them at 75 %);
+            // anything faster was chosen on purpose - never lower it.
+            if (control.SoftwareValue > SafeHoldDuty(id, control) + 0.5f) continue;
+            try
+            {
+                HandBackToDefaultSafely(id, control, "startup cleanup");
+                count++;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"Fan safety: startup hand-back failed on {id}", ex);
+            }
+        }
+        if (count > 0)
+            AppLog.Info($"Fan safety: {count} channel(s) were left in software control by a previous session - handed back to automatic/BIOS with RPM verification.");
     }
 
     internal static string DescribeSafeExitHold(int channels) =>
         channels > 0
-            ? $"Fans kept spinning at a safe duty on {channels} channel(s) while FANZi closes (fans are never parked at 0%)."
-            : "No fan channel needed a safe exit hold.";
+            ? $"Fan speeds left untouched on exit ({channels} software-controlled channel(s) are at or above the safe floor; fans are never parked at 0% and never lowered)."
+            : "No software-controlled fan channel was below the safe floor on exit - nothing was changed.";
 
     private List<FanChannelSnapshot> BuildFanSnapshots(List<ISensor> sensors)
     {

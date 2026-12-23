@@ -92,7 +92,7 @@ public partial class App : Application
 
             desktop.Exit += (_, _) =>
             {
-                AppLog.Info("Application exit: keeping fans spinning at a safe duty and releasing hardware.");
+                AppLog.Info("Application exit: leaving fan speeds untouched (safe floor only) and releasing hardware.");
                 CrashGuardService.EmergencyFanRelease = null; // the normal path below does it
                 try { viewModel.RestoreAutomaticControlOnExit(); }
                 catch (Exception ex) { AppLog.Warn("Safe fan hold on exit failed", ex); }

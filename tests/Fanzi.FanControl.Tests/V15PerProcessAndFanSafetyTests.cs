@@ -34,9 +34,10 @@ public sealed class V15PerProcessAndFanSafetyTests
     public void Safe_exit_hold_never_parks_fans_at_zero()
     {
         string held = HardwareMonitorService.DescribeSafeExitHold(2);
-        Assert.Contains("safe duty", held);
+        Assert.Contains("untouched", held);
+        Assert.Contains("never lowered", held);
         Assert.Contains("never parked", held);
-        Assert.Contains("No fan channel", HardwareMonitorService.DescribeSafeExitHold(0));
+        Assert.Contains("nothing was changed", HardwareMonitorService.DescribeSafeExitHold(0));
         Assert.True(HardwareMonitorService.SafeFanHoldPercent >= 70f);
         Assert.True(HardwareMonitorService.SafePumpHoldPercent >= 100f);
     }
