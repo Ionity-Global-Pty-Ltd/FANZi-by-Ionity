@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.0.5-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.0.6-green"/>
 </p>
 
 <p align="center">
@@ -73,7 +73,7 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 🔥 **Thermal Bench (4.3)** | Repeatable all-core cooling benchmark with a 0–100 score, grade, fan-lag / recovery metrics, run history and CSV export |
 | ▤ **RAM lighting that sticks (4.3)** | ENE DRAM mirrored on two SMBus ports is driven exactly once, SMBus writes are rate-limited, and **Re-sync RAM** recovers a stuck controller without a reboot |
 
-### What's new in v15.0.5 - Live Network Graph (upload/download + peak/top markers), Where It Went endpoints, Cooling Cycles, Corsair pump identity, fan safety, RGB (production)
+### What's new in v15.0.6 - 30s In-Depth Network Analysis + editable report, Live Network Graph + endpoints, Cooling Cycles, fan safety, RGB (production)
 
 - **RGB Studio buttons no longer freeze the UI.** Studio scenes, "Test RGB" and the instant global colour swatches push their colour on a background task (latest colour wins) instead of making the UI thread wait for OpenRGB / MAXSUN Sync; the software `blur()` passes on the RGB orbs are gone (soft radial glow instead), the rotating studio rings pause while FANZi is not the active window, the preview only repaints when the colour actually changed and only while the RGB tab is visible, and rapid colour changes coalesce their settings writes. Test RGB pauses the effect frame loop while it cycles red → green → blue → white → black, so the test colours are no longer overwritten 100 ms after each step.
 - **PawnIO repair.** A leftover PawnIO service registration without the `ROOT\PAWNIO` device (OpenRGB logged "Could not open PawnIO" and hid all SMBus hardware: RGB RAM + motherboard RGB) is now detected as *not installed*, so the Install/Repair flow re-creates the device. With PawnIO working, OpenRGB detects the Kingston Fury DDR5 DRAM controller on the MS-iCraft X870M.
@@ -85,6 +85,7 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 - **Cloud Sync card & Overlay.** The "Auto-sync daily at 12:00 · last · next" line is no longer written on the Cloud Sync card (daily 12:00 two-way sync still runs). Showing the overlay from the title-bar **Overlay** button or Ctrl+O always opens the full overlay card, even if it was last collapsed to the tiny Floating Ball Form.
 - **Dashboard pulse strip — Power · Daily · Network · Process.** Under the hero gauges the dashboard now shows four live tiles with bars: **System Power** (live estimated watts, CPU/GPU breakdown, 650 W bar), **Energy Today** (kWh accrued today while FANZi runs, average watts since start, 3 kWh bar), **Network Live** (download / upload rates with two bars + the top network app from the last 60 minutes) and **Top Process** (busiest process by CPU with CPU and RAM-share bars, plus process count / total CPU / total RAM in the strip header).
 - **Cooling Cycles — 20 s full-system purge.** A dashboard card runs every controllable fan at 100 % for 20 s — taking over BIOS-controlled board headers accurately for the burst, leaving protected pumps on BIOS/firmware — then restores each fan's previous software duty or verified BIOS control (rescue floor 75 %, never 0 %). Schedule Off / 15 / 30 / 60 / 120 min (scheduled cycle only when warm/loaded: CPU ≥ 65 °C, GPU ≥ 60 °C or ≥ 35 % load), **As needed** at CPU ≥ 82 °C or GPU ≥ 80 °C (5 min gap), or press **❄ RUN 20s COOLING CYCLE**.
+- **In-Depth Network Analysis (30 s) + editable report.** **▶ RUN 30s DEEP ANALYSIS** on the Network tab samples throughput every 2 s for 30 s, probes latency/jitter/loss to 8.8.8.8 & 1.1.1.1, times DNS for 3 hosts, reads adapter IP/gateway/DNS/link config, counts connections and listening ports (flags risky exposed ports), adds live app/top-endpoint/QoS context, and saves a Markdown report to `<diagnostics>\network\deep\`. The report is shown in an editable box — change/add anything and press **💾 Save edits to report** (writes back to the file); **Open report folder** opens it.
 - **Live Network Graph + Where It Went.** Network tab: a real-time 60-second download/upload chart with **graph markers** for `PEAK ↓`, `PEAK ↑` and `TOP: app`, a live summary + top-app line, and a ranked **Where It Went — Top Endpoints** list (process + PID → host / IP:port / service / protocol / bytes ↓↑ / share bar / first–last seen) from the kernel ETW tracker; the top endpoint is also shown on the graph card.
 - **Corsair 3-fan AIO pump identity.** Corsair / iCUE / Commander / TITAN are recognised as liquid coolers (pump protected, e.g. “Corsair AIO · 3-fan radiator · pump protected”); a header flagged only by steady high RPM is explained as an AIO pump on that motherboard header so you can confirm/change its Role on the Fans tab.
 

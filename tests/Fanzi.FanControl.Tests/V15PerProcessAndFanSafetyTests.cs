@@ -61,6 +61,15 @@ public sealed class V15PerProcessAndFanSafetyTests
     }
 
     [Fact]
+    public void Deep_network_analysis_runs_30_seconds_and_formats_rates()
+    {
+        Assert.Equal(30, DeepNetworkAnalysisService.DurationSeconds);
+        Assert.Equal("1.00 Mbps", DeepNetworkAnalysisService.FormatBps(1_000_000));
+        Assert.Equal("500.0 Kbps", DeepNetworkAnalysisService.FormatBps(500_000));
+        Assert.Equal("2.0 KB", DeepNetworkAnalysisService.FormatBytes(2048));
+    }
+
+    [Fact]
     public void Safe_exit_hold_never_parks_fans_at_zero()
     {
         string held = HardwareMonitorService.DescribeSafeExitHold(2);
