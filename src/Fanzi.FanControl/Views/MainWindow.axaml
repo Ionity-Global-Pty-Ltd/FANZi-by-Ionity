@@ -386,7 +386,7 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-dashboard.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Spacing="14" Margin="0,12,12,12">
+                            <StackPanel Spacing="10" Margin="0,9,10,10">
 
                                 <!-- Anomaly Alert -->
                                 <Border IsVisible="{Binding HasAnomaly}" CornerRadius="12" Background="#1C0808" BorderBrush="#991B1B" BorderThickness="1" Padding="16,10"
@@ -411,12 +411,12 @@
                                 </Border>
 
                                 <!-- 4.6 AEDi Autopilot: one switch + one choice instead of profiles, curves and sliders -->
-                                <Border x:Name="AutopilotCard" Classes="card autopilot-card" Padding="20,14" ClipToBounds="True">
+                                <Border x:Name="AutopilotCard" Classes="card autopilot-card" Padding="14,9" ClipToBounds="True">
                                     <Panel>
                                         <Image Source="/Assets/Icons/ionity-autopilot.png" Width="116" Height="116"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-24,180,-24"
                                                Opacity="0.075" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                             <Border Grid.Column="0" CornerRadius="10" Background="#0A2419" BorderBrush="#1C6E4E" BorderThickness="1"
                                                     Padding="9,5" VerticalAlignment="Center" BoxShadow="0 0 14 0 #2610B981">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -459,18 +459,18 @@
                                 </Border>
 
                                 <!-- v11.1 Dashboard Automation bar: live summary + one-click scheduled rule presets + jump to Automation Center -->
-                                <Border x:Name="DashboardAutomationBar" Classes="card" Padding="14,9" ClipToBounds="True">
+                                <Border x:Name="DashboardAutomationBar" Classes="card" Padding="10,6" ClipToBounds="True">
                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
                                         <Border Grid.Column="0" CornerRadius="9" Background="#0A2419" BorderBrush="#1C6E4E" BorderThickness="1" Padding="6,4" VerticalAlignment="Center">
                                             <Image Source="/Assets/Icons/ionity-autopilot.png" Width="16" Height="16" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                         </Border>
                                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center" ClipToBounds="True">
                                             <TextBlock Grid.Column="0" Text="{Binding Loc.AutomationTitle}" FontSize="10.5" FontWeight="Black" LetterSpacing="1" Foreground="#34D399" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1" x:Name="AutomationDashboardSummaryText" Text="{Binding AutomationDashboardSummary}" FontSize="11.5" Foreground="#B8D4F4" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AutomationDashboardSummary}"/>
+                                            <TextBlock Grid.Column="1" x:Name="AutomationDashboardSummaryText" Text="{Binding AutomationDashboardSummary}" FontSize="11" Foreground="#B8D4F4" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AutomationDashboardSummary}"/>
                                         </Grid>
                                         <ComboBox Grid.Column="2" x:Name="DashboardAutomationQuickCombo" ItemsSource="{Binding AutomationQuickPresets}"
                                                   SelectedIndex="{Binding SelectedAutomationQuickPresetIndex, Mode=TwoWay}"
-                                                  PlaceholderText="{Binding Loc.AutomationQuickAddHint}" MinWidth="210" FontSize="11" Padding="9,5" VerticalAlignment="Center"
+                                                  PlaceholderText="{Binding Loc.AutomationQuickAddHint}" MinWidth="190" FontSize="11" Padding="8,3" VerticalAlignment="Center"
                                                   ToolTip.Tip="{Binding Loc.AutomationSubtitle}" AutomationProperties.Name="Quick add automation rule"/>
                                         <Button Grid.Column="3" x:Name="DashboardAutomationManageButton" Content="{Binding Loc.AllSettingsButton}" Command="{Binding OpenAutomationCenterCommand}"
                                                 Classes="ghost" Padding="9,5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"
@@ -499,7 +499,7 @@
                                             </Border.Background>
                                         </Border>
 
-                                        <Grid ColumnDefinitions="3.45*,1.3*" ColumnSpacing="18" Margin="24,20">
+                                        <Grid ColumnDefinitions="3.45*,1.3*" ColumnSpacing="14" Margin="18,13">
 
                                             <!-- v15.0.8: five related instrument dials - HEALTH, CPU, GPU, RAM, VRAM - same diameter, ring thickness and typography; Viewboxes scale them down to fit -->
                                             <Grid Grid.Column="0" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="8" VerticalAlignment="Center">
@@ -678,8 +678,8 @@
                                 </Border>
 
                                 <!-- v15.0.2: dashboard Power · Daily energy · Network · Process pulse strip -->
-                                <Border Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="14,11">
-                                    <StackPanel Spacing="9">
+                                <Border Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="12,9">
+                                    <StackPanel Spacing="7">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                                 <Image Source="/Assets/Icons/ionity-power.png" Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
@@ -1775,7 +1775,7 @@
 
                                 <!-- 4.5: system fans as one group -->
                                 <Border x:Name="SystemFansCard" Classes="card" Padding="20,14">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                         <StackPanel Spacing="3" VerticalAlignment="Center" MinWidth="230" MaxWidth="330">
                                             <TextBlock Text="System fans" Classes="h2"/>
                                             <TextBlock x:Name="SystemFansSummaryText" Text="{Binding SystemFansSummary}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
@@ -2170,7 +2170,7 @@
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-alerts.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Spacing="14" Margin="0,12,12,12">
+                            <StackPanel Spacing="10" Margin="0,9,10,10">
 
                                 <!-- v9.0 Alerts & Telemetry Automation Dropdown + 3-Slide Watchdog Carousel -->
                                 <Border Classes="card" Padding="16,12">
@@ -3023,7 +3023,7 @@
                     <Panel ClipToBounds="True">
                         <Image Source="/Assets/Backdrops/backdrop-settings.png" Stretch="UniformToFill" Opacity="0.45" IsHitTestVisible="False"/>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Spacing="14" Margin="0,12,12,12">
+                            <StackPanel Spacing="10" Margin="0,9,10,10">
 
                                 <!-- 9.1 Universal Multi-Language & OS Auto-Detect Card -->
                                 <Border Classes="card-accent" x:Name="UniversalLanguageSettingsCard" Padding="18,14">

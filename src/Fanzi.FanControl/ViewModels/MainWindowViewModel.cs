@@ -2037,8 +2037,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             GpuLoadValue = snapshot.GpuLoadPercent ?? 0;
             CpuName = snapshot.CpuName ?? string.Empty;
             GpuName = snapshot.GpuName ?? string.Empty;
-            GpuVram = FormatVram(snapshot.GpuMemoryUsedMb, snapshot.GpuMemoryTotalMb);
-            GpuVramPercentValue = snapshot.GpuMemoryUsedMb is double vramUsed && snapshot.GpuMemoryTotalMb is double vramTotal && vramTotal > 0
+            // v15.0.8: nvidia-smi reports the real board VRAM (e.g. 2.9 / 10.0 GB on an RTX 3080); LHM's SmallData
+            // memory total can misread it as the used value (2.7 / 2.7 GB = fake 100 %). Prefer nvidia-smi when present.
+            var (vramUsedMb, vramTotalMb) = ResolveVram(snapshot.GpuMemoryUsedMb, snapshot.GpuMemoryTotalMb);
+            GpuVram = FormatVram(vramUsedMb, vramTotalMb);
+            GpuVramPercentValue = vramUsedMb is double vramUsed && vramTotalMb is double vramTotal && vramTotal > 0
                 ? Math.Round(Math.Clamp(vramUsed / vramTotal * 100.0, 0, 100), 1)
                 : 0;
             GpuVramUsageText = string.IsNullOrWhiteSpace(GpuVram) ? "-" : GpuVram;
@@ -2644,6 +2647,29 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     private static string FormatClock(double? v) => v.HasValue ? $"{v.Value:F0} MHz" : "--";
     private static string FormatPower(double? v) => v.HasValue ? $"{v.Value:F1} W" : "--";
     private static string FormatVoltage(double? v) => v.HasValue ? $"{v.Value:F3} V" : "--";
+
+    /// <summary>
+    /// v15.0.8: returns VRAM used / total in MB. When the live nvidia-smi summary has a sane total it wins (NVIDIA
+    /// cards report exact MiB); the LHM snapshot total is only a fallback. Also rejects a snapshot "used" value that
+    /// exceeds the real total (that mismatch made a 10 GB card read as 2.6 / 2.6 GB = 100 %).
+    /// </summary>
+    private (double? UsedMb, double? TotalMb) ResolveVram(double? snapshotUsedMb, double? snapshotTotalMb)
+        => ResolveVramValues(snapshotUsedMb, snapshotTotalMb, TaskManagerVm?.LatestGpuSummary);
+
+    internal static (double? UsedMb, double? TotalMb) ResolveVramValues(double? snapshotUsedMb, double? snapshotTotalMb, GpuSummary? gpu)
+    {
+        if (gpu is { MemoryTotalMb: > 0 } s)
+        {
+            double total = s.MemoryTotalMb.Value;
+            double? used = s.MemoryUsedMb is > 0 and double u && u <= total * 1.05
+                ? u
+                : snapshotUsedMb is double su && su <= total * 1.05 ? su : null;
+            return (used, total);
+        }
+        if (snapshotUsedMb is double usedMb && snapshotTotalMb is double totalMb && totalMb > 0 && usedMb > totalMb * 1.05)
+            return (totalMb, totalMb); // keep a valid ratio rather than showing > 100 %
+        return (snapshotUsedMb, snapshotTotalMb);
+    }
 
     private static string FormatVram(double? usedMb, double? totalMb)
     {

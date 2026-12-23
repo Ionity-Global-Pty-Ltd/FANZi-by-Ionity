@@ -33,6 +33,9 @@ public sealed partial class TaskManagerViewModel
     private readonly HashSet<string> _gpuHistoryExpanded = new(StringComparer.Ordinal);
     private bool _gpuConfigured;
 
+    /// <summary>v15.0.8: latest nvidia-smi board summary (exact VRAM used / total) so the hero VRAM dial and Watchman use the real 10 GB total, not LHM's misread total.</summary>
+    public GpuSummary? LatestGpuSummary => _gpuTracker.Latest?.Summary;
+
     public ObservableCollection<GpuProcessRowVm> GpuLiveProcesses { get; } = new();
     public ObservableCollection<GpuProcessUsageRowVm> GpuRecentRows { get; } = new();
     public ObservableCollection<GpuProcessUsageRowVm> GpuHistoryRows { get; } = new();

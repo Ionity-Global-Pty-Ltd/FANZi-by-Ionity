@@ -201,6 +201,26 @@ public sealed class V15_0_8_CareTests
     }
 
     [Fact]
+    public void Hero_vram_uses_nvidia_smi_total_not_the_misread_lhm_total()
+    {
+        // Real RTX 3080 case: LHM snapshot read 2689 / 2689 MB (fake 100 %), nvidia-smi says 2903 / 10240 MiB.
+        var nvidia = new Fanzi.FanControl.Services.GpuSummary(61, 30, 180, 2903, 10240, 25, "P2");
+        var (used, total) = MainWindowViewModel.ResolveVramValues(2689, 2689, nvidia);
+        Assert.Equal(2903, used);
+        Assert.Equal(10240, total);
+
+        // A bogus snapshot "used" above the real total never wins over nvidia-smi.
+        var (u2, t2) = MainWindowViewModel.ResolveVramValues(99999, 2689, nvidia);
+        Assert.Equal(2903, u2);
+        Assert.Equal(10240, t2);
+
+        // Without nvidia-smi (non-NVIDIA) the snapshot values are kept.
+        var (u3, t3) = MainWindowViewModel.ResolveVramValues(1500, 8192, null);
+        Assert.Equal(1500, u3);
+        Assert.Equal(8192, t3);
+    }
+
+    [Fact]
     public void Format_master_capabilities_are_discoverable_and_native()
     {
         string text = SystemUtilitiesService.FormatMasterFunctions;

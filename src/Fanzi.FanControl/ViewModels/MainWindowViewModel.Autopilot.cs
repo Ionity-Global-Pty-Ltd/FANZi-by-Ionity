@@ -51,7 +51,7 @@ public partial class MainWindowViewModel
     [ObservableProperty] private bool _autopilotCanUnlockBoardFans;
 
     internal const string AutopilotOffDetail =
-        "One switch for cooling: AEDi watches what the PC is doing and sets the fans for it. Pumps are never touched.";
+        "AEDi sets your fans automatically · pumps stay untouched.";
 
     public string AutopilotSwitchLabel => AutopilotEnabled ? "On" : "Off";
 

@@ -75,12 +75,13 @@ public partial class MainWindowViewModel
         _watchmanLastEvalUtc = nowUtc;
 
         double? cpuTemp = snapshot.CpuPackageTemperature ?? snapshot.CpuHotspotTemperature ?? snapshot.CpuAverageTemperature;
+        var (vramUsedMb, vramTotalMb) = ResolveVram(snapshot.GpuMemoryUsedMb, snapshot.GpuMemoryTotalMb);
         var reading = new WatchmanReading(
             CpuTempC: cpuTemp,
             GpuTempC: snapshot.GpuCoreTemperature,
             GpuLoadPercent: snapshot.GpuLoadPercent,
-            VramUsedMb: snapshot.GpuMemoryUsedMb,
-            VramTotalMb: snapshot.GpuMemoryTotalMb,
+            VramUsedMb: vramUsedMb,
+            VramTotalMb: vramTotalMb,
             RamUsedPercent: RamUsedPercentValue > 0 ? RamUsedPercentValue : null,
             CpuLoadPercent: snapshot.CpuTotalLoadPercent,
             CpuAlertThresholdC: CpuWarningThresholdDegrees,
