@@ -49,27 +49,41 @@ public sealed class VramGuardV15Tests : IDisposable
     {
         using var guard = new VramGuardService(_dir, () => T0) { AutoHeal = false, Interval = TimeSpan.Zero };
 
-        VramGuardStatus? status = await guard.ObserveAsync(Sample(9100, 10240, 700, 1900));
+        VramGuardStatus? status = await guard.ObserveAsync(Sample(9100, 10240, 2100, 1900));
 
         Assert.NotNull(status);
         Assert.Equal(0, guard.HealActions);
         Assert.Equal(1, guard.WarningsLogged);
-        Assert.Equal(700, status!.ExplorerMb);
+        Assert.Equal(2100, status!.ExplorerMb);
         Assert.Equal(1900, status.DwmMb);
         Assert.Equal(9100, status.GpuUsedMb);
         Assert.Equal(10240, status.GpuTotalMb);
         Assert.Equal(3, status.TopHolders.Count);
-        Assert.Equal("dwm 1900 MB", status.TopHolders[0]);
+        Assert.Equal("explorer 2100 MB", status.TopHolders[0]);
         Assert.Contains("HIGH-VRAM-WARN", status.LastEvent);
         Assert.Contains("chrome:300MB", status.LastEvent);
         Assert.Contains("1 warning(s)", status.Summary);
 
         string log = File.ReadAllText(guard.LogPath);
         Assert.Contains("[HIGH-VRAM-WARN] GPU at 9100/10240 MiB (180 W, 65 °C)", log);
-        Assert.Contains("explorer.exe at 700 MB VRAM", log);
+        Assert.Contains("explorer.exe at 2100 MB VRAM", log);
         Assert.Contains("dwm.exe at 1900 MB VRAM", log);
         Assert.Contains("auto-heal is off", log);
         Assert.DoesNotContain("[AUTO-HEAL]", log);
+    }
+
+    [Fact]
+    public async Task Typical_Windows11_Explorer_700Mb_Does_Not_Trigger_The_Old_Restart_Loop()
+    {
+        // v15.0.8: explorer rests at ~700 MB dedicated VRAM on Windows 11 and goes straight back to ~700 MB after a
+        // restart. That is below the new 2048 MB limit, so the guard must stay quiet (no warning, no restart).
+        using var guard = new VramGuardService(_dir, () => T0) { AutoHeal = false, Interval = TimeSpan.Zero };
+        VramGuardStatus? status = await guard.ObserveAsync(Sample(3000, 10240, 712, 400));
+        Assert.NotNull(status);
+        Assert.Equal(0, guard.HealActions);
+        Assert.DoesNotContain("explorer.exe at", status!.LastEvent);
+        if (File.Exists(guard.LogPath))
+            Assert.DoesNotContain("explorer.exe at 712 MB VRAM", File.ReadAllText(guard.LogPath));
     }
 
     [Fact]
@@ -123,10 +137,12 @@ public sealed class VramGuardV15Tests : IDisposable
         Assert.True(guard.Enabled);
         Assert.True(guard.AutoHeal);
         Assert.Equal(TimeSpan.FromSeconds(30), guard.Interval);
-        Assert.Equal(600, VramGuardService.ExplorerLimitMb);
+        Assert.Equal(2048, VramGuardService.ExplorerLimitMb);
         Assert.Equal(1800, VramGuardService.DwmLimitMb);
         Assert.Equal(8500, VramGuardService.HighVramWarnMb);
         Assert.Equal(TimeSpan.FromMinutes(30), VramGuardService.DwmCooldown);
+        Assert.Equal(TimeSpan.FromMinutes(30), VramGuardService.ExplorerCooldown);
+        Assert.Equal(2, VramGuardService.MaxExplorerRestartsPerSession);
         Assert.EndsWith(Path.Combine("gpu", "vram_guard.log"), new VramGuardService().LogPath);
         await Task.CompletedTask;
     }

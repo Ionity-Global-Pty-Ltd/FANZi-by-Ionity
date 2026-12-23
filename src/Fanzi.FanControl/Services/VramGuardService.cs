@@ -24,17 +24,24 @@ public sealed record VramGuardStatus(
 /// v15: native "Ionity VRAM Guard" self-healing watchdog (built into FANZi, no PowerShell script needed).
 /// Ported from Install-Ionity-VRAM-Guard.ps1: every 30 s it checks the GPU process sample FANZi already collects and
 ///  - closes respawned "NVIDIA Overlay" processes,
-///  - restarts explorer.exe when its dedicated VRAM passes 600 MB,
+///  - restarts explorer.exe only when its dedicated VRAM passes 2048 MB, at most once per 30 minutes and max two
+///    times per session (v15.0.8: the old 600 MB / every-30-s restart loop made the screen blink off and on),
 ///  - respawns dwm.exe (kills it; winlogon restarts the DWM) when it passes 1800 MB, at most once per 30 minutes,
 ///  - logs a HIGH-VRAM warning above 8500 MB with the top five VRAM holders.
 /// It writes to gpu\vram_guard.log in the dedicated diagnostics folder and never deletes files or touches other apps.
 /// </summary>
 public sealed class VramGuardService : IDisposable
 {
-    public const double ExplorerLimitMb = 600;
+    // v15.0.8: 600 MB was below explorer's normal dedicated-VRAM reading on Windows 11 (it immediately reads ~700 MB
+    // again after a restart), so the guard restarted explorer.exe every 30 s - the desktop disappeared and came back
+    // over and over ("screen keeps going off and on"). The limit is now 2048 MB, with a 30-minute cooldown and at most
+    // two automatic explorer restarts per session so a stuck/high reading can never loop.
+    public const double ExplorerLimitMb = 2048;
     public const double DwmLimitMb = 1800;
     public const double HighVramWarnMb = 8500;
     public static readonly TimeSpan DwmCooldown = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan ExplorerCooldown = TimeSpan.FromMinutes(30);
+    public const int MaxExplorerRestartsPerSession = 2;
     public static readonly TimeSpan DefaultInterval = TimeSpan.FromSeconds(30);
 
     private readonly object _sync = new();
@@ -43,6 +50,9 @@ public sealed class VramGuardService : IDisposable
 
     private DateTime _lastCheckUtc = DateTime.MinValue;
     private DateTime _lastDwmHealUtc = DateTime.MinValue;
+    private DateTime _lastExplorerHealUtc = DateTime.MinValue;
+    private DateTime _lastExplorerNoteUtc = DateTime.MinValue;
+    private int _explorerRestartsThisSession;
     private bool _overlayNoticeLogged;
     private bool _disposed;
 
@@ -133,18 +143,44 @@ public sealed class VramGuardService : IDisposable
             events.Add($"[HIGH-VRAM-WARN] GPU at {u:F0}/{total?.ToString("F0") ?? "?"} MiB ({sample.Summary.PowerW?.ToString("F0") ?? "?"} W, {sample.Summary.TemperatureC?.ToString("F0") ?? "?"} °C) | Top: {holders}");
         }
 
-        // 3) explorer.exe VRAM leak -> restart the shell.
+        // 3) explorer.exe VRAM leak -> restart the shell (only at a genuinely extreme reading, with a 30-minute
+        // cooldown and a hard cap of two restarts per session - a restart must never turn into a screen-blinking loop).
         GpuProcessReading? explorer = sample.Processes.FirstOrDefault(p => p.ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase));
         if (explorer is { DedicatedMb: > ExplorerLimitMb })
         {
-            if (AutoHeal)
+            bool cooldown = _lastExplorerHealUtc != DateTime.MinValue && now >= _lastExplorerHealUtc && now - _lastExplorerHealUtc < ExplorerCooldown;
+            bool noteDue = _lastExplorerNoteUtc == DateTime.MinValue || now < _lastExplorerNoteUtc || now - _lastExplorerNoteUtc >= TimeSpan.FromMinutes(5);
+            if (!AutoHeal)
             {
-                events.Add(await RestartExplorerAsync(explorer.Pid, explorer.DedicatedMb, now, ct));
-                HealActions++;
+                if (noteDue)
+                {
+                    _lastExplorerNoteUtc = now;
+                    events.Add($"explorer.exe at {explorer.DedicatedMb:F0} MB VRAM (over {ExplorerLimitMb:F0} MB) - auto-heal is off.");
+                }
+            }
+            else if (_explorerRestartsThisSession >= MaxExplorerRestartsPerSession)
+            {
+                if (noteDue)
+                {
+                    _lastExplorerNoteUtc = now;
+                    events.Add($"explorer.exe at {explorer.DedicatedMb:F0} MB VRAM - automatic restart limit reached for this session ({MaxExplorerRestartsPerSession}); left alone (no screen blink loop).");
+                }
+            }
+            else if (cooldown)
+            {
+                if (noteDue)
+                {
+                    _lastExplorerNoteUtc = now;
+                    events.Add($"explorer.exe at {explorer.DedicatedMb:F0} MB VRAM - restart skipped ({(ExplorerCooldown.TotalMinutes - (now - _lastExplorerHealUtc).TotalMinutes):F0} min cooldown).");
+                }
             }
             else
             {
-                events.Add($"explorer.exe at {explorer.DedicatedMb:F0} MB VRAM (over {ExplorerLimitMb:F0} MB) - auto-heal is off.");
+                _lastExplorerHealUtc = now;
+                _lastExplorerNoteUtc = now;
+                _explorerRestartsThisSession++;
+                events.Add(await RestartExplorerAsync(explorer.Pid, explorer.DedicatedMb, now, ct));
+                HealActions++;
             }
         }
 

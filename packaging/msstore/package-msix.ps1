@@ -12,7 +12,7 @@ param(
     [string]$PackageName = "IonityGlobal.FANZibyIonity",
     [string]$Publisher = "CN=B9903C8B-906B-4173-BE4B-E62A17109211",
     [string]$PublisherDisplayName = "Ionity Global",
-    [string]$StoreVersion = "15.0.7.0",
+    [string]$StoreVersion = "15.0.8.0",
     [bool]$IncludeAllowElevation = $false,
     [switch]$TestSign
 )

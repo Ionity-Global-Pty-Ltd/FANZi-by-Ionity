@@ -23,6 +23,7 @@ public partial class MainWindowViewModel
         10 => RunDoctorCommand,                // Alerts - run the AEDi self-doctor
         11 => RunAipProtectionCommand,         // Settings - run AiP protection
         12 => BrowserVm.RefreshBrowserDataCommand, // Browser - scan browser data
+        13 => CareVm.MainActionCommand,        // Care - section-specific main action
         _ => RefreshCommand,
     };
 
@@ -41,6 +42,7 @@ public partial class MainWindowViewModel
         10 => "RUN SELF-DOCTOR",
         11 => "RUN AiP PROTECTION",
         12 => "SCAN BROWSER",
+        13 => CareVm.MainActionLabel,
         _ => "SCAN",
     };
 
@@ -59,6 +61,7 @@ public partial class MainWindowViewModel
         10 => "Run the AEDi Self-Doctor checks",
         11 => "Run AiP protection (see the AiP card for Diagnostics-only / Deep / HARDEN VRAM options)",
         12 => "Scan browser profile, cookies and session data",
+        13 => "Run the main action for the open Duplicates & Security section (scan duplicates, run security scan, scan NetGuard, reset clipboard)",
         _ => "Run the main action for this tab",
     };
 

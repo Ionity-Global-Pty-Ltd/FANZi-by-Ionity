@@ -541,12 +541,13 @@ public sealed class V46GoogleBuiltInClientTests
     }
 
     [Fact]
-    public void SidebarCollapsed_DefaultsToOpen_AndRoundTrips()
+    public void SidebarCollapsed_DefaultsToTuckedAway_AndRoundTrips()
     {
-        Assert.False(new AppSettings().SidebarCollapsed);
+        // v15.0.8: the AEDi side bar is tucked away (slim rail) by default; user can expand it any time.
+        Assert.True(new AppSettings().SidebarCollapsed);
         var back = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(
-            System.Text.Json.JsonSerializer.Serialize(new AppSettings { SidebarCollapsed = true }))!;
-        Assert.True(back.SidebarCollapsed);
+            System.Text.Json.JsonSerializer.Serialize(new AppSettings { SidebarCollapsed = false }))!;
+        Assert.False(back.SidebarCollapsed);
     }
 }
 

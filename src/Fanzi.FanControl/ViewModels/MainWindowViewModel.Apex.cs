@@ -107,8 +107,40 @@ public partial class MainWindowViewModel
     private void OpenFullSettingsFromGear()
     {
         ShowSettingsGearPopup = false;
-        SelectedTabIndex = 11;
+        SelectedTabIndex = SettingsTabIndex;
     }
+
+    // v15.0.8: Settings is a slide-out side section (not a tab chip); the drawer keeps the current tab visible behind it.
+    [ObservableProperty] private bool _isSettingsOpen;
+    private int _lastContentTabIndex;
+    [RelayCommand] private void CloseSettingsDrawer() => IsSettingsOpen = false;
+
+    // v15.0.8: left studio rail is a pull-out rail (collapsed by default, toggle to pin it open).
+    [ObservableProperty] private bool _leftRailCollapsed = true;
+
+    partial void OnLeftRailCollapsedChanged(bool value)
+    {
+        if (_suppressProfileSync) return;
+        _appSettings.LeftStudioRailCollapsed = value;
+        _ = SaveSettingsAsync();
+    }
+
+    [RelayCommand] private void ToggleLeftRail() => LeftRailCollapsed = !LeftRailCollapsed;
+
+    // v15.0.8: Gear popup becomes a small tabbed panel (Tools / Aura & SFX / Language / System) instead of one wall.
+    [ObservableProperty] private int _gearTabIndex;
+    public bool IsGearToolsTab => GearTabIndex == 0;
+    public bool IsGearAuraTab => GearTabIndex == 1;
+    public bool IsGearLanguageTab => GearTabIndex == 2;
+    public bool IsGearSystemTab => GearTabIndex == 3;
+    partial void OnGearTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsGearToolsTab));
+        OnPropertyChanged(nameof(IsGearAuraTab));
+        OnPropertyChanged(nameof(IsGearLanguageTab));
+        OnPropertyChanged(nameof(IsGearSystemTab));
+    }
+    [RelayCommand] private void SelectGearTab(string? index) => GearTabIndex = int.TryParse(index, out int i) ? Math.Clamp(i, 0, 3) : 0;
 
     [RelayCommand]
     private void ApplyBorderColorPreset(string? preset)
@@ -272,7 +304,8 @@ public partial class MainWindowViewModel
         new CommandPaletteEntry("tools:1", "Open OS Diagnostics & Auto-Fix", "Tools", "Scan Windows Event Logs, DISM, NTFS & auto-fix known issues", "DIAG"),
         new CommandPaletteEntry("tools:2", "Open Folder-Tree (TreeSize Free)", "Tools", "Map drive storage usage & top largest files", "TREE"),
         new CommandPaletteEntry("tools:3", "Open 7-Zip & Archive Studio", "Tools", "Compress HDD sections & batch unzip multiple archives", "7ZIP"),
-        new CommandPaletteEntry("tools:4", "Open Format Master (Rufus Edition)", "Tools", "Format removable USB drives & create bootable ISOs", "USB"),
+        new CommandPaletteEntry("tools:4", "Open Format Master (IONITY native USB & ISO builder)", "Tools", "Format removable USB drives & create bootable ISOs", "USB"),
+        new CommandPaletteEntry("tab:13", "Go to Care: Duplicates, Antivirus & NetGuard", "Navigation", "Folder-scoped duplicate cleaner, Basic AV + spyware definitions, firewall, Snipping Tool, Calculator, Clipboard fixer", "CARE"),
         new CommandPaletteEntry("tools:5", "Open Capture, Recording & Screens", "Tools", "Clear Clipboard, Screenshots, Wallpaper Rotate & Screensaver", "SCREEN"),
         new CommandPaletteEntry("tools:6", "Open BIOS, UEFI & TPM 2.0 Deck", "Tools", "Inspect TPM/Secure Boot/RAM XMP, live controls & UEFI reboot", "BIOS"),
         new CommandPaletteEntry("tools:7", "Open USB Port Debugger", "Tools", "Debug USB VID/PID, Code 43 faults & reset USB ports", "USB DBG"),
@@ -403,7 +436,7 @@ public partial class MainWindowViewModel
         0 => "Unlock every fan header in 1 click, run the Acoustic Fan Curve Calibrator to auto-measure silent spin-up RPM, and stay protected with the Emergency 95 °C / AIO Pump-Stall Watchdog.",
         1 => "Customize your window's Neon RGB Glow Frame in Settings, press Ctrl+G for the translucent Live Gaming HUD (FPS, Frame-Time ms, Watts, Ping), and let Per-App Auto Profiles boost cooling & RGB whenever games or Blender launch.",
         2 => "Throttle or firewall-block any app like NetLimiter, run Google Ping & Speed Tests, change Static IP/DHCP/DNS in 1 click, and security-rate every LAN PC, Wi-Fi network, and Bluetooth device.",
-        _ => "Everything lives under Tools: OS Diagnostics & Auto-Fix, Folder-Tree (TreeSize Free), 7-Zip Studio, Format Master (Rufus), Capture & Screens, BIOS/TPM Deck, USB Port Debugger, and Safe Mode Booting. Press Ctrl+K anytime to jump anywhere!"
+        _ => "Everything lives under Tools: OS Diagnostics & Auto-Fix, Folder-Tree (TreeSize Free), 7-Zip Studio, Format Master (IONITY native), Capture & Screens, BIOS/TPM Deck, USB Port Debugger, and Safe Mode Booting. Press Ctrl+K anytime to jump anywhere!"
     };
     public bool CanTourGoBack => VisualTourStep > 0;
     public string VisualTourNextLabel => VisualTourStep >= 3 ? "Finish Tour ✓" : "Next Step →";

@@ -1,4 +1,25 @@
-# FANZi by Ionity — Project Status: v13.0.0 Browser & Network Care (PREVIEW — local only, not published)
+# FANZi by Ionity - Project Status: v15.0.8 Care tab (Duplicates, Antivirus Basic, NetGuard, Utilities, native Format Master)
+
+Saved 2026-12-23 - Ionity Global (Pty) Ltd - proprietary, not open source - https://www.ionity.co.za
+
+## v15.0.8 - Care tab + native Format Master + Care analytics
+
+| Area | State |
+|------|-------|
+| Care tab | 14th tab after Browser (`CareTabIndex = 13`, `ShowCareTab`, hideable via Modular Sections / layout presets); `Views/CareView.axaml` + `ViewModels/CareViewModel.cs`; main action pill follows the open section (`SCAN DUPLICATES`, `RUN SECURITY SCAN`, `SCAN NETGUARD`, `RESET CLIPBOARD`) |
+| Duplicate File Cleaner | Chosen-folder-only setup (folder picker / Use Downloads, include-subfolders toggle, min size KB); size grouping + SHA-256 confirmation (`Services/Tools/DuplicateFinderService.cs`); first copy kept, per-file checkboxes, reversible quarantine under `<diagnostics>\quarantine\duplicates-*`, two-step permanent delete, saved folder preference |
+| Antivirus Basic + Spyware/Malware | `Services/Tools/SecurityGuardService.cs`: EICAR signature, known spyware/malware/miner process names, suspicious startup commands, risky double extensions, script patterns, hosts-file + DNS-cache checks against pulled StevenBlack hosts definitions (HTTPS) with offline built-ins saved to `<diagnostics>\security\definitions.json`; clearly labelled basic / not a Windows Defender replacement |
+| NetGuard Firewall Basic | Windows Firewall Domain/Private/Public state, Firewall ON/OFF, block/unblock app internet, block/unblock remote IPv4, live established TCP connections + service names |
+| Utilities | Snipping Tool launcher, Windows Calculator launcher, Clipboard Fixer (Clear / Reset restarts rdpclip / Setup enables Clipboard History) in `Services/Tools/SystemUtilitiesService.cs` |
+| Format Master | Fully native / in-house (Rufus naming removed everywhere): USB/SD only, MBR/GPT, FAT32/exFAT/NTFS, cluster size, quick/full, label, bootable ISO copy + MBR bootsect, two-step destructive confirm, `ValidateRequest` guardrail; reachable from Tools, Care -> Utilities & Format, Ctrl+K palette |
+| Analytics / dials | Care tab metric strip (Duplicates Found, Reclaimable Space, Security Score, NetGuard Firewall dials) and a 5th dashboard pulse tile **Care & Security** |
+| Version / build | 15.0.8 (app, installer csproj, Inno script, MSIX default 15.0.8.0, README badge + notes, About card via AppVersion) |
+| Tests | 1266 passed, 0 failed, 1 skipped + new `V15_0_8_CareTests` (duplicates, hosts parser, Format Master guardrails, capabilities) |
+| "Fanzi failed" check | v15.0.7 was not running at 22:58 on 23 Dec; no FANZi crash log/event for 23 Dec (last crash log was old socket task v15.0.0 from 22 Dec). Relaunched, `/api/status` OK, OpenRGB + MaxsunSyncService running. Google profile refresh DNS failure to `oauth2.googleapis.com` is cosmetic. Scheduled cooling cycles no longer fire on launch; BIOS hand-back no longer loops/logs every second. |
+| Screen blinking | Root cause: old standalone scheduled task `\Ionity-VRAM-Guard` (PowerShell script) restarted explorer every ~30-60 s at a ~700 MB reading. Stopped + disabled (task state Disabled, explorer stable). FANZi built-in VRAM Guard fixed: explorer threshold 2048 MB, 30-min cooldown, max 2 restarts/session, warnings throttled 5 min. |
+| Layout / clutter (15.0.8) | Settings moved out of the tab strip into a right slide-out side drawer (hidden placeholder keeps Browser=12, Care=13; 13 visible chips on one row). AEDi side bar tucked away by default (`SidebarCollapsed = true`). Left Studios rail hidden by default with a left pull tab (`LeftStudioRailCollapsed`). Gear popup compact with Tools / Aura & SFX / Language / System tabs + single footer. Care descriptions condensed. Hero now has 5 native-size (130 px, no Viewbox blur) dials: HEALTH, CPU, GPU, RAM, VRAM; white hero captions with soft black halo; glossy grade chip + gradient FIX pill. Care Analytics dashboard adds dials, statistics bars and 4 MetricsCharts (security trend, reclaim trend, live network, 60-min usage + Where It Went). |
+
+## Earlier: v13.0.0 Browser & Network Care (preview - local only, not published)
 
 Saved 2026-12-21 · © Ionity Global (Pty) Ltd · proprietary, not open source · https://www.ionity.co.za
 

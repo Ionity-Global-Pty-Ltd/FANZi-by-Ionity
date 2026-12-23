@@ -38,7 +38,7 @@ public sealed record FormatMasterProgress(double Percent, string Status);
 public sealed record FormatMasterResult(bool Succeeded, string Summary, string? AssignedDriveLetter = null);
 
 /// <summary>
-/// Format Master — IONITY Rufus-style removable USB formatter and bootable ISO creator.
+/// Format Master — IONITY native (in-house) removable USB formatter and bootable ISO creator.
 /// Enforces strict removable-USB-only guardrails so OS/internal disks can never be formatted.
 /// </summary>
 public sealed class FormatMasterService

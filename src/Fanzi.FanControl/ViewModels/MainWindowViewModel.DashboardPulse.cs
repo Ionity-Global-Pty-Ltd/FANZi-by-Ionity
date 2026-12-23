@@ -32,6 +32,11 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private double _dashTopProcessRamBar;
     [ObservableProperty] private string _dashProcessesText = "0 processes";
 
+    // v15.0.8: Care & Security pulse tile - security score, firewall state and reclaimable duplicates.
+    [ObservableProperty] private string _dashCareText = "—";
+    [ObservableProperty] private string _dashCareDetail = "Open the Care tab to scan duplicates, security and firewall.";
+    [ObservableProperty] private double _dashCareBar;
+
     /// <summary>Called from RefreshAsync on the UI thread with every hardware snapshot.</summary>
     internal void UpdateDashboardPulse(HardwareSnapshot? snapshot)
     {
@@ -75,5 +80,10 @@ public sealed partial class MainWindowViewModel
             double totalGb = Math.Max(8.0, TaskManagerVm.TotalMemoryGb);
             DashTopProcessRamBar = Math.Clamp(top.MemoryMb / 1024.0 / totalGb * 100.0, 0, 100);
         }
+
+        // ── Care & Security (v15.0.8) ──
+        DashCareText = CareVm.CareMetricSecurity == "—" ? "NO SCAN" : CareVm.CareMetricSecurity;
+        DashCareBar = CareVm.CareMetricSecurityBar;
+        DashCareDetail = $"Firewall {CareVm.CareMetricFirewall} · {CareVm.CareMetricDuplicates} duplicate(s) · {CareVm.CareMetricReclaim} reclaimable";
     }
 }

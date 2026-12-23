@@ -1,0 +1,427 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Fanzi.FanControl.ViewModels"
+             xmlns:tools="using:Fanzi.FanControl.Services.Tools"
+             xmlns:controls="using:Fanzi.FanControl.Controls"
+             x:Class="Fanzi.FanControl.Views.CareView"
+             x:DataType="vm:CareViewModel">
+    <Panel>
+        <ScrollViewer Classes="tab-scroll">
+            <Border Classes="panel">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Image Source="/Assets/Icons/ionity-cleaner.png" Width="28" Height="28" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                            <StackPanel>
+                                <TextBlock Text="DUPLICATES &amp; SECURITY" Classes="h1"/>
+                                <Border Classes="h1-flare"/>
+                                <TextBlock Text="Analytics · Duplicates · Antivirus · NetGuard · Utilities" Foreground="#4A6A8F" FontSize="11"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Sub-tabs -->
+                    <Border Background="#07101F" BorderBrush="#1A2C4A" BorderThickness="1" CornerRadius="11" Padding="6,5">
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="0" Classes="primary" IsVisible="{Binding IsAnalyticsSection}" Padding="12,6" Margin="0,0,6,2" FontWeight="Bold" FontSize="11.5">📊 Analytics</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="0" Classes="ghost" IsVisible="{Binding !IsAnalyticsSection}" Padding="12,6" Margin="0,0,6,2" FontSize="11.5">📊 Analytics</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="1" Classes="primary" IsVisible="{Binding IsDuplicatesSection}" Padding="12,6" Margin="0,0,6,2" FontWeight="Bold" FontSize="11.5">📁 Duplicate Files</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="1" Classes="ghost" IsVisible="{Binding !IsDuplicatesSection}" Padding="12,6" Margin="0,0,6,2" FontSize="11.5">📁 Duplicate Files</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="2" Classes="primary" IsVisible="{Binding IsSecuritySection}" Padding="12,6" Margin="0,0,6,2" FontWeight="Bold" FontSize="11.5">🛡 Antivirus &amp; Spyware</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="2" Classes="ghost" IsVisible="{Binding !IsSecuritySection}" Padding="12,6" Margin="0,0,6,2" FontSize="11.5">🛡 Antivirus &amp; Spyware</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="3" Classes="primary" IsVisible="{Binding IsNetGuardSection}" Padding="12,6" Margin="0,0,6,2" FontWeight="Bold" FontSize="11.5">🔥 NetGuard Firewall</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="3" Classes="ghost" IsVisible="{Binding !IsNetGuardSection}" Padding="12,6" Margin="0,0,6,2" FontSize="11.5">🔥 NetGuard Firewall</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="4" Classes="primary" IsVisible="{Binding IsUtilitiesSection}" Padding="12,6" Margin="0,0,6,2" FontWeight="Bold" FontSize="11.5">🧰 Utilities &amp; Format</Button>
+                            <Button Command="{Binding SelectCareSectionCommand}" CommandParameter="4" Classes="ghost" IsVisible="{Binding !IsUtilitiesSection}" Padding="12,6" Margin="0,0,6,2" FontSize="11.5">🧰 Utilities &amp; Format</Button>
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- ═══════════ ANALYTICS DASHBOARD — METRICS, DIALS, GRAPHS & STATISTICS ═══════════ -->
+                    <StackPanel Spacing="12" IsVisible="{Binding IsAnalyticsSection}">
+                        <Border Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="14,12">
+                            <StackPanel Spacing="9">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Image Source="/Assets/Icons/ionity-cleaner.png" Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                        <TextBlock Text="CARE ANALYTICS — METRICS, DIALS &amp; LIVE STATISTICS" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="↻ Refresh analytics" Command="{Binding RefreshCareAnalyticsCommand}" Classes="ghost" Padding="10,4" FontSize="10.5"/>
+                                </Grid>
+                                <TextBlock Text="{Binding CareAnalyticsHeadline}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                                    <!-- DUPLICATES FOUND -->
+                                    <Border Grid.Column="0" Classes="pulse-tile">
+                                        <StackPanel Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="📁" FontSize="11" VerticalAlignment="Center"/>
+                                                <TextBlock Text="DUPLICATES FOUND" Classes="label-caps" FontSize="9" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding CareMetricDuplicates}" FontSize="21" FontWeight="Black" Foreground="#FBBF24"/>
+                                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding CareMetricDuplicatesBar}" Height="6" Foreground="#FBBF24" Background="#0D1B2E" CornerRadius="3"/>
+                                            <TextBlock Text="{Binding CareMetricDuplicatesDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CareMetricDuplicatesDetail}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- RECLAIMABLE SPACE -->
+                                    <Border Grid.Column="1" Classes="pulse-tile energy">
+                                        <StackPanel Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="💾" FontSize="11" VerticalAlignment="Center"/>
+                                                <TextBlock Text="RECLAIMABLE SPACE" Classes="label-caps" FontSize="9" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding CareMetricReclaim}" FontSize="21" FontWeight="Black" Foreground="#34D399"/>
+                                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding CareMetricReclaimBar}" Height="6" Foreground="#34D399" Background="#0D1B2E" CornerRadius="3"
+                                                         ToolTip.Tip="Reclaimable duplicate space (bar scale 5 GB)"/>
+                                            <TextBlock Text="{Binding CareMetricReclaimDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CareMetricReclaimDetail}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- SECURITY SCORE -->
+                                    <Border Grid.Column="2" Classes="pulse-tile process">
+                                        <StackPanel Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="🛡" FontSize="11" VerticalAlignment="Center"/>
+                                                <TextBlock Text="SECURITY SCORE" Classes="label-caps" FontSize="9" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding CareMetricSecurity}" FontSize="21" FontWeight="Black" Foreground="#F472B6"/>
+                                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding CareMetricSecurityBar}" Height="6" Foreground="#F472B6" Background="#0D1B2E" CornerRadius="3"/>
+                                            <TextBlock Text="{Binding CareMetricSecurityDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CareMetricSecurityDetail}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- NETGUARD FIREWALL -->
+                                    <Border Grid.Column="3" Classes="pulse-tile network">
+                                        <StackPanel Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="🔥" FontSize="11" VerticalAlignment="Center"/>
+                                                <TextBlock Text="NETGUARD FIREWALL" Classes="label-caps" FontSize="9" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding CareMetricFirewall}" FontSize="21" FontWeight="Black" Foreground="#38BDF8"/>
+                                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding CareMetricFirewallBar}" Height="6" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3"/>
+                                            <TextBlock Text="{Binding CareMetricFirewallDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CareMetricFirewallDetail}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- DIALS + STATISTICS BAR CHART -->
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Grid.Column="0" Classes="tile" Padding="12,10">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="CARE DIALS" Classes="label-caps" FontSize="10.5" HorizontalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <controls:ThermalGauge Value="{Binding CareMetricSecurityBar}" ValueText="{Binding CareMetricSecurityScore}" Minimum="0" Maximum="100"
+                                                               Size="142" Thickness="11" Label="SECURITY" Unit="/100"/>
+                                        <controls:ThermalGauge Value="{Binding CareMetricReclaimBar}" ValueText="{Binding CareMetricReclaim}" Minimum="0" Maximum="100"
+                                                               Size="142" Thickness="11" Label="RECLAIM" Unit="dup"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Security from last scan · reclaim scale 5 GB" FontSize="9" Foreground="#5A7899" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="tile" Padding="14,10">
+                                <StackPanel Spacing="7">
+                                    <TextBlock Text="STATISTICS — DUPLICATES · SECURITY · NETGUARD" Classes="label-caps" FontSize="10.5"/>
+                                    <ItemsControl ItemsSource="{Binding CareStatBars}" IsVisible="{Binding HasCareStatBars}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CareStatBarVm">
+                                                <StackPanel Spacing="2" Margin="0,0,0,6">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8E0FA" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontSize="11.5" FontWeight="Black" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding BarPercent}" Height="6" Foreground="{Binding Color}" Background="#0D1B2E" CornerRadius="3"/>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="9.5" Foreground="#6A8AAF" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- SCAN HISTORY GRAPHS -->
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <Border Grid.Column="0" Classes="tile" Padding="14,12">
+                                <StackPanel Spacing="7">
+                                    <TextBlock Text="SECURITY SCORE TREND — EACH ANTIVIRUS BASIC SCAN" Classes="label-caps" FontSize="10.5"/>
+                                    <controls:MetricsChart Height="150" Title="Security score history (0–100)"
+                                                           Series="{Binding SecurityHistorySeries}" ValueFormat="percent"
+                                                           WindowStartUtc="{Binding SecurityHistoryStartUtc}" WindowEndUtc="{Binding SecurityHistoryEndUtc}"
+                                                           EmptyText="Run RUN SECURITY SCAN to build the score trend"/>
+                                    <TextBlock Text="{Binding SecurityHistoryText}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="tile" Padding="14,12">
+                                <StackPanel Spacing="7">
+                                    <TextBlock Text="RECLAIMABLE SPACE TREND — EACH DUPLICATE SCAN / CLEANUP" Classes="label-caps" FontSize="10.5"/>
+                                    <controls:MetricsChart Height="150" Title="Reclaimable duplicate space (MB)"
+                                                           Series="{Binding ReclaimHistorySeries}" ValueFormat="mb"
+                                                           WindowStartUtc="{Binding ReclaimHistoryStartUtc}" WindowEndUtc="{Binding ReclaimHistoryEndUtc}"
+                                                           EmptyText="Run SCAN DUPLICATES to build the reclaimable-space trend"/>
+                                    <TextBlock Text="{Binding ReclaimHistoryText}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- NETWORK ANALYTICS: LIVE GRAPH + STATS -->
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Classes="live-beacon" Width="8" Height="8" Fill="#34D399" VerticalAlignment="Center"/>
+                                            <TextBlock Text="NETWORK LIVE — DOWNLOAD &amp; UPLOAD GRAPH (LAST 60 SECONDS)" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding NetworkVm.LiveTrafficSummary}" FontSize="11.5" FontWeight="SemiBold" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" CornerRadius="8" Background="#0D1E34" BorderBrush="#3A2E1A" BorderThickness="1" Padding="9,4" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding NetworkVm.LivePeakText}" FontSize="10" FontWeight="Bold" Foreground="#FBBF24"/>
+                                    </Border>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                                    <Border Grid.Column="0" Background="#07182C" BorderBrush="#173456" BorderThickness="1" CornerRadius="9" Padding="10,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="DOWNLOAD NOW" Classes="label-caps" FontSize="8.5"/>
+                                            <TextBlock Text="{Binding NetworkVm.TotalDownloadRate}" FontSize="20" FontWeight="Black" Foreground="#34D399"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Background="#07182C" BorderBrush="#173456" BorderThickness="1" CornerRadius="9" Padding="10,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="UPLOAD NOW" Classes="label-caps" FontSize="8.5"/>
+                                            <TextBlock Text="{Binding NetworkVm.TotalUploadRate}" FontSize="20" FontWeight="Black" Foreground="#38BDF8"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Background="#07182C" BorderBrush="#173456" BorderThickness="1" CornerRadius="9" Padding="10,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="TOP NETWORK APP (60 MIN)" Classes="label-caps" FontSize="8.5"/>
+                                            <TextBlock Text="{Binding NetworkVm.TopNetworkProcess}" FontSize="15" FontWeight="Black" Foreground="#A78BFA" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NetworkVm.TopNetworkProcessDetail}"/>
+                                            <TextBlock Text="{Binding NetworkVm.TopNetworkProcessDetail}" FontSize="9" Foreground="#6A8AAF" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <controls:MetricsChart Height="190" Title="Live throughput — bytes/s (last 60 s) · markers: PEAK ↓ / PEAK ↑ / TOP app"
+                                                       Series="{Binding NetworkVm.LiveTrafficSeries}" Markers="{Binding NetworkVm.LiveTrafficMarkers}" ValueFormat="bytes"
+                                                       WindowStartUtc="{Binding NetworkVm.LiveChartStartUtc}" WindowEndUtc="{Binding NetworkVm.LiveChartEndUtc}"
+                                                       EmptyText="Collecting live samples — download &amp; upload appear here within a second"/>
+                                <TextBlock Text="{Binding NetworkVm.LiveTopText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding NetworkVm.LiveEndpointText}" FontSize="10.5" Foreground="#86EFAC" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- NETWORK ANALYTICS: 60-MINUTE USAGE GRAPH + WHERE IT WENT -->
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="NETWORK USAGE — PER-MINUTE GRAPH (LAST 60 MINUTES) &amp; WHERE IT WENT" Classes="label-caps" FontSize="11"/>
+                                <controls:MetricsChart Height="175" Title="Traffic per minute — download &amp; upload (last 60 minutes)"
+                                                       Series="{Binding NetworkVm.UsageChartSeries}" ValueFormat="bytes"
+                                                       WindowStartUtc="{Binding NetworkVm.UsageChartStartUtc}" WindowEndUtc="{Binding NetworkVm.UsageChartEndUtc}"
+                                                       EmptyText="No traffic recorded in the last 60 minutes yet"/>
+                                <TextBlock Text="{Binding NetworkVm.UsageTotalsText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                <TextBlock Text="WHERE IT WENT — TOP PROCESS → ENDPOINT FLOWS (host / IP:port / service / protocol / bytes / time)" Classes="label-caps" FontSize="10"/>
+                                <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding NetworkVm.TopEndpoints}" IsVisible="{Binding NetworkVm.HasTopEndpoints}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NetworkEndpointRowVm">
+                                                <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,4">
+                                                    <StackPanel Spacing="4">
+                                                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="8">
+                                                            <TextBlock Grid.Column="0" Text="{Binding RankText}" FontSize="11" FontWeight="Black" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                                            <StackPanel Grid.Column="1" Spacing="1">
+                                                                <TextBlock Text="{Binding WhatText}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding WhereText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Spacing="1" HorizontalAlignment="Right">
+                                                                <TextBlock Text="{Binding BytesText}" FontSize="11" FontWeight="Bold" Foreground="{Binding Color}" HorizontalAlignment="Right"/>
+                                                                <TextBlock Text="{Binding ProtocolText}" FontSize="9.5" Foreground="#6A8AAF" HorizontalAlignment="Right"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                            <ProgressBar Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding BarPercent}" Height="5" Foreground="{Binding Color}" Background="#0D1B2E" CornerRadius="3" ToolTip.Tip="{Binding ShareText}"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding WhenText}" FontSize="9.5" Foreground="#7C9DBF" VerticalAlignment="Center"/>
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <TextBlock IsVisible="{Binding !NetworkVm.HasTopEndpoints}" Text="No endpoint detail yet — host / IP:port / service / protocol / bytes are captured per connection by the kernel ETW tracker (needs Administrator)."
+                                           FontSize="10.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ═══════════ DUPLICATE FILES ═══════════ -->
+                    <StackPanel Spacing="12" IsVisible="{Binding IsDuplicatesSection}">
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="9">
+                                <TextBlock Text="DUPLICATE FILE CLEANER — CHOSEN FOLDER ONLY" Classes="label-caps" FontSize="11"/>
+                                <TextBlock Text="Pick a folder. Only that folder is scanned (subfolders optional). First copy kept · Quarantine is reversible · delete needs two-step confirm." FontSize="10.5" Foreground="#6A8AAF" TextWrapping="Wrap"
+                                           ToolTip.Tip="Files are grouped by size and confirmed with SHA-256. Quarantine moves duplicates to the diagnostics folder so you can move them back. Permanent delete only runs after a second explicit confirm."/>
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                    <TextBox Grid.Column="0" Text="{Binding DuplicateFolder, Mode=TwoWay}" Watermark="Folder to scan (e.g. C:\Users\You\Downloads)" Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="9,6"/>
+                                    <Button Grid.Column="1" Content="Browse…" Command="{Binding PickDuplicateFolderCommand}" CommandParameter="{Binding $self}" Classes="ghost" Padding="10,6"/>
+                                    <Button Grid.Column="2" Content="Use Downloads" Command="{Binding UseDownloadsFolderCommand}" Classes="ghost" Padding="10,6"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
+                                    <CheckBox Grid.Column="0" Content="Include subfolders" IsChecked="{Binding DuplicateIncludeSubfolders, Mode=TwoWay}" Foreground="#C4D8F4" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="Minimum size (KB):" FontSize="10.5" Foreground="#8FB0D6" VerticalAlignment="Center"/>
+                                    <NumericUpDown Grid.Column="2" Value="{Binding DuplicateMinSizeKb, Mode=TwoWay}" Minimum="0" Maximum="1048576" Increment="64" FormatString="0" Width="110"/>
+                                    <Button Grid.Column="4" Content="🔍 SCAN DUPLICATES" Command="{Binding ScanDuplicatesCommand}" IsEnabled="{Binding !IsDuplicateScanning}" Classes="primary" Padding="14,7" FontSize="11.5" FontWeight="Bold"/>
+                                </Grid>
+                                <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" IsIndeterminate="{Binding IsDuplicateScanning}" Height="5"/>
+                                <TextBlock Text="{Binding DuplicateStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding DuplicateSummary}" FontSize="11.5" FontWeight="Bold" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0" Text="{Binding DuplicateSelectionText}" FontSize="10.5" Foreground="#86EFAC" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Content="Update selected total" Command="{Binding RefreshDuplicateSelectionCommand}" Classes="ghost" Padding="8,3" FontSize="10"/>
+                                </Grid>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Content="📦 Quarantine selected (reversible)" Command="{Binding QuarantineSelectedDuplicatesCommand}" IsEnabled="{Binding HasDuplicateFileGroups}" Classes="primary" Padding="12,6" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="🗑 Arm permanent delete" Command="{Binding ArmDeleteSelectedDuplicatesCommand}" IsEnabled="{Binding HasDuplicateFileGroups}" Classes="danger" Padding="12,6" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="Cancel delete" Command="{Binding CancelDeleteSelectedDuplicatesCommand}" IsVisible="{Binding IsDuplicateDeleteArmed}" Classes="ghost" Padding="10,6" FontSize="11" Margin="0,0,6,4"/>
+                                    <Button Content="⚠ Confirm permanent delete" Command="{Binding ConfirmDeleteSelectedDuplicatesCommand}" IsVisible="{Binding IsDuplicateDeleteArmed}" Classes="danger" Padding="12,6" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="Open quarantine folder" Command="{Binding OpenQuarantineFolderCommand}" Classes="ghost" Padding="10,6" FontSize="11" Margin="0,0,6,4"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <ItemsControl ItemsSource="{Binding DuplicateFileGroups}" IsVisible="{Binding HasDuplicateFileGroups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DuplicateFileGroupVm">
+                                    <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,6">
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="Bold" Foreground="#FBBF24" TextWrapping="Wrap"/>
+                                            <ItemsControl ItemsSource="{Binding Files}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:DuplicateFileVm">
+                                                        <Border Background="#060F1C" BorderBrush="#13233C" BorderThickness="1" CornerRadius="7" Padding="8,5" Margin="0,0,0,3">
+                                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding !IsKeep}" VerticalAlignment="Center" ToolTip.Tip="Selected duplicates go to quarantine / delete; the first copy is kept"/>
+                                                                <StackPanel Grid.Column="1" Spacing="1">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Text="{Binding Folder}" FontSize="9.5" Foreground="#6A8AAF" TextTrimming="CharacterEllipsis"/>
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                                    <TextBlock Text="{Binding SizeText}" FontSize="10.5" Foreground="#C4D8F4" HorizontalAlignment="Right"/>
+                                                                    <TextBlock Text="{Binding RoleLabel}" FontSize="9" Foreground="#7DD3FC" HorizontalAlignment="Right"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- ═══════════ ANTIVIRUS BASIC + SPYWARE/MALWARE ═══════════ -->
+                    <StackPanel Spacing="12" IsVisible="{Binding IsSecuritySection}">
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="9">
+                                <TextBlock Text="ANTIVIRUS BASIC · SPYWARE &amp; MALWARE DEFINITIONS CHECK" Classes="label-caps" FontSize="11"/>
+                                <TextBlock Text="Basic signature &amp; spyware check — not a replacement for Windows Defender." FontSize="10.5" Foreground="#6A8AAF" TextWrapping="Wrap"
+                                           ToolTip.Tip="Checks running processes, startup commands, EICAR test files, risky double extensions, suspicious scripts, hosts file and DNS cache against pulled spyware/malware definitions."/>
+                                <TextBlock Text="{Binding SecurityDefinitionsSummary}" FontSize="10.5" Foreground="#86EFAC" TextWrapping="Wrap"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Content="⬇ Pull spyware / malware definitions" Command="{Binding PullSecurityDefinitionsCommand}" Classes="ghost" Padding="11,6" FontSize="10.5" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="🛡 RUN SECURITY SCAN" Command="{Binding RunSecurityScanCommand}" IsEnabled="{Binding !IsSecurityScanning}" Classes="primary" Padding="14,7" FontSize="11.5" FontWeight="Bold" Margin="0,0,6,4"/>
+                                </WrapPanel>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding SecurityProgress}" Height="5" Foreground="#F472B6" IsVisible="{Binding IsSecurityScanning}"/>
+                                <TextBlock Text="{Binding SecurityStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding SecuritySummary}" FontSize="11" FontWeight="SemiBold" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding SecurityFindings}" IsVisible="{Binding HasSecurityFindings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="tools:SecurityFinding">
+                                    <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="9" Padding="10,7" Margin="0,0,0,5">
+                                        <StackPanel Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Border CornerRadius="6" Background="#1A1F33" BorderBrush="#3B4B75" BorderThickness="1" Padding="8,1"><TextBlock Text="{Binding Severity}" FontSize="9.5" FontWeight="Black" Foreground="#FBBF24"/></Border>
+                                                <TextBlock Text="{Binding Kind}" FontSize="9.5" Foreground="#7DD3FC" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Detail}" FontSize="10" Foreground="#9DB8D8" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Recommendation}" FontSize="10" Foreground="#86EFAC" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- ═══════════ NETGUARD FIREWALL ═══════════ -->
+                    <StackPanel Spacing="12" IsVisible="{Binding IsNetGuardSection}">
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="9">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel Grid.Column="0" Spacing="1">
+                                        <TextBlock Text="NETGUARD — FIREWALL" Classes="label-caps" FontSize="11"/>
+                                        <TextBlock Text="{Binding FirewallStatusText}" FontSize="11" FontWeight="Bold" Foreground="#FBBF24" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="↻ Refresh" Command="{Binding RefreshNetGuardCommand}" Classes="ghost" Padding="10,6" FontSize="10.5"/>
+                                    <Button Grid.Column="2" Content="Firewall ON" Command="{Binding EnableFirewallCommand}" Classes="primary" Padding="10,6" FontSize="10.5"/>
+                                    <Button Grid.Column="3" Content="Firewall OFF" Command="{Binding DisableFirewallCommand}" Classes="danger" Padding="10,6" FontSize="10.5"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                    <TextBox Grid.Column="0" Text="{Binding NetGuardAppName, Mode=TwoWay}" Watermark="App exe to block / unblock (e.g. chrome.exe)" Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="9,6"/>
+                                    <Button Grid.Column="1" Content="🚫 Block app internet" Command="{Binding BlockNetGuardAppCommand}" Classes="danger" Padding="11,6" FontSize="10.5" FontWeight="Bold"/>
+                                    <Button Grid.Column="2" Content="Allow app" Command="{Binding UnblockNetGuardAppCommand}" Classes="ghost" Padding="10,6" FontSize="10.5"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                    <TextBox Grid.Column="0" Text="{Binding NetGuardBlockIp, Mode=TwoWay}" Watermark="Remote IPv4 to block / unblock (e.g. 203.0.113.10)" Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="9,6"/>
+                                    <Button Grid.Column="1" Content="🚫 Block IP (outbound)" Command="{Binding BlockNetGuardIpCommand}" Classes="danger" Padding="11,6" FontSize="10.5" FontWeight="Bold"/>
+                                    <Button Grid.Column="2" Content="Unblock IP" Command="{Binding UnblockNetGuardIpCommand}" Classes="ghost" Padding="10,6" FontSize="10.5"/>
+                                </Grid>
+                                <TextBlock Text="{Binding NetGuardStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="7">
+                                <TextBlock Text="ACTIVE ESTABLISHED CONNECTIONS (NON-LOOPBACK FIRST)" Classes="label-caps" FontSize="10.5"/>
+                                <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding NetGuardConnections}" IsVisible="{Binding HasNetGuardConnections}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="tools:NetGuardConnection">
+                                                <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="7" Padding="9,5" Margin="0,0,0,3">
+                                                    <TextBlock Text="{Binding Display}" FontSize="11" FontWeight="SemiBold" Foreground="#D6E6FA"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <TextBlock Text="Press Refresh NetGuard to list active TCP connections and read Windows Firewall state." FontSize="10" Foreground="#5A7899"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ═══════════ UTILITIES & FORMAT MASTER ═══════════ -->
+                    <StackPanel Spacing="12" IsVisible="{Binding IsUtilitiesSection}">
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="9">
+                                <TextBlock Text="WINDOWS UTILITIES — SNIPPING TOOL · CALCULATOR · CLIPBOARD FIXER" Classes="label-caps" FontSize="11"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Content="✂ Snipping Tool" Command="{Binding LaunchSnippingToolCommand}" Classes="primary" Padding="12,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="🧮 Windows Calculator" Command="{Binding LaunchCalculatorCommand}" Classes="primary" Padding="12,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="🧹 Clear Clipboard" Command="{Binding ClearClipboardCommand}" Classes="ghost" Padding="11,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="♻ Reset Clipboard (fixer)" Command="{Binding ResetClipboardCommand}" Classes="ghost" Padding="11,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="⚙ Setup Clipboard History (Win+V)" Command="{Binding SetupClipboardHistoryCommand}" Classes="ghost" Padding="11,7" FontSize="11" Margin="0,0,6,4"/>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding UtilitiesStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="tile" Padding="14,12">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="IONITY FORMAT MASTER — BUILT-IN USB / DISK FORMATTER &amp; ISO WRITER" Classes="label-caps" FontSize="11"/>
+                                <TextBlock Text="{Binding FormatMasterInfo}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                <Button Content="Open Format Master (Tools tab)" Command="{Binding OpenFormatMasterCommand}" Classes="primary" Padding="13,7" FontSize="11" FontWeight="Bold" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Panel>
+</UserControl>

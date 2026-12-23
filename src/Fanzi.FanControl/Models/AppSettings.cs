@@ -179,7 +179,11 @@ public sealed class AppSettings
     public List<string> DynamicLightingTakenOver { get; set; } = new();
 
     /// <summary>4.6: the AEDi side bar (search, quick ping, Google profile) is folded into a slim rail.</summary>
-    public bool SidebarCollapsed { get; set; }
+    // v15.0.8: the AEDi sidebar is tucked away (slim rail) by default; the left studios rail is pull-out only.
+    public bool SidebarCollapsed { get; set; } = true;
+
+    /// <summary>v15.0.8: hide the left studios icon rail until the pull tab is clicked.</summary>
+    public bool LeftStudioRailCollapsed { get; set; } = true;
 
     /// <summary>4.6: SMTP server for alert e-mails (was kept in memory only — alerts stopped after every restart).</summary>
     public string SmtpHost { get; set; } = string.Empty;
@@ -323,6 +327,12 @@ public sealed class AppSettings
 
     /// <summary>13.0: show the Browser &amp; Network Care tab (modular sections).</summary>
     public bool ShowBrowserTab { get; set; } = true;
+
+    /// <summary>15.0.8: show the Duplicates &amp; Security tab (duplicate cleaner, Basic AV, NetGuard, utilities).</summary>
+    public bool ShowCareTab { get; set; } = true;
+
+    /// <summary>15.0.8: last folder chosen in the Duplicate File Cleaner (empty = Downloads).</summary>
+    public string DuplicateScanFolder { get; set; } = string.Empty;
 
     /// <summary>13.0: last browser picked in the Browser tab (exe path); empty = default browser.</summary>
     public string BrowserPreferredPath { get; set; } = string.Empty;

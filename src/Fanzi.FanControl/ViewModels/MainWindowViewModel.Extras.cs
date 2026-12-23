@@ -50,28 +50,29 @@ public partial class MainWindowViewModel
         {
             case 0: // Simple
                 ShowTaskManagerTab = false; ShowNetworkManagerTab = false; ShowPowerMonitorTab = false;
-                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = false; ShowBrowserTab = false;
-                LayoutStatusText = "Layout: Simple — Dashboard, Fans, Sensors, RGB, Alerts, Settings.";
+                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = false; ShowBrowserTab = false; ShowCareTab = false;
+                LayoutStatusText = "Layout: Simple - Dashboard, Fans, Sensors, RGB, Alerts, Settings.";
                 break;
             case 1: // Gamer
                 ShowTaskManagerTab = false; ShowNetworkManagerTab = true; ShowPowerMonitorTab = true;
-                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = true; ShowBrowserTab = false;
+                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = true; ShowBrowserTab = false; ShowCareTab = false;
                 OverlayTopmost = true;
                 LayoutStatusText = "Layout: Gamer — Fans, RGB, Power, Network, Bench; overlay always on top.";
                 break;
             case 2: // Creator
                 ShowTaskManagerTab = true; ShowNetworkManagerTab = false; ShowPowerMonitorTab = true;
-                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = false;
-                LayoutStatusText = "Layout: Creator — Sensors, Tasks, Power, Cleaner, Tools, Bench.";
+                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = false; ShowCareTab = true;
+                LayoutStatusText = "Layout: Creator - Sensors, Tasks, Power, Cleaner, Tools, Bench, Care.";
                 break;
             default: // IT Pro
                 ShowTaskManagerTab = true; ShowNetworkManagerTab = true; ShowPowerMonitorTab = true;
-                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = true;
-                LayoutStatusText = "Layout: IT Pro — all tabs enabled.";
+                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = true; ShowCareTab = true;
+                LayoutStatusText = "Layout: IT Pro - all tabs enabled.";
                 break;
         }
         // Keep the current tab valid when it becomes hidden.
         if (SelectedTabIndex == BrowserTabIndex && !ShowBrowserTab) SelectedTabIndex = 0;
+        if (SelectedTabIndex == CareTabIndex && !ShowCareTab) SelectedTabIndex = 0;
         StatusMessage = LayoutStatusText;
     }
 

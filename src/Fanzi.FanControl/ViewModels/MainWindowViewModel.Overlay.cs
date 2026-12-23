@@ -89,8 +89,10 @@ public partial class MainWindowViewModel
 
     /// <summary>Tab index of Settings (Dashboard … Alerts, Settings).</summary>
     public const int SettingsTabIndex = 11; // 12 tabs since 4.3 (Bench) - was still 10 and opened Alerts
-    /// <summary>v13: Browser &amp; Network Care tab — appended after Settings so existing tab indices stay stable.</summary>
+    /// <summary>v13: Browser &amp; Network Care tab - appended after Settings so existing tab indices stay stable.</summary>
     public const int BrowserTabIndex = 12;
+    /// <summary>v15.0.8: Duplicates &amp; Security tab - appended after Browser so existing tab indices stay stable.</summary>
+    public const int CareTabIndex = 13;
 
     /// <summary>The main window scrolls the Overlay Studio card into view.</summary>
     public event EventHandler? OverlayStudioRequested;

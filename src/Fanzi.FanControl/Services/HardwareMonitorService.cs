@@ -957,15 +957,24 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
             && IsBoardHeader(controlSensor?.Hardware ?? fanSensor?.Hardware);
         if (biosOwned && control!.ControlMode == ControlMode.Software)
         {
-            try
+            bool alreadySafeHold;
+            lock (_unsafeDefaultSync) alreadySafeHold = _unsafeDefaultChannels.Contains(id);
+            if (!alreadySafeHold)
             {
-                // v15.0.1: verified hand-back - if the BIOS hand-back stops the fan it is rescued to a safe duty.
-                var handBack = HandBackToDefaultSafely(id, control, "BIOS control");
-                AppLog.Info($"Fans: '{controlSensor?.Name ?? fanSensor?.Name}' handed back to BIOS control ({handBack.Message}).");
-            }
-            catch (Exception ex)
-            {
-                AppLog.Warn($"Fans: could not hand '{controlSensor?.Name ?? fanSensor?.Name}' back to the BIOS", ex);
+                try
+                {
+                    // v15.0.1: verified hand-back - if the BIOS hand-back stops the fan it is rescued to a safe duty.
+                    // v15.0.8: a BIOS-owned header that is still in software mode is a leftover (cooling cycle / old
+                    // session), so a failed hand-back parks at the safe floor - never at the burst's 100 %. Once a
+                    // channel failed the verified hand-back it is in _unsafeDefaultChannels and already under safe
+                    // hold: skip it on later snapshots (no repeated SetDefault / log line every second).
+                    var handBack = HandBackToDefaultSafely(id, control, "BIOS control", SafeHoldDuty(id, control));
+                    AppLog.Info($"Fans: '{controlSensor?.Name ?? fanSensor?.Name}' handed back to BIOS control ({handBack.Message}).");
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Warn($"Fans: could not hand '{controlSensor?.Name ?? fanSensor?.Name}' back to the BIOS", ex);
+                }
             }
         }
 

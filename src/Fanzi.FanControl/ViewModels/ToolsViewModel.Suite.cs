@@ -20,7 +20,7 @@ namespace Fanzi.FanControl.ViewModels;
 /// 1) OS Diagnostics &amp; Auto-Fix
 /// 2) Folder-Tree (IONITY TreeSize Free Edition)
 /// 3) 7-Zip &amp; Advanced Archive Studio (multi-archive batch unzip + advanced zip)
-/// 4) Format Master (IONITY Rufus Edition)
+/// 4) FORMAT MASTER (IONITY NATIVE USB &amp; ISO BUILDER)
 /// 5) Capture &amp; Display Studio (Screenshot, Clipboard, Screen Recording, Wallpaper Rotate, Screensaver)
 /// 6) BIOS, UEFI, TPM 2.0 &amp; Firmware Control Deck
 /// </summary>
@@ -549,7 +549,7 @@ public sealed partial class ToolsViewModel
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 4. FORMAT MASTER (IONITY RUFUS EDITION)
+    // 4. FORMAT MASTER (IONITY NATIVE USB &amp; ISO BUILDER)
     // ══════════════════════════════════════════════════════════════════════════
 
     public ObservableCollection<RemovableDriveInfo> RemovableDrives { get; } = new();

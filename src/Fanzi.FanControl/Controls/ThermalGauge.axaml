@@ -79,12 +79,18 @@
         <!-- Centre readout -->
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="1">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <TextBlock x:Name="PART_ValueText" Text="--" FontWeight="Black" VerticalAlignment="Bottom"/>
-                <TextBlock x:Name="PART_UnitText" FontWeight="Bold" Foreground="#7A9CC4"
-                           VerticalAlignment="Top" Margin="2,6,0,0"/>
+                <TextBlock x:Name="PART_ValueText" Text="--" FontWeight="Black" VerticalAlignment="Bottom">
+                    <TextBlock.Effect><DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="4" Color="#000000" Opacity="0.85"/></TextBlock.Effect>
+                </TextBlock>
+                <TextBlock x:Name="PART_UnitText" FontWeight="Bold" Foreground="#FFFFFF"
+                           VerticalAlignment="Top" Margin="2,6,0,0">
+                    <TextBlock.Effect><DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="3" Color="#000000" Opacity="0.9"/></TextBlock.Effect>
+                </TextBlock>
             </StackPanel>
-            <TextBlock x:Name="PART_LabelText" FontWeight="Black" Foreground="#648BB5"
-                       LetterSpacing="2" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="PART_LabelText" FontWeight="Black" Foreground="#FFFFFF"
+                       LetterSpacing="2" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis">
+                <TextBlock.Effect><DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="3" Color="#000000" Opacity="0.9"/></TextBlock.Effect>
+            </TextBlock>
         </StackPanel>
     </Panel>
 </UserControl>

@@ -80,6 +80,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>v13.0 Browser &amp; Network Care tab (launcher, cookies/history/caches, Cookie Guard, ad blocker, DNS/network repair).</summary>
     public BrowserViewModel BrowserVm { get; } = new();
 
+    /// <summary>v15.0.8 Duplicates &amp; Security tab (folder-scoped duplicate cleaner, Antivirus Basic + spyware/malware definitions, NetGuard firewall, utilities).</summary>
+    public CareViewModel CareVm { get; } = new();
+
     [RelayCommand]
     private void OpenOmniFolder(string? folderKey)
     {
@@ -87,16 +90,34 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Drives, drive health and power plans are read the first time the Tools tab opens (not at start-up).</summary>
+    private bool _restoringSettingsTab;
+
     partial void OnSelectedTabIndexChanged(int value)
     {
+        // v15.0.8: navigating to Settings opens the side drawer over the current tab instead of an inline tab page.
+        if (value == SettingsTabIndex)
+        {
+            IsSettingsOpen = true;
+            ShowSettingsGearPopup = false;
+            if (!_restoringSettingsTab && _lastContentTabIndex != SettingsTabIndex && _lastContentTabIndex >= 0 && _lastContentTabIndex != value)
+            {
+                _restoringSettingsTab = true;
+                try { SelectedTabIndex = _lastContentTabIndex; }
+                finally { _restoringSettingsTab = false; }
+            }
+            return;
+        }
+        if (!_restoringSettingsTab) IsSettingsOpen = false;
+        _lastContentTabIndex = value;
         if (OmniVm.IsOmniActive) OmniVm.ActiveFolder = "";
         // v15.0.1: the RGB preview only repaints while the RGB tab is the visible tab.
         RgbControl.IsRgbPageVisible = value == RgbTabIndex;
         // v15.0.7: hidden panels stop their heavy sampling (process list every 6 s instead of 2 s, no network chart rebuild).
         TaskManagerVm.SetPageVisible(value == 4);
-        NetworkManagerVm.IsPageVisible = value == 5;
+        NetworkManagerVm.IsPageVisible = value == 5 || value == CareTabIndex;
         if (value == ToolsTabIndex) _ = ToolsVm.EnsureLoadedAsync();
         if (value == BrowserTabIndex) BrowserVm.RefreshProfileDetails();
+        if (value == CareTabIndex) CareVm.OnActivated();
         HandleV9TabChanged(value);
         // v15: the floating main action pill follows the selected tab (Apply / Scan / Run).
         NotifyTabMainActionChanged();
@@ -111,6 +132,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _showToolsTab = true;
     [ObservableProperty] private bool _showBenchTab = true;
     [ObservableProperty] private bool _showBrowserTab = true;
+    [ObservableProperty] private bool _showCareTab = true;
 
     // ── 4.8: Local KB-capped Logs & Telemetry + Optional Firebase Sharing ──
     private readonly TelemetryLogService _telemetryLogs = new();
@@ -205,6 +227,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _cpuName = string.Empty;
     [ObservableProperty] private string _gpuName = string.Empty;
     [ObservableProperty] private string _gpuVram = string.Empty;
+    // v15.0.8: VRAM dial on the dashboard hero (used / total -> percent) + caption text.
+    [ObservableProperty] private double _gpuVramPercentValue;
+    [ObservableProperty] private string _gpuVramUsageText = "-";
     [ObservableProperty] private string _cpuFanName = "CPU fan";
     [ObservableProperty] private string _cpuFanSpeed = "Not detected";
     [ObservableProperty] private string _cpuFanControl = "--";
@@ -250,6 +275,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _healthGrade = "A+";
     [ObservableProperty] private string _healthEmoji = "🟢";
     [ObservableProperty] private string _healthSummary = "System Health: 100/100 (A+)";
+    [ObservableProperty] private string _healthSummaryLine = "System Health: 100/100 (A+)";
     [ObservableProperty] private string _healthInsights = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(GameModeTitle))] private bool _isGameMode;
     /// <summary>Hero tile title: short and static so it never trims; details go to <see cref="GameModeDetail"/>.</summary>
@@ -416,6 +442,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         AediNavigateCommand = new RelayCommand<object>(AediNavigate);
 
         RgbControl = rgbControl;
+        CareVm.NetworkVm = NetworkManagerVm;
         OmniVm.NavigateCoreTabCallback = idx => SelectedTabIndex = idx;
         OmniVm.OpenStudioCallback = key => OpenLiveStudioCommand.Execute(key);
         WireV9CrossTabRelationsAndMarioAudio();
@@ -1299,6 +1326,20 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             ShowToolsTab = _appSettings.ShowToolsTab;
             ShowBenchTab = _appSettings.ShowBenchTab;
             ShowBrowserTab = _appSettings.ShowBrowserTab;
+            ShowCareTab = _appSettings.ShowCareTab;
+            if (!string.IsNullOrWhiteSpace(_appSettings.DuplicateScanFolder))
+                CareVm.DuplicateFolder = _appSettings.DuplicateScanFolder;
+            CareVm.OpenFormatMasterRequested = () =>
+            {
+                SelectedTabIndex = ToolsTabIndex;
+                ToolsVm.SelectToolsSectionCommand.Execute("4");
+            };
+            CareVm.SaveDuplicateFolderRequested = folder =>
+            {
+                if (string.Equals(_appSettings.DuplicateScanFolder, folder, StringComparison.OrdinalIgnoreCase)) return;
+                _appSettings.DuplicateScanFolder = folder;
+                _ = SaveSettingsAsync();
+            };
             BrowserVm.ApplySettings(_appSettings, snapshot =>
             {
                 _appSettings.BrowserPreferredPath = snapshot.PreferredPath;
@@ -1351,6 +1392,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             SmtpPassword = SecretProtector.Unprotect(_appSettings.SmtpPasswordProtected);
             ApplyAutopilotSettings();
             SidebarCollapsed = _appSettings.SidebarCollapsed;
+            LeftRailCollapsed = _appSettings.LeftStudioRailCollapsed;
         }
         finally
         {
@@ -1446,6 +1488,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (_suppressProfileSync) return;
         _appSettings.ShowBrowserTab = value;
+        _ = SaveSettingsAsync();
+    }
+
+    partial void OnShowCareTabChanged(bool value)
+    {
+        if (_suppressProfileSync) return;
+        _appSettings.ShowCareTab = value;
         _ = SaveSettingsAsync();
     }
 
@@ -1989,6 +2038,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             CpuName = snapshot.CpuName ?? string.Empty;
             GpuName = snapshot.GpuName ?? string.Empty;
             GpuVram = FormatVram(snapshot.GpuMemoryUsedMb, snapshot.GpuMemoryTotalMb);
+            GpuVramPercentValue = snapshot.GpuMemoryUsedMb is double vramUsed && snapshot.GpuMemoryTotalMb is double vramTotal && vramTotal > 0
+                ? Math.Round(Math.Clamp(vramUsed / vramTotal * 100.0, 0, 100), 1)
+                : 0;
+            GpuVramUsageText = string.IsNullOrWhiteSpace(GpuVram) ? "-" : GpuVram;
             // Friendly label: prefix with PUMP/AIO when CPU cooling is liquid-cooled
             if (snapshot.CpuFan is { } cf)
             {
@@ -2206,6 +2259,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             HealthGrade = _healthScorer.Grade;
             HealthEmoji = _healthScorer.GradeEmoji;
             HealthSummary = _healthScorer.Summary;
+            HealthSummaryLine = $"System Health: {_healthScorer.CurrentScore:F0}/100 ({_healthScorer.Grade})";
             HealthInsights = string.Join(" • ", _healthScorer.Insights);
             // v15.0.7: optional one-click fixes under the health gauge + periodic self memory hygiene.
             UpdateHealthFixes(snapshot);

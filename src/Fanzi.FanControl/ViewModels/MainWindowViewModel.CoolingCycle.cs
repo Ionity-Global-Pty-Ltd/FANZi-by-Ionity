@@ -38,6 +38,7 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private string _coolingCycleNextText = "Next scheduled cycle: watching temperature and load…";
 
     private DateTime _lastCoolingCycleUtc = DateTime.MinValue;
+    private DateTime _coolingCycleArmedUtc = DateTime.MinValue;
     private bool _loadingCoolingCycleSettings;
 
     public int CoolingCycleIntervalMinutes => CoolingCycleIntervals[Math.Clamp(CoolingCycleIntervalIndex, 0, CoolingCycleIntervals.Length - 1)];
@@ -125,6 +126,17 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    /// <summary>
+    /// v15.0.8: minutes since the last cooling cycle, or since the scheduler was armed when no cycle has run yet in
+    /// this session. Before this the first tick saw DateTime.MinValue (infinite minutes) and launched a 20 s 100 %
+    /// fan burst on every launch whenever the PC was warm or loaded.
+    /// </summary>
+    internal static double CoolingCycleMinutesSince(DateTime nowUtc, DateTime lastCycleUtc, DateTime armedUtc)
+    {
+        DateTime baseline = lastCycleUtc == DateTime.MinValue ? armedUtc : lastCycleUtc;
+        return Math.Max(0, (nowUtc - baseline).TotalMinutes);
+    }
+
     /// <summary>Called every poll from RefreshAsync (UI thread): decides whether a scheduled / as-needed cycle is due.</summary>
     internal void TickCoolingCycles()
     {
@@ -135,7 +147,10 @@ public sealed partial class MainWindowViewModel
         }
 
         var now = DateTime.UtcNow;
-        double minutesSince = _lastCoolingCycleUtc == DateTime.MinValue ? double.MaxValue : (now - _lastCoolingCycleUtc).TotalMinutes;
+        // v15.0.8: the scheduled interval is measured from the first tick / last cycle - never from DateTime.MinValue,
+        // otherwise every launch immediately ran a 20 s 100% fan blast when the system was merely warm/loaded.
+        if (_coolingCycleArmedUtc == DateTime.MinValue) _coolingCycleArmedUtc = now;
+        double minutesSince = CoolingCycleMinutesSince(now, _lastCoolingCycleUtc, _coolingCycleArmedUtc);
         double cpu = CpuGaugeTempValue ?? 0;
         double gpu = GpuCoreTempValue ?? 0;
         double load = Math.Max(CpuLoadValue, GpuLoadValue);
@@ -147,11 +162,11 @@ public sealed partial class MainWindowViewModel
         {
             if (minutesSince >= CoolingCycleMinGapMinutes)
             {
-                CoolingCycleStatus = $"As-needed cooling cycle — CPU {cpu:F0}°C / GPU {gpu:F0}°C reached the hot trigger.";
+                CoolingCycleStatus = $"As-needed cooling cycle - CPU {cpu:F0}°C / GPU {gpu:F0}°C reached the hot trigger.";
                 _ = RunCoolingCycleCommand.ExecuteAsync(null);
                 return;
             }
-            CoolingCycleNextText = $"Hot right now — next as-needed cycle allowed in {Math.Ceiling(CoolingCycleMinGapMinutes - minutesSince):F0} min (min gap {CoolingCycleMinGapMinutes:F0} min).";
+            CoolingCycleNextText = $"Hot right now - next as-needed cycle allowed in {Math.Ceiling(CoolingCycleMinGapMinutes - minutesSince):F0} min (min gap {CoolingCycleMinGapMinutes:F0} min).";
             return;
         }
 
@@ -160,7 +175,7 @@ public sealed partial class MainWindowViewModel
             double remaining = interval - minutesSince;
             if (remaining <= 0 && worthScheduled)
             {
-                CoolingCycleStatus = $"Scheduled {interval}-minute cooling cycle — system is warm/loaded (CPU {cpu:F0}°C, {load:F0}% load).";
+                CoolingCycleStatus = $"Scheduled {interval}-minute cooling cycle - system is warm/loaded (CPU {cpu:F0}°C, {load:F0}% load).";
                 _ = RunCoolingCycleCommand.ExecuteAsync(null);
                 return;
             }

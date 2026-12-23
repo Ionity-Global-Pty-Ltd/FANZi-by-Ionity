@@ -169,6 +169,59 @@ public sealed class ScreenshotTests
     }
 
     /// <summary>
+    /// v15.0.8 Care tab: analytics dashboard (dials, statistics bars, security/reclaim history graphs, live network
+    /// graph + 60-minute usage graph), duplicate setup section and the 5 sub-tabs all render from the real view model.
+    /// </summary>
+    [RenderFact]
+    public void CareTab_RendersAnalyticsGraphsDialsAndStatistics()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var scope = CreateScope(SampleState.Normal);
+        var vm = scope.Vm;
+        var window = new MainWindow { DataContext = vm, Width = 1400, Height = 960 };
+        window.Show();
+        try
+        {
+            vm.SelectedTabIndex = 13;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(vm.CareVm, window.GetVisualDescendants().OfType<CareView>().Single().DataContext);
+            Assert.True(vm.CareVm.IsAnalyticsSection, "Care opens on the Analytics dashboard");
+            Assert.NotEmpty(vm.CareVm.CareStatBars);
+            Assert.True(vm.CareVm.HasCareStatBars);
+
+            // Real graphs (not just numbers): 2 history charts + live network + 60-minute usage = 4 MetricsCharts.
+            int charts = window.GetVisualDescendants().OfType<MetricsChart>().Count(c => c.IsEffectivelyVisible);
+            Assert.True(charts >= 4, $"expected at least 4 visible care graphs, found {charts}");
+            int dials = window.GetVisualDescendants().OfType<ThermalGauge>().Count(g => g.IsEffectivelyVisible);
+            Assert.True(dials >= 2, $"expected at least 2 visible care dials, found {dials}");
+
+            // Section switch: Duplicate Files setup is reachable, shows the folder picker setup.
+            vm.CareVm.SelectCareSectionCommand.Execute("1");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.CareVm.IsDuplicatesSection);
+            Assert.Contains("only this folder", vm.CareVm.DuplicateStatus, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Downloads", vm.CareVm.DuplicateFolder, StringComparison.OrdinalIgnoreCase);
+
+            // Security and NetGuard sections exist and are reachable too.
+            vm.CareVm.SelectCareSectionCommand.Execute("2");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.CareVm.IsSecuritySection);
+            vm.CareVm.SelectCareSectionCommand.Execute("3");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.CareVm.IsNetGuardSection);
+            vm.CareVm.SelectCareSectionCommand.Execute("4");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.CareVm.IsUtilitiesSection);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
     /// 4.6 AEDi Autopilot card: off by default; switched on it drives the CPU fan and both system fans, never the pump
     /// or the GPU fan, says so in plain words, and hands the fans back when switched off.
     /// </summary>
@@ -218,13 +271,22 @@ public sealed class ScreenshotTests
             Capture(window, "dashboard-autopilot-1100.png", 1100, 960);
             window.Width = 1400;
 
-            // 4.6: the AEDi side bar minimises into a 44 px rail and the dashboard takes the freed width.
+            // 4.6 / v15.0.8: the AEDi side bar is tucked away (44 px rail) by default; expand opens it, collapse tucks it back.
             var sidebar = window.FindControl<Grid>("AediSidebar")!;
             var rail = window.FindControl<Border>("AediSidebarRail")!;
             var card = window.FindControl<Border>("AutopilotCard")!;
+            Assert.False(sidebar.IsEffectivelyVisible);
+            Assert.True(rail.IsEffectivelyVisible);
+            Assert.Equal(44, rail.Bounds.Width, 1.0);
+            double collapsedWidth = card.Bounds.Width;
+
+            window.FindControl<Button>("AediSidebarExpandButton")!.Command!.Execute(null);
+            Dispatcher.UIThread.RunJobs();
             Assert.True(sidebar.IsEffectivelyVisible);
             Assert.False(rail.IsEffectivelyVisible);
+            Assert.False(scope.Settings.LastSaved!.SidebarCollapsed);
             double openWidth = card.Bounds.Width;
+            Assert.True(collapsedWidth >= openWidth + 200, $"tucked-away side bar should give the dashboard its width ({openWidth:F0} -> {collapsedWidth:F0})");
 
             window.FindControl<Button>("AediSidebarCollapseButton")!.Command!.Execute(null);
             Dispatcher.UIThread.RunJobs();
@@ -232,13 +294,7 @@ public sealed class ScreenshotTests
             Assert.False(sidebar.IsEffectivelyVisible);
             Assert.True(rail.IsEffectivelyVisible);
             Assert.Equal(44, rail.Bounds.Width, 1.0);
-            Assert.True(card.Bounds.Width >= openWidth + 200, $"dashboard should gain the side bar's width ({openWidth:F0} → {card.Bounds.Width:F0})");
             Assert.True(scope.Settings.LastSaved!.SidebarCollapsed);
-
-            window.FindControl<Button>("AediSidebarExpandButton")!.Command!.Execute(null);
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(sidebar.IsEffectivelyVisible);
-            Assert.False(scope.Settings.LastSaved!.SidebarCollapsed);
 
             // The curve editor says who is in charge while Autopilot is on.
             Assert.StartsWith("Autopilot is on", vm.FanCurveStatus);
@@ -671,7 +727,7 @@ public sealed class ScreenshotTests
     private static void AssertTabsOnOneRow(Window window)
     {
         var tabs = window.GetVisualDescendants().OfType<TabItem>().Where(t => t.IsEffectivelyVisible).ToList();
-        Assert.Equal(13, tabs.Count); // 12 original tabs + v13 Browser tab
+        Assert.Equal(13, tabs.Count); // 12 original tabs + v13 Browser + v15.0.8 Care, minus Settings (now a slide-out side section)
         var rows = tabs.Select(t => Math.Round(t.TranslatePoint(default, window)!.Value.Y)).Distinct().ToList();
         Assert.True(rows.Count == 1, $"tab strip wraps onto {rows.Count} rows at width {window.Width}");
     }
@@ -922,9 +978,11 @@ public sealed class ScreenshotTests
         Press(window, Avalonia.Input.Key.D3, ctrl);
         Assert.Equal(TabSensors, vm.SelectedTabIndex);
         Press(window, Avalonia.Input.Key.D9, ctrl);
-        Assert.Equal(TabSettings, vm.SelectedTabIndex); // Ctrl+9 = last tab
+        Assert.True(vm.IsSettingsOpen, "Ctrl+9 opens the Settings side section"); // v15.0.8: Settings is a side section, not a tab
+        Assert.True(window.FindControl<Border>("SettingsDrawer")!.IsEffectivelyVisible);
         Press(window, Avalonia.Input.Key.D1, ctrl);
         Assert.Equal(TabDashboard, vm.SelectedTabIndex);
+        Assert.False(vm.IsSettingsOpen, "picking a tab closes the Settings side section");
 
         Press(window, Avalonia.Input.Key.O, ctrl);
         Assert.True(vm.MiniOverlayVisible, "Ctrl+O should show the overlay");
@@ -973,9 +1031,11 @@ public sealed class ScreenshotTests
     {
         var names = window.GetVisualDescendants().OfType<ThermalGauge>().Where(g => g.IsEffectivelyVisible)
             .Select(g => Avalonia.Automation.AutomationProperties.GetName(g)).ToList();
-        Assert.Contains("IO-NITY HEALTH 88/100", names);
+        Assert.Contains("HEALTH 88/100", names);
         Assert.Contains("CPU 72 °C", names);
         Assert.Contains("GPU 64 °C", names);
+        Assert.Contains(names, n => n.StartsWith("RAM ", StringComparison.Ordinal));
+        Assert.Contains(names, n => n.StartsWith("VRAM ", StringComparison.Ordinal));
     }
 
     private static void ScrollDashboardToEnd(Window window, bool toTop = false)
