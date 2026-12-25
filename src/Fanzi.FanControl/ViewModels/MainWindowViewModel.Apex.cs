@@ -306,6 +306,7 @@ public partial class MainWindowViewModel
         new CommandPaletteEntry("tools:3", "Open 7-Zip & Archive Studio", "Tools", "Compress HDD sections & batch unzip multiple archives", "7ZIP"),
         new CommandPaletteEntry("tools:4", "Open Format Master (IONITY native USB & ISO builder)", "Tools", "Format removable USB drives & create bootable ISOs", "USB"),
         new CommandPaletteEntry("tab:13", "Go to Care: Duplicates, Antivirus & NetGuard", "Navigation", "Folder-scoped duplicate cleaner, Basic AV + spyware definitions, firewall, Snipping Tool, Calculator, Clipboard fixer", "CARE"),
+        new CommandPaletteEntry("tab:14", "Go to Cache X-Ray & Network Change Log", "Navigation", "Every cache location, size, criticality, encryption, origin, live activity, destinations + why connections change", "CACHE"),
         new CommandPaletteEntry("tools:5", "Open Capture, Recording & Screens", "Tools", "Clear Clipboard, Screenshots, Wallpaper Rotate & Screensaver", "SCREEN"),
         new CommandPaletteEntry("tools:6", "Open BIOS, UEFI & TPM 2.0 Deck", "Tools", "Inspect TPM/Secure Boot/RAM XMP, live controls & UEFI reboot", "BIOS"),
         new CommandPaletteEntry("tools:7", "Open USB Port Debugger", "Tools", "Debug USB VID/PID, Code 43 faults & reset USB ports", "USB DBG"),

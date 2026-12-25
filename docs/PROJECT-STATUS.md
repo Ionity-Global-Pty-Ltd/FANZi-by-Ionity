@@ -1,4 +1,18 @@
-# FANZi by Ionity - Project Status: v15.0.8 Care tab (Duplicates, Antivirus Basic, NetGuard, Utilities, native Format Master)
+# FANZi by Ionity - Project Status: v15.1.0 Cache X-Ray tab
+
+Saved 2026-12-25 - Ionity Global (Pty) Ltd - proprietary, not open source - https://www.ionity.co.za
+
+## v15.1.0 - Cache X-Ray tab + network connection change log
+
+| Area | State |
+|------|-------|
+| Cache tab | 15th main tab after Care (`CacheTabIndex = 14`, `ShowCacheTab`); `Views/CacheView.axaml` + `ViewModels/CacheViewModel.cs`; main action pill `SCAN CACHES`; 14 visible tabs (Settings side drawer unchanged) |
+| Cache viewer | `Services/Tools/CacheInspectorService.cs`: scans browser caches + encrypted cookie stores (Chrome/Edge/Brave/Vivaldi/Chromium/Firefox/Opera), Windows caches (INetCache, WebCache DB, thumbnails, font cache, Cryptnet, Windows Update, Prefetch, Temp, WER, Store apps), GPU shader caches (D3D, NVIDIA, AMD, Intel), AI model caches (Ollama, HuggingFace, LM Studio, PyTorch, Gemma/LiteRT), developer caches (pip, npm, NuGet, Yarn, Cargo, Gradle, Go), app caches (Discord, Slack, Spotify, VS Code, Teams). Per entry: path, size + share bar, file count, last write, top extensions, EFS encrypted count, criticality, danger label/colour, what it is, where it's from, how it's made, encryption/DPAPI status, owner process live state, live TCP destinations + recent 60-min flows, notes. Read-only. |
+| Network changes log | `Services/Tools/NetworkChangeTracker.cs` + `CacheViewModel.CheckConnectionsAsync` (3 s throttle only while Cache tab visible): diff active TCP snapshots (`netstat -ano -p tcp` parser), OPENED/CLOSED events with process (PID), endpoint + service, plain-English why, danger (Safe/Info/Caution/Danger incl. risky ports 23/445/3389), archived to `<diagnostics>\cache\network-changes-YYYYMMDD.jsonl`, today's archive loaded into the view, open archive folder / clear view. |
+| Tests | `V15_1_CacheTests` (5 tests: ScanPaths, netstat parser, tracker diff/why/danger, risky ports, formatting/colors/age/archive name); full suite 1274 passed, 1 skipped before final build |
+| Version | 15.1.0 (csproj, installer, msix default 15.1.0.0, README badge + notes, AppVersion) |
+
+## Earlier: v15.0.8 Care tab (Duplicates, Antivirus Basic, NetGuard, Utilities, native Format Master)
 
 Saved 2026-12-23 - Ionity Global (Pty) Ltd - proprietary, not open source - https://www.ionity.co.za
 

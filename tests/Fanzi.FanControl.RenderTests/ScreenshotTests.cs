@@ -727,7 +727,7 @@ public sealed class ScreenshotTests
     private static void AssertTabsOnOneRow(Window window)
     {
         var tabs = window.GetVisualDescendants().OfType<TabItem>().Where(t => t.IsEffectivelyVisible).ToList();
-        Assert.Equal(13, tabs.Count); // 12 original tabs + v13 Browser + v15.0.8 Care, minus Settings (now a slide-out side section)
+        Assert.Equal(14, tabs.Count); // 12 original tabs + v13 Browser + v15.0.8 Care + v15.1 Cache, minus Settings (now a slide-out side section)
         var rows = tabs.Select(t => Math.Round(t.TranslatePoint(default, window)!.Value.Y)).Distinct().ToList();
         Assert.True(rows.Count == 1, $"tab strip wraps onto {rows.Count} rows at width {window.Width}");
     }

@@ -93,6 +93,8 @@ public partial class MainWindowViewModel
     public const int BrowserTabIndex = 12;
     /// <summary>v15.0.8: Duplicates &amp; Security tab - appended after Browser so existing tab indices stay stable.</summary>
     public const int CareTabIndex = 13;
+    /// <summary>v15.1.0: Cache X-Ray tab - appended after Care so existing tab indices stay stable.</summary>
+    public const int CacheTabIndex = 14;
 
     /// <summary>The main window scrolls the Overlay Studio card into view.</summary>
     public event EventHandler? OverlayStudioRequested;

@@ -1,0 +1,218 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Fanzi.FanControl.ViewModels"
+             x:Class="Fanzi.FanControl.Views.CacheView"
+             x:DataType="vm:CacheViewModel">
+    <Panel>
+        <ScrollViewer Classes="tab-scroll">
+            <Border Classes="panel">
+                <StackPanel Spacing="12">
+                    <!-- Header -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Image Source="/Assets/Icons/ionity-tools.png" Width="28" Height="28" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                            <StackPanel>
+                                <TextBlock Text="CACHE X-RAY" Classes="h1"/>
+                                <Border Classes="h1-flare"/>
+                                <TextBlock Text="Where every cache lives · size · criticality · encryption · origin · what it's doing · where it's sending · network change log" Foreground="#4A6A8F" FontSize="11"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Content="Check connections" Command="{Binding CheckConnectionsNowCommand}" Classes="ghost" Padding="10,5" FontSize="10.5"/>
+                            <Button Content="↻ SCAN CACHES" Command="{Binding ScanCachesCommand}" IsEnabled="{Binding !IsScanning}" Classes="primary" Padding="13,6" FontSize="11" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Status -->
+                    <Border Classes="tile" Padding="12,9">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding ScanStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ScanProgress}" Height="5" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3" IsVisible="{Binding IsScanning}"/>
+                            <TextBlock Text="{Binding Headline}" FontSize="10" Foreground="#5A7899" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- KPI strip -->
+                    <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
+                        <Border Grid.Column="0" Classes="pulse-tile">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="TOTAL CACHE ON DISK" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                <TextBlock Text="{Binding TotalCacheText}" FontSize="20" FontWeight="Black" Foreground="#38BDF8"/>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding TotalCacheBar}" Height="5" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3"/>
+                                <TextBlock Text="{Binding TotalCacheDetail}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TotalCacheDetail}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Classes="pulse-tile process">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="ENCRYPTED / SENSITIVE" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                <TextBlock Text="{Binding EncryptedCacheText}" FontSize="20" FontWeight="Black" Foreground="#F472B6"/>
+                                <TextBlock Text="{Binding EncryptedCacheDetail}" FontSize="9.5" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Classes="pulse-tile energy">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="CACHE LOCATIONS" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                <TextBlock Text="{Binding LocationCountText}" FontSize="20" FontWeight="Black" Foreground="#34D399"/>
+                                <TextBlock Text="{Binding LocationCountDetail}" FontSize="9.5" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Classes="pulse-tile power">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="HIGH / CRITICAL" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                <TextBlock Text="{Binding CriticalCacheText}" FontSize="20" FontWeight="Black" Foreground="#FBBF24"/>
+                                <TextBlock Text="{Binding CriticalCacheDetail}" FontSize="9.5" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="4" Classes="pulse-tile network">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="NETWORK CHANGES IN VIEW" Classes="label-caps" FontSize="9" LetterSpacing="0.8"/>
+                                <TextBlock Text="{Binding NetworkEventCountText}" FontSize="20" FontWeight="Black" Foreground="#A78BFA"/>
+                                <TextBlock Text="{Binding NetworkEventDetail}" FontSize="9.5" Foreground="#7EA3CC" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Filters -->
+                    <Border Classes="tile" Padding="10,7">
+                        <Grid ColumnDefinitions="*,170,160" ColumnSpacing="8">
+                            <TextBox Grid.Column="0" Text="{Binding SearchText, Mode=TwoWay}" Watermark="Search cache name, path, app, format, encryption…"
+                                     Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="9,5" FontSize="11"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding CategoryOptions}" SelectedIndex="{Binding SelectedCategoryIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11" Padding="8,4"/>
+                            <ComboBox Grid.Column="2" ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding SelectedSortIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11" Padding="8,4"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Cache entries -->
+                    <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding HasEntries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CacheEntryVm">
+                                <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="12" Padding="13,11" Margin="0,0,0,8">
+                                    <StackPanel Spacing="8">
+                                        <!-- Title row -->
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="5">
+                                                <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="Black" Foreground="#E8F0FF" TextWrapping="Wrap"/>
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <Border CornerRadius="7" Background="#0D2038" BorderBrush="#28507E" BorderThickness="1" Padding="7,2" Margin="0,0,5,3">
+                                                        <TextBlock Text="{Binding Category}" FontSize="9.5" FontWeight="Bold" Foreground="#7DD3FC"/>
+                                                    </Border>
+                                                    <Border CornerRadius="7" Background="#0B1B2E" BorderBrush="#2A4A70" BorderThickness="1" Padding="7,2" Margin="0,0,5,3">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                            <TextBlock Text="CRITICALITY" FontSize="8.5" FontWeight="Bold" Foreground="#5C80AA" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Criticality}" FontSize="9.5" FontWeight="Black" Foreground="{Binding CriticalityColor}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border CornerRadius="7" Background="#0B1B2E" BorderBrush="#2A4A70" BorderThickness="1" Padding="7,2" Margin="0,0,5,3">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                            <TextBlock Text="DANGER" FontSize="8.5" FontWeight="Bold" Foreground="#5C80AA" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Danger}" FontSize="9.5" FontWeight="Black" Foreground="{Binding DangerColor}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border CornerRadius="7" Background="#0B1B2E" BorderBrush="#2A4A70" BorderThickness="1" Padding="7,2" Margin="0,0,5,3">
+                                                        <TextBlock Text="{Binding ShareText}" FontSize="9.5" FontWeight="SemiBold" Foreground="#86EFAC"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="3" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding SizeText}" FontSize="21" FontWeight="Black" Foreground="#7DD3FC" HorizontalAlignment="Right"/>
+                                                <TextBlock Text="{Binding FileCountText}" FontSize="9.5" Foreground="#7EA3CC" HorizontalAlignment="Right"/>
+                                                <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Classes="ghost" Padding="9,3" FontSize="10" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding BarPercent}" Height="5" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3" ToolTip.Tip="{Binding ShareText}"/>
+                                        <TextBlock Text="{Binding PathDisplay}" FontSize="9.5" Foreground="#6A8AAF" TextWrapping="Wrap" ToolTip.Tip="{Binding PathDisplay}"/>
+
+                                        <!-- Explanations grid -->
+                                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="7">
+                                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="WHAT IT IS" Classes="label-caps" FontSize="8.5"/>
+                                                <TextBlock Text="{Binding WhatItIs}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="WHERE IT'S FROM" Classes="label-caps" FontSize="8.5"/>
+                                                <TextBlock Text="{Binding WhereItsFrom}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="HOW IT'S MADE / FORMAT" Classes="label-caps" FontSize="8.5"/>
+                                                <TextBlock Text="{Binding HowItsMade}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="ENCRYPTION / WHAT IT PROTECTS" Classes="label-caps" FontSize="8.5"/>
+                                                <TextBlock Text="{Binding Encryption}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="2" Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="WHAT IT'S DOING NOW" Classes="label-caps" FontSize="8.5"/>
+                                                <TextBlock Text="{Binding WhatItsDoing}" FontSize="10.5" Foreground="#86EFAC" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="WHERE IT'S SENDING" Classes="label-caps" FontSize="8.5"/>
+                                                <TextBlock Text="{Binding WhereItsSending}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TextBlock Text="{Binding LastWriteText, StringFormat='Last file written: {0}'}" FontSize="9.5" Foreground="#5A7899" HorizontalAlignment="Right"/>
+                                        <Border IsVisible="{Binding HasNotes}" Background="#1A1406" BorderBrush="#6B4E12" BorderThickness="1" CornerRadius="7" Padding="8,5">
+                                            <TextBlock Text="{Binding Notes}" FontSize="9.5" Foreground="#FDE68A" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Network connection changes log -->
+                    <Border Classes="tile" Padding="14,12">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Ellipse Classes="live-beacon" Width="8" Height="8" Fill="#34D399" VerticalAlignment="Center"/>
+                                        <TextBlock Text="NETWORK CONNECTION CHANGES — WHAT CHANGED, WHY, AND DANGER" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding NetworkWatchStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding LastCheckText}" FontSize="9.5" Foreground="#5A7899"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Open archive folder" Command="{Binding OpenArchiveFolderCommand}" Classes="ghost" Padding="10,5" FontSize="10.5" VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" Content="Clear view" Command="{Binding ClearNetworkLogViewCommand}" Classes="ghost" Padding="10,5" FontSize="10.5" VerticalAlignment="Center" ToolTip.Tip="Clears this list only — the archive on disk is kept."/>
+                            </Grid>
+                            <TextBlock Text="{Binding ArchivePathDisplay, StringFormat='Archive: {0}'}" FontSize="9.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+                            <ScrollViewer MaxHeight="330" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding NetworkEvents}" IsVisible="{Binding HasNetworkEvents}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NetworkChangeEventVm">
+                                            <Border Background="#060F1C" BorderBrush="#14233C" BorderThickness="1" CornerRadius="8" Padding="9,6" Margin="0,0,0,4">
+                                                <StackPanel Spacing="3">
+                                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                                                        <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="10" FontWeight="Bold" Foreground="#7EA3CC" VerticalAlignment="Center"/>
+                                                        <Border Grid.Column="1" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Change}" FontSize="9" FontWeight="Black" Foreground="{Binding ChangeColor}"/>
+                                                        </Border>
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding ProcessText}" FontSize="10.5" FontWeight="Bold" Foreground="#E8F0FF"/>
+                                                            <TextBlock Text="{Binding EndpointText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                        <Border Grid.Column="3" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Danger}" FontSize="9" FontWeight="Black" Foreground="{Binding DangerColor}"/>
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Why}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="#5A7899" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock IsVisible="{Binding !HasNetworkEvents}" Text="No connection changes in view yet — new outbound or closed TCP connections appear here with a plain-English why and a danger rating as they happen."
+                                       FontSize="10.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Cache X-Ray is read-only — it measures and explains, never clears or deletes. Labels combine known cache formats, file attributes (including Windows EFS flag) and live TCP connections (netstat). No cache contents leave this PC."
+                               FontSize="9.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Panel>
+</UserControl>

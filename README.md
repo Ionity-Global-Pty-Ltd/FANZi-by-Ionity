@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.0.8-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.1.0-green"/>
 </p>
 
 <p align="center">
@@ -78,6 +78,16 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 🧰 **Utilities (15.0.8)** | Snipping Tool launcher, Windows Calculator launcher, Clipboard Fixer (clear / reset / enable Clipboard History Win+V) |
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
+
+### What's new in v15.1.0 - Cache X-Ray tab (cache viewer + network connection change log with why & danger)
+
+- **New Cache tab** (15th tab, after Care; hideable via `ShowCacheTab` / layout presets): scans every common cache and encrypted store on this PC and shows for each one **where it is, how much space it takes, criticality, danger, what it is, where its data comes from, how it is made, how it is protected (encryption / DPAPI), what it is doing now and where it is sending** — read-only, nothing is cleared.
+- **What it finds:** browser HTTP/Code/GPU/Service Worker caches and Local/Session/IndexedDB stores for Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Opera; encrypted cookie stores (Chromium Network/Cookies: DPAPI/AES-GCM sealed per-value; Firefox cookies.sqlite honestly marked not encrypted by default); Windows INetCache, WebCache database, Explorer thumbnail/icon cache, Font Cache, Cryptnet URL/certificate cache, Windows Update downloads, Prefetch, user/Windows Temp, WER crash reports, Store app LocalCache; DirectX / NVIDIA / AMD / Intel shader caches; Ollama, HuggingFace, LM Studio, PyTorch and local Gemma/LiteRT model caches; pip, npm, NuGet, Yarn, Cargo, Gradle and Go build caches; Discord, Slack, Spotify, VS Code and Teams caches.
+- **Per-cache details:** size on disk + share of total cache, file count, last write time, top file extensions, Windows EFS encrypted-file count, owner process(es) currently running (PID), live "ACTIVE / idle" state, live TCP destinations of the owner process (plus recent 60-minute endpoint flows from the Network tracker), and a plain-English criticality / danger label (Safe / Caution / Do not delete / signs you out / huge re-download).
+- **Network connection changes log:** while the Cache tab is open FANZi snapshots active TCP connections every 3 s (low-resource netstat parse), logs every **OPENED / CLOSED** connection with time, process (PID), endpoint + service, a deterministic plain-English **why** (browser/CDN, Windows service, local AI tool, FANZi update, loopback, LAN, DNS/NTP, unknown app, malware-name warning) and a **danger rating** (Safe / Info / Caution / Danger, including risky ports like 23/445/3389). Events are archived locally as JSONL under `<diagnostics>\cache\network-changes-YYYYMMDD.jsonl` with in-app history and "Open archive folder".
+- **KPI strip:** total cache on disk (20 GB scale), encrypted/sensitive stores, cache locations (browser / AI / GPU breakdown), high/critical count, network changes in view. Search, category filter and sort (largest, name, criticality, recently changed).
+- **New services:** `Services/Tools/CacheInspectorService.cs`, `Services/Tools/NetworkChangeTracker.cs`, `ViewModels/CacheViewModel.cs`, `Views/CacheView.axaml`. Tests in `V15_1_CacheTests.cs` cover cache folder measurement, netstat parsing, change diff, why/danger classification and label formatting.
+- **Also:** version 15.1.0; 14 visible tabs (Settings remains the side drawer); main action pill on the Cache tab = `SCAN CACHES`.
 
 ### What's new in v15.0.8 - Care tab: Duplicate File Cleaner, Antivirus Basic + Spyware definitions, NetGuard Firewall, Utilities and native Format Master + Care analytics
 

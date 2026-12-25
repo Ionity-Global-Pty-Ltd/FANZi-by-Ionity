@@ -83,6 +83,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>v15.0.8 Duplicates &amp; Security tab (folder-scoped duplicate cleaner, Antivirus Basic + spyware/malware definitions, NetGuard firewall, utilities).</summary>
     public CareViewModel CareVm { get; } = new();
 
+    /// <summary>v15.1.0 Cache X-Ray tab (cache locations, size, criticality, encryption, origin, what it's doing, where it's sending, network change log).</summary>
+    public CacheViewModel CacheVm { get; } = new();
+
     [RelayCommand]
     private void OpenOmniFolder(string? folderKey)
     {
@@ -118,6 +121,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         if (value == ToolsTabIndex) _ = ToolsVm.EnsureLoadedAsync();
         if (value == BrowserTabIndex) BrowserVm.RefreshProfileDetails();
         if (value == CareTabIndex) CareVm.OnActivated();
+        CacheVm.SetPageVisible(value == CacheTabIndex);
+        if (value == CacheTabIndex) CacheVm.OnActivated();
         HandleV9TabChanged(value);
         // v15: the floating main action pill follows the selected tab (Apply / Scan / Run).
         NotifyTabMainActionChanged();
@@ -133,6 +138,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _showBenchTab = true;
     [ObservableProperty] private bool _showBrowserTab = true;
     [ObservableProperty] private bool _showCareTab = true;
+    [ObservableProperty] private bool _showCacheTab = true;
 
     // ── 4.8: Local KB-capped Logs & Telemetry + Optional Firebase Sharing ──
     private readonly TelemetryLogService _telemetryLogs = new();
@@ -443,6 +449,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         RgbControl = rgbControl;
         CareVm.NetworkVm = NetworkManagerVm;
+        CacheVm.NetworkVm = NetworkManagerVm;
         OmniVm.NavigateCoreTabCallback = idx => SelectedTabIndex = idx;
         OmniVm.OpenStudioCallback = key => OpenLiveStudioCommand.Execute(key);
         WireV9CrossTabRelationsAndMarioAudio();
@@ -1327,6 +1334,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             ShowBenchTab = _appSettings.ShowBenchTab;
             ShowBrowserTab = _appSettings.ShowBrowserTab;
             ShowCareTab = _appSettings.ShowCareTab;
+            ShowCacheTab = _appSettings.ShowCacheTab;
             if (!string.IsNullOrWhiteSpace(_appSettings.DuplicateScanFolder))
                 CareVm.DuplicateFolder = _appSettings.DuplicateScanFolder;
             CareVm.OpenFormatMasterRequested = () =>
@@ -1495,6 +1503,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (_suppressProfileSync) return;
         _appSettings.ShowCareTab = value;
+        _ = SaveSettingsAsync();
+    }
+
+    partial void OnShowCacheTabChanged(bool value)
+    {
+        if (_suppressProfileSync) return;
+        _appSettings.ShowCacheTab = value;
         _ = SaveSettingsAsync();
     }
 
@@ -2129,6 +2144,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             RunPollStep("Cooling cycles", TickCoolingCycles);
             // v15.0.7: periodic GC + working-set trim so FANZi itself stays lean.
             RunPollStep("Memory hygiene", TickMemoryHygiene);
+            // v15.1.0: Cache X-Ray network connection change watch (only runs while the Cache tab is visible; throttled to 3 s).
+            RunPollStep("Cache network watch", CacheVm.TickNetworkWatch);
 
             // 4.6 Autopilot: picks the curve for what the PC is doing (null when it is off).
             var autopilot = StepAutopilot(snapshot, hottest);

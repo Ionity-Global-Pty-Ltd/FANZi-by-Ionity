@@ -331,6 +331,9 @@ public sealed class AppSettings
     /// <summary>15.0.8: show the Duplicates &amp; Security tab (duplicate cleaner, Basic AV, NetGuard, utilities).</summary>
     public bool ShowCareTab { get; set; } = true;
 
+    /// <summary>15.1.0: show the Cache X-Ray tab (cache viewer + network connection change log).</summary>
+    public bool ShowCacheTab { get; set; } = true;
+
     /// <summary>15.0.8: last folder chosen in the Duplicate File Cleaner (empty = Downloads).</summary>
     public string DuplicateScanFolder { get; set; } = string.Empty;
 
