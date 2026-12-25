@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.1.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.2.0-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,12 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.2.0 - Clean ionity.co.za-style UI: big round icon-tray tabs, simple FIX notification, less clutter
+
+- **Round icon-tray tabs (14 visible, one row at 1400 and 1100 px):** the tab strip is now a tray of big round icon buttons - the round icon IS the tab and clicking it opens that tab. The tab name is hidden and only appears on **mouse over** (a small label under the circle + the tooltip). Category ring colours (Sapphire / Violet / Emerald / Amber) and the ionity.co.za gradient ring + glow on the selected tab.
+- **Simple health FIX notification:** the verbose inline "OPTIONAL FIXES" cards are gone. The hero FIX button is a clean ionity.co.za pill; opening it shows a single compact line, applying a fix shows a one-line toast pill ("Cooling cycle done", "Balanced fan tune applied"...), and **all excessive details live on mouse over** (tooltip for the button, the notification and every fix). The toast fades after ~6 s.
+- **Less clutter across the app:** Tools hub header, Format Master and the long tool subtitles (OS diagnostics, USB debug, support readout, BIOS, disk usage, archive), Care and Cache X-Ray headers are shortened to one short line each; the full copy is now a tooltip ("Hover for details").
+- **Also:** version 15.2.0; tab names can still be read by screen readers (header text preserved); render test now checks names are hidden until mouse over and adds a hover capture.
 ### What's new in v15.1.0 - Cache X-Ray tab (cache viewer + network connection change log with why & danger)
 
 - **New Cache tab** (15th tab, after Care; hideable via `ShowCacheTab` / layout presets): scans every common cache and encrypted store on this PC and shows for each one **where it is, how much space it takes, criticality, danger, what it is, where its data comes from, how it is made, how it is protected (encryption / DPAPI), what it is doing now and where it is sending** — read-only, nothing is cleared.

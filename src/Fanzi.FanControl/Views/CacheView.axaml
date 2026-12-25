@@ -14,7 +14,7 @@
                             <StackPanel>
                                 <TextBlock Text="CACHE X-RAY" Classes="h1"/>
                                 <Border Classes="h1-flare"/>
-                                <TextBlock Text="Where every cache lives · size · criticality · encryption · origin · what it's doing · where it's sending · network change log" Foreground="#4A6A8F" FontSize="11"/>
+                                <TextBlock Text="Cache sizes, sensitivity and live network activity" Foreground="#4A6A8F" FontSize="11" ToolTip.Tip="Where every cache lives · size · criticality · encryption · origin · what it's doing · where it's sending · network change log"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

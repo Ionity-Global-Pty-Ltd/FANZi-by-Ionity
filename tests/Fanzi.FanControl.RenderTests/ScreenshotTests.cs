@@ -77,6 +77,22 @@ public sealed class ScreenshotTests
             AssertHistoryChartsDrawn(window, "CpuHistoryChart", "GpuHistoryChart");
             window.Width = 1400;
 
+            // v15.2.0: round icon-tray tabs - names are hidden until the pointer is over a tab.
+            AssertTrayTabNamesHidden(window);
+            var trayTab = window.GetVisualDescendants().OfType<TabItem>()
+                .First(t => t.IsEffectivelyVisible && t.Header as string == "Fans");
+            var trayCentre = trayTab.TranslatePoint(new Point(trayTab.Bounds.Width / 2, trayTab.Bounds.Height / 2), window);
+            Assert.NotNull(trayCentre);
+            window.MouseMove(trayCentre!.Value);
+            Dispatcher.UIThread.RunJobs();
+            var hoveredName = trayTab.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("tab-name"));
+            Assert.True(hoveredName.IsEffectivelyVisible, $"tab name should appear on mouse over (pointerOver={trayTab.IsPointerOver}, bounds={trayTab.Bounds}, at={trayCentre}, nameVisible={hoveredName.IsVisible})");
+            Assert.Equal("Fans", hoveredName.Text);
+            Capture(window, "tabs-hover.png", 1400, 960);
+            window.MouseMove(new Point(2, 2));
+            Dispatcher.UIThread.RunJobs();
+            AssertTrayTabNamesHidden(window);
+
             // 4.5: system fans on the dashboard (HUD + chip strip), before leaving it.
             AssertSystemFansOnDashboard(window, scope.Vm);
 
@@ -728,8 +744,25 @@ public sealed class ScreenshotTests
     {
         var tabs = window.GetVisualDescendants().OfType<TabItem>().Where(t => t.IsEffectivelyVisible).ToList();
         Assert.Equal(14, tabs.Count); // 12 original tabs + v13 Browser + v15.0.8 Care + v15.1 Cache, minus Settings (now a slide-out side section)
-        var rows = tabs.Select(t => Math.Round(t.TranslatePoint(default, window)!.Value.Y)).Distinct().ToList();
+        // v15.2.0: round tabs lift 1-2 px on hover/selection, so compare row centres with a tolerance instead of exact pixels.
+        var rows = new List<double>();
+        foreach (var tab in tabs)
+        {
+            double centerY = tab.TranslatePoint(new Point(0, tab.Bounds.Height / 2), window)!.Value.Y;
+            if (!rows.Any(y => Math.Abs(y - centerY) < tab.Bounds.Height / 2)) rows.Add(centerY);
+        }
         Assert.True(rows.Count == 1, $"tab strip wraps onto {rows.Count} rows at width {window.Width}");
+    }
+
+    /// <summary>v15.2.0 round icon-tray tabs: every tab NAME is hidden until the pointer is over that tab.</summary>
+    private static void AssertTrayTabNamesHidden(Window window)
+    {
+        var names = window.GetVisualDescendants().OfType<TabItem>()
+            .Where(t => t.IsEffectivelyVisible)
+            .Select(t => t.GetVisualDescendants().OfType<TextBlock>().First(n => n.Classes.Contains("tab-name")))
+            .ToList();
+        Assert.Equal(14, names.Count);
+        Assert.All(names, n => Assert.False(n.IsEffectivelyVisible, $"tab name '{n.Text}' should be hidden until mouse over"));
     }
 
     /// <summary>CPU/GPU model captions under the hero gauges and on the CPU PACKAGE / GPU TEMP cards.</summary>
@@ -1296,6 +1329,17 @@ public sealed class ScreenshotTests
         Dispatcher.UIThread.RunJobs();
 
         // Every animated number has finished counting: the frame shows the real readings, not a mid-count value.
+        // A live poll can push a new reading mid-capture, so settle for up to ~1.5 s of extra ticks before failing.
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            var counting = topLevel.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => AnimatedNumber.GetText(t) is string target && t.IsEffectivelyVisible && target != t.Text)
+                .ToList();
+            if (counting.Count == 0) break;
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Thread.Sleep(50);
+        }
         foreach (var text in topLevel.GetVisualDescendants().OfType<TextBlock>())
         {
             if (AnimatedNumber.GetText(text) is string target && text.IsEffectivelyVisible)

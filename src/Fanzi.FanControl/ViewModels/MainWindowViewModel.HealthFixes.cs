@@ -26,17 +26,68 @@ public sealed partial class MainWindowViewModel
 {
     public ObservableCollection<HealthFixItem> HealthFixes { get; } = new();
     [ObservableProperty] private bool _showHealthFixes;
+
+    /// <summary>
+    /// v15.2.0: short one-line result of the last fix, shown in the compact notification pill.
+    /// The verbosity lives in <see cref="HealthFixDetail"/> (hover tooltip only) - the user asked for
+    /// a SIMPLE notification with all excessive details on mouse over.
+    /// </summary>
     [ObservableProperty] private string _healthFixStatus = "";
+
+    /// <summary>Hover-only details for the compact health-fix notification (what happened / what to expect).</summary>
+    [ObservableProperty] private string _healthFixDetail = "";
+
+    /// <summary>Hover-only details for the dashboard FIX button: every optional fix that is currently offered.</summary>
+    [ObservableProperty] private string _healthFixTooltip = "Optional one-click fixes - open to see what can be applied";
+
     private string _healthFixesSignature = "";
+    private int _healthFixNoticeToken;
+
+    /// <summary>True while the simple confirmation toast (one short line) is visible under the hero.</summary>
+    public bool HasHealthFixStatus => !string.IsNullOrWhiteSpace(HealthFixStatus);
+
+    partial void OnHealthFixStatusChanged(string value) => OnPropertyChanged(nameof(HasHealthFixStatus));
 
     partial void OnShowHealthFixesChanged(bool value)
     {
         if (value && HealthFixes.Count == 0)
-            HealthFixStatus = "No health problems to fix right now — everything is in the green.";
+        {
+            HealthFixStatus = "All in the green";
+            HealthFixDetail = "No health problems to fix right now - everything is in the green.";
+        }
     }
 
     [RelayCommand]
     private void ToggleHealthFixes() => ShowHealthFixes = !ShowHealthFixes;
+
+    /// <summary>Shows the simple one-line confirmation pill + schedules it to fade after a few seconds.</summary>
+    private void ShowHealthFixNotice(string headline, string detail, bool autoHide = true)
+    {
+        HealthFixStatus = headline;
+        HealthFixDetail = detail;
+        int token = ++_healthFixNoticeToken;
+        if (!autoHide) return;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(6000).ConfigureAwait(false);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (token == _healthFixNoticeToken)
+                {
+                    HealthFixStatus = "";
+                    HealthFixDetail = "";
+                }
+            });
+        });
+    }
+
+    [RelayCommand]
+    private void DismissHealthFixNotice()
+    {
+        _healthFixNoticeToken++;
+        HealthFixStatus = "";
+        HealthFixDetail = "";
+    }
 
     [RelayCommand]
     private async Task ApplyHealthFixAsync(HealthFixItem? item)
@@ -47,23 +98,28 @@ public sealed partial class MainWindowViewModel
         {
             case "cooling-cycle":
                 await RunCoolingCycleCommand.ExecuteAsync(null);
-                HealthFixStatus = "Cooling cycle applied — every controllable fan ran at 100% for 20 s, then returned to normal.";
+                ShowHealthFixNotice("Cooling cycle done",
+                    "Every controllable fan ran at 100% for 20 s (pumps stayed protected), then your normal fan settings / BIOS control resumed.");
                 break;
             case "balanced":
                 AediQuickModeCommand.Execute("Balanced");
-                HealthFixStatus = "AEDi Balanced fan tune applied — fans ramp with load instead of sitting at maximum.";
+                ShowHealthFixNotice("Balanced fan tune applied",
+                    "AEDi Balanced curve is active - fans ramp with load instead of sitting at maximum, so noise drops while temperatures stay in range.");
                 break;
             case "boost":
                 AediQuickModeCommand.Execute("Boost");
-                HealthFixStatus = "AEDi Boost fan tune applied — stronger early fan ramp.";
+                ShowHealthFixNotice("Boost fan tune applied",
+                    "AEDi Boost curve is active with a stronger early ramp and a higher fan floor. If RPM stays low, check the fan header / cable.");
                 break;
             case "maxcool":
                 AediQuickModeCommand.Execute("MaxCool");
-                HealthFixStatus = "AEDi Max Cool applied — all controllable fans at 100% (pump protected).";
+                ShowHealthFixNotice("Max Cool applied",
+                    "All controllable fans are running at 100% (pump protected) to clear an obstruction or spin up a stalled fan.");
                 break;
             default:
                 await AediAutoTuneCommand.ExecuteAsync(null);
-                HealthFixStatus = "AEDi Auto-Tune applied.";
+                ShowHealthFixNotice("AEDi Auto-Tune applied",
+                    "AEDi Auto-Tune re-learned the fan response from current temperatures and load, then applied the tuned curve.");
                 break;
         }
         UpdateHealthFixes(null);
@@ -108,7 +164,7 @@ public sealed partial class MainWindowViewModel
             fixes.Add(("Stabilise thermals with a cooling cycle", "A 20 s full-blast cycle removes heat soak, then your normal fan curve resumes.", "FIX: STABILISE", "cooling-cycle"));
 
         if (fixes.Count == 0)
-            fixes.Add(("Keep it cool (optional)", "No health problems detected — you can still run a 20 s cooling cycle any time.", "COOL DOWN", "cooling-cycle"));
+            fixes.Add(("Keep it cool (optional)", "No health problems detected - you can still run a 20 s cooling cycle any time.", "COOL DOWN", "cooling-cycle"));
 
         string signature = string.Join("|", fixes.Select(f => f.Kind + ":" + f.Title));
         if (!string.Equals(signature, _healthFixesSignature, StringComparison.Ordinal))
@@ -117,6 +173,11 @@ public sealed partial class MainWindowViewModel
             HealthFixes.Clear();
             foreach (var f in fixes)
                 HealthFixes.Add(new HealthFixItem(f.Title, f.Detail, f.ActionLabel, f.Kind, ApplyHealthFixCommand));
+
+            // v15.2.0: hover-only tooltip for the hero FIX button - one line per offered fix, full detail
+            // (never shown inline in the hero; the inline panel was removed to cut clutter).
+            HealthFixTooltip = "Optional one-click fixes - click to open\n\n"
+                + string.Join("\n", fixes.Select(f => $"• {f.Title} — {f.Detail}"));
         }
     }
 

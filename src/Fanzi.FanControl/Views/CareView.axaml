@@ -15,7 +15,7 @@
                             <StackPanel>
                                 <TextBlock Text="DUPLICATES &amp; SECURITY" Classes="h1"/>
                                 <Border Classes="h1-flare"/>
-                                <TextBlock Text="Analytics · Duplicates · Antivirus · NetGuard · Utilities" Foreground="#4A6A8F" FontSize="11"/>
+                                <TextBlock Text="Analytics · Duplicates · Antivirus · NetGuard · Utilities" Foreground="#4A6A8F" FontSize="11" ToolTip.Tip="Care analytics, duplicate cleaner, antivirus &amp; spyware, NetGuard firewall, utilities and Format Master"/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>

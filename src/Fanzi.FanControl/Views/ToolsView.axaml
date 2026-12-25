@@ -112,8 +112,9 @@
                             <StackPanel>
                                 <TextBlock DataContext="{x:Static svc:LocalizationService.Instance}" x:DataType="svc:LocalizationService" Text="{Binding ToolsTitle}" Classes="h1" TextWrapping="Wrap"/>
                                     <Border Classes="h1-flare"/>
-                                <TextBlock Text="Format Master, Folder-Tree, 7-Zip, Clipboard Viewer, Resolution &amp; DPI, Capture, OS Diagnostics, BIOS, USB &amp; Safe Mode"
-                                           Foreground="#5A7899" FontSize="11" TextWrapping="Wrap"/>
+                                <TextBlock Text="Every FANZi tool in one place - hover for the full list"
+                                           Foreground="#5A7899" FontSize="11" TextWrapping="Wrap"
+                                           ToolTip.Tip="Format Master, Folder-Tree, 7-Zip, Clipboard Viewer, Resolution &amp; DPI, Capture, OS Diagnostics, BIOS, USB &amp; Safe Mode"/>
                             </StackPanel>
                         </StackPanel>
                         <Button Grid.Column="1" Content="Restore point" Classes="ghost" Padding="10,5" VerticalAlignment="Center"
@@ -367,7 +368,7 @@
                             <TextBlock Text="IONITY APPS · COMING SOON" Classes="label-caps" FontSize="11"/>
                             <TextBlock Grid.Column="1" Text="ionity.co.za" FontSize="9.5" Foreground="#4F719B" VerticalAlignment="Center"/>
                         </Grid>
-                        <TextBlock Text="More apps from the Ionity Global ecosystem are on the way to FANZi — launching from this card when they arrive." Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
+                        <TextBlock Text="Hover for details" Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap" ToolTip.Tip="More apps from the Ionity Global ecosystem are on the way to FANZi — launching from this card when they arrive."/>
                         <WrapPanel Orientation="Horizontal">
                             <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="IONITY Notify — WhatsApp to-do overlay" FontSize="11" Foreground="#BBD5F5"/></Border>
                             <Border Classes="pill" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="10,4" Margin="0,0,7,7"><TextBlock Text="IONITY Shield — Android security suite" FontSize="11" Foreground="#BBD5F5"/></Border>
@@ -439,8 +440,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="WINDOWS OS DIAGNOSTICS &amp; AUTO-FIX ENGINE" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Detects OS errors, Event Log crashes, DISM corruption, NTFS dirty bits, BSOD dumps &amp; service faults — auto-fixes known faults and reports unknown/hardware items."
-                                               Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Hover for details" Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap" ToolTip.Tip="Detects OS errors, Event Log crashes, DISM corruption, NTFS dirty bits, BSOD dumps &amp; service faults — auto-fixes known faults and reports unknown/hardware items."/>
                                 </StackPanel>
                                 <Border Grid.Column="1" CornerRadius="9" Background="#0A182C" BorderBrush="{Binding OsHealthColor}" BorderThickness="1.5" Padding="12,5" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding OsHealthGrade}" FontSize="12.5" FontWeight="Black" Foreground="{Binding OsHealthColor}"/>
@@ -504,7 +504,7 @@
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="IONITY FOLDER-TREE — FREE STORAGE ANALYZER (TREESIZE EDITION)" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Scan any drive or folder to reveal hidden storage hogs, percentage bars, file counts &amp; top largest files."
+                                    <TextBlock Text="Find what's using your disk space" ToolTip.Tip="Scan any drive or folder to reveal hidden storage hogs, percentage bars, file counts &amp; top largest files."
                                                Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="{Binding FolderTreeTotalSize}" FontSize="12" FontWeight="Black" Foreground="#38BDF8" VerticalAlignment="Center"/>
@@ -696,7 +696,7 @@
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="FORMAT MASTER — IONITY BUILT-IN BOOTABLE USB &amp; FORMATTER" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Format removable USB/SD drives or write bootable Windows/Linux ISO images. System &amp; internal drives are permanently locked out."
+                                    <TextBlock Text="Format USB/SD drives or write a bootable ISO" ToolTip.Tip="Format removable USB/SD drives or write bootable Windows/Linux ISO images. System &amp; internal drives are permanently locked out."
                                                Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="↻ Refresh USBs" Command="{Binding RefreshRemovableDrivesCommand}" Classes="ghost" Padding="10,5" VerticalAlignment="Center"/>
@@ -864,8 +864,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="BIOS / UEFI / TPM 2.0 (TPU) &amp; FIRMWARE CONTROL DECK" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Inspect live SMBIOS, UEFI, Secure Boot, TPM 2.0, RAM XMP &amp; OEM WMI BIOS settings — apply Windows-accessible hardware controls or reboot directly to UEFI."
-                                               Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Hover for details" Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap" ToolTip.Tip="Inspect live SMBIOS, UEFI, Secure Boot, TPM 2.0, RAM XMP &amp; OEM WMI BIOS settings — apply Windows-accessible hardware controls or reboot directly to UEFI."/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="↻ Inspect BIOS" Command="{Binding LoadBiosSnapshotCommand}" IsEnabled="{Binding !IsBiosLoading}" Classes="primary" Padding="12,6" FontWeight="Bold" VerticalAlignment="Center"/>
                                 <Button Grid.Column="2" Content="⚡ Reboot to UEFI BIOS" Command="{Binding ArmRebootToUefiCommand}" Classes="danger" Padding="12,6" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -961,8 +960,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="USB PORT DEBUGGING &amp; HID / AIO / RGB CONTROLLER INSPECTOR" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Inspect live USB hubs, VID/PID endpoints, Code 43/10/28 faults — reset stuck USB ports or disable USB Selective Suspend."
-                                               Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Hover for details" Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap" ToolTip.Tip="Inspect live USB hubs, VID/PID endpoints, Code 43/10/28 faults — reset stuck USB ports or disable USB Selective Suspend."/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="🔍 Scan USB Ports" Command="{Binding ScanUsbDevicesCommand}" IsEnabled="{Binding !IsUsbScanning}" Classes="primary" Padding="12,6" FontWeight="Bold" VerticalAlignment="Center"/>
                                 <Button Grid.Column="2" Content="↻ Rescan Bus" Command="{Binding RescanUsbBusCommand}" Classes="ghost" Padding="10,6" VerticalAlignment="Center"/>
@@ -1027,8 +1025,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="WINDOWS SAFE MODE BOOT CONTROLLER (BCDEDIT)" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Switch next restart cleanly between Safe Mode (Minimal, Networking, Command Prompt) and Normal Windows Boot."
-                                               Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Hover for details" Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap" ToolTip.Tip="Switch next restart cleanly between Safe Mode (Minimal, Networking, Command Prompt) and Normal Windows Boot."/>
                                 </StackPanel>
                                 <Border Grid.Column="1" CornerRadius="9" Background="#0A182C" BorderBrush="{Binding SafeModeColor}" BorderThickness="1.5" Padding="12,5" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding SafeModeLabel}" FontSize="11" FontWeight="Black" Foreground="{Binding SafeModeColor}"/>
@@ -1070,8 +1067,7 @@
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="1-CLICK FULL PC TUNE-UP WIZARD &amp; WEEKLY MAINTENANCE" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Runs OS Diagnostics → Auto-Fix Known → Temp Cleanup → DNS Flush → Crash Check and logs a health trend snapshot."
-                                               Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Hover for details" Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap" ToolTip.Tip="Runs OS Diagnostics → Auto-Fix Known → Temp Cleanup → DNS Flush → Crash Check and logs a health trend snapshot."/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="⚡ Run Full PC Tune-Up" Command="{Binding RunFullPcTuneUpWizardCommand}"
                                         IsEnabled="{Binding !IsTuneUpRunning}" Classes="primary" Padding="14,7" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -1091,8 +1087,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
                                 <StackPanel>
                                     <TextBlock Text="IONITY SUPPORT DOSSIER — FULL PC READOUT" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Instant hardware, BIOS, OS, storage &amp; network spec sheet — copy or export a sanitized Support Pack (.zip)."
-                                               Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Hover for details" Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap" ToolTip.Tip="Instant hardware, BIOS, OS, storage &amp; network spec sheet — copy or export a sanitized Support Pack (.zip)."/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="↻ Refresh" Command="{Binding CollectSupportReadoutCommand}" IsEnabled="{Binding !IsSupportReadoutBusy}" Classes="ghost" Padding="10,5" VerticalAlignment="Center"/>
                                 <Button Grid.Column="2" Content="📋 Copy Readout" Command="{Binding CopySupportReadoutTextCommand}" CommandParameter="{Binding $self}" Classes="ghost" Padding="10,5" VerticalAlignment="Center"/>
@@ -1142,7 +1137,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                 <StackPanel>
                                     <TextBlock Text="BSOD &amp; WINDOWS CRASH ANALYZER (BLUESCREENVIEW EDITION)" Classes="label-caps" FontSize="11"/>
-                                    <TextBlock Text="Inspects Minidump files, BugCheck Stop Codes, Kernel-Power 41 &amp; app crashes with plain-English fix guidance."
+                                    <TextBlock Text="Read crash dumps in plain English" ToolTip.Tip="Inspects Minidump files, BugCheck Stop Codes, Kernel-Power 41 &amp; app crashes with plain-English fix guidance."
                                                Foreground="#6A8AAF" FontSize="10.5" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <Border Grid.Column="1" CornerRadius="9" Background="#0A182C" BorderBrush="{Binding CrashVerdictColor}" BorderThickness="1.5" Padding="12,5" VerticalAlignment="Center">

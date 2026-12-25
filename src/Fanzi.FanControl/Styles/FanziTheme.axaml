@@ -273,6 +273,12 @@
             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#1E3A6E"/>
 
             <!-- ── Converters ────────────────────────────────────────────── -->
+                        <!-- v15.2.0 round icon-tray tabs: override Fluent's fixed tab height/padding so the circles are full round buttons -->
+            <x:Double x:Key="TabItemHeight">50</x:Double>
+            <Thickness x:Key="TabItemMargin">0</Thickness>
+            <Thickness x:Key="TabItemPadding">0</Thickness>
+            <Thickness x:Key="TabViewItemHeaderPadding">0</Thickness>
+            <Thickness x:Key="TabItemHeaderMargin">0</Thickness>
             <conv:TemperatureToBrushConverter x:Key="TemperatureToBrush"/>
             <conv:TemperatureToGradientConverter x:Key="TemperatureToGradient"/>
             <conv:TemperatureToBoxShadowConverter x:Key="TemperatureToBoxShadow"/>
@@ -390,7 +396,7 @@
 
     <!-- Large section container (replaces hand-copied sub-view roots) -->
     <Style Selector="Border.panel">
-        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="CornerRadius" Value="17"/>
         <Setter Property="Padding" Value="24"/>
         <Setter Property="Background" Value="{StaticResource PanelBackground}"/>
         <Setter Property="BorderBrush" Value="{StaticResource CardBorderGradient}"/>
@@ -747,31 +753,42 @@
         <Setter Property="BoxShadow" Value="0 2 10 0 #441D4ED8"/>
     </Style>
 
-    <!-- v15.0.8: dashboard IO-NITY HEALTH cluster - premium gradient FIX pill + compact fix action pills -->
+    <!-- v15.2.0: ionity.co.za-style hero FIX pill (clean glass, thin accent border, quiet lift on hover) -->
     <Style Selector="Button.health-fix">
         <Setter Property="Background">
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Color="#0EA5E9" Offset="0"/>
-                <GradientStop Color="#6366F1" Offset="0.55"/>
-                <GradientStop Color="#A855F7" Offset="1"/>
+                <GradientStop Color="#1A3A6B" Offset="0"/>
+                <GradientStop Color="#122A52" Offset="0.55"/>
+                <GradientStop Color="#0E2144" Offset="1"/>
             </LinearGradientBrush>
         </Setter>
-        <Setter Property="Foreground" Value="#FFFFFF"/>
-        <Setter Property="BorderBrush" Value="#99BAE6FD"/>
+        <Setter Property="Foreground" Value="#EAF3FF"/>
+        <Setter Property="BorderBrush" Value="#3B82F6"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="17"/>
-        <Setter Property="Padding" Value="18,6"/>
-        <Setter Property="FontWeight" Value="Black"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Padding" Value="13,4"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.18"/>
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.18"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16"/>
+            </Transitions>
+        </Setter>
     </Style>
     <Style Selector="Button.health-fix /template/ ContentPresenter">
-        <Setter Property="BoxShadow" Value="0 6 22 1 #6638BDF8, inset 0 1 0 0 #55FFFFFF"/>
+        <Setter Property="BoxShadow" Value="0 3 12 0 #332563EB, inset 0 1 0 0 #2EFFFFFF"/>
+    </Style>
+    <Style Selector="Button.health-fix:pointerover">
+        <Setter Property="BorderBrush" Value="#93C5FD"/>
+        <Setter Property="RenderTransform" Value="translateY(-1px)"/>
     </Style>
     <Style Selector="Button.health-fix:pointerover /template/ ContentPresenter">
-        <Setter Property="BoxShadow" Value="0 8 28 3 #8838BDF8, inset 0 1 0 0 #66FFFFFF"/>
-        <Setter Property="BorderBrush" Value="#CCE0F2FF"/>
+        <Setter Property="BoxShadow" Value="0 5 16 1 #552563EB, inset 0 1 0 0 #3DFFFFFF"/>
     </Style>
     <Style Selector="Button.health-fix:pressed /template/ ContentPresenter">
-        <Setter Property="BoxShadow" Value="0 2 10 0 #440EA5E9"/>
+        <Setter Property="BoxShadow" Value="0 1 6 0 #332563EB"/>
     </Style>
     <Style Selector="Button.health-action">
         <Setter Property="Background" Value="#0D2544"/>
@@ -1086,7 +1103,7 @@
         <Setter Property="Background" Value="#121E36"/>
         <Setter Property="BorderBrush" Value="#203459"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="CornerRadius" Value="17"/>
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.2"/>
@@ -1283,49 +1300,53 @@
     <Style Selector="Button.depth-btn:pressed /template/ ContentPresenter">
         <Setter Property="RenderTransform" Value="translateY(1px)"/>
     </Style>
-    <!-- v15: tab categories — Monitor (sapphire), Control (violet), Tools (emerald), System (amber) with thin separators -->
-    <Style Selector="TabItem.grp-start"><Setter Property="Margin" Value="6,0,2,2"/></Style>
-    <Style Selector="TabItem.grp-monitor"><Setter Property="BorderBrush" Value="#2F5C9E"/></Style>
-    <Style Selector="TabItem.grp-control"><Setter Property="BorderBrush" Value="#5B3FA8"/></Style>
-    <Style Selector="TabItem.grp-tools"><Setter Property="BorderBrush" Value="#1F6E55"/></Style>
-    <Style Selector="TabItem.grp-system"><Setter Property="BorderBrush" Value="#7A5A1F"/></Style>
-    <Style Selector="TabItem.grp-monitor:selected"><Setter Property="Background" Value="#F2163566"/></Style>
-    <Style Selector="TabItem.grp-control:selected"><Setter Property="Background" Value="#F22B1D5C"/></Style>
-    <Style Selector="TabItem.grp-tools:selected"><Setter Property="Background" Value="#F20E3B2E"/></Style>
-    <Style Selector="TabItem.grp-system:selected"><Setter Property="Background" Value="#F23F2F10"/></Style>
-    <Style Selector="Window.compact-tabs TabItem.grp-start"><Setter Property="Margin" Value="3.5,0,0.5,-1"/></Style>
+            <!-- ═══ v15.2.0 ROUND ICON-TRAY TABS ═══
+         Big round icon buttons (like a file-system tray). The tab NAME is only shown on MOUSE OVER
+         (tooltip = tab header). Each circle carries the tab's category ring colour; the selected tab gets
+         the ionity.co.za gradient ring + glow. All 14 visible tabs stay on ONE row at 1400 px and 1100 px. -->
+    <Style Selector="TabItem.grp-start"><Setter Property="Margin" Value="7,0,0,0"/></Style>
+    <Style Selector="TabItem.grp-monitor"><Setter Property="BorderBrush" Value="#3B82F6"/></Style>
+    <Style Selector="TabItem.grp-control"><Setter Property="BorderBrush" Value="#8B5CF6"/></Style>
+    <Style Selector="TabItem.grp-tools"><Setter Property="BorderBrush" Value="#10B981"/></Style>
+    <Style Selector="TabItem.grp-system"><Setter Property="BorderBrush" Value="#F59E0B"/></Style>
+    <Style Selector="Window.compact-tabs TabItem.grp-start"><Setter Property="Margin" Value="5,0,0,0"/></Style>
+
     <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
         <Setter Property="Background" Value="#CC070F1E"/>
         <Setter Property="BorderBrush" Value="#233C68"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="CornerRadius" Value="18"/>
         <Setter Property="Padding" Value="10,4,10,6"/>
     </Style>
-    <!-- v11.1 REFINED TABS: larger floating glass chips (10.8 px bold, 16 px icons, 5.5 px gap, rounded 11 px,
-         accent-gradient border + soft glow on the selected tab). On windows narrower than LargeTabMinWidth the
-         Window gets the "compact-tabs" class and the same chips tighten up so all twelve stay on one row at 1100 px. -->
+
     <Style Selector="TabItem">
         <Setter Property="Background">
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                <GradientStop Color="#E8172544" Offset="0"/>
-                <GradientStop Color="#E60B1528" Offset="1"/>
+                <GradientStop Color="#F41A2C4E" Offset="0"/>
+                <GradientStop Color="#F40B1426" Offset="1"/>
             </LinearGradientBrush>
         </Setter>
-        <Setter Property="Foreground" Value="#8FB2D9"/>
-        <Setter Property="FontSize" Value="10.8"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="FontSize" Value="11"/>
         <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Padding" Value="4.5,8"/>
-        <Setter Property="Margin" Value="0,0,2,2"/>
+        <Setter Property="Width" Value="46"/>
+        <Setter Property="Height" Value="46"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0,0,7,4"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="CornerRadius" Value="11"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="#243C69"/>
+        <Setter Property="CornerRadius" Value="23"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="BorderBrush" Value="#2F5C9E"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="ZIndex" Value="0"/>
+        <!-- HeaderTemplate IS the hover tooltip: it shows the big tray icon + the tab name as a clean pill
+             (tooltip-tab-* styles below). The tab face itself is icon-only. -->
         <Setter Property="HeaderTemplate">
             <DataTemplate>
-                <StackPanel Classes="tab-header" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Classes="tab-header" Orientation="Horizontal" VerticalAlignment="Center" Spacing="9">
                     <Image Classes="tab-icon-img" VerticalAlignment="Center"
                            RenderOptions.BitmapInterpolationMode="HighQuality"
                            Source="{Binding $parent[TabItem].(controls:TabIcon.Image)}"
@@ -1334,48 +1355,67 @@
                               Data="{Binding $parent[TabItem].(controls:TabIcon.Geometry)}"
                               Foreground="{Binding $parent[TabItem].(controls:TabIcon.Tint)}"
                               IsVisible="{Binding $parent[TabItem].(controls:TabIcon.Geometry), Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                    <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                    <TextBlock Classes="tab-name" Text="{Binding}" VerticalAlignment="Center"/>
                 </StackPanel>
             </DataTemplate>
         </Setter>
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.18"/>
-                <BrushTransition Property="Foreground" Duration="0:0:0.18"/>
                 <BrushTransition Property="BorderBrush" Duration="0:0:0.18"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16"/>
             </Transitions>
         </Setter>
     </Style>
-    <!-- v11.1: header spacing / icon sizes live in styles (not inline on the template) so compact-tabs can override them -->
+
+    <!-- Icons live in styles so compact-tabs can override the size -->
+    <!-- v15.2.0: the tab NAME is hidden until the pointer is over the tab (icon-only tray) - the tooltip shows the same name -->
+    <Style Selector="TabItem TextBlock.tab-name">
+        <Setter Property="IsVisible" Value="False"/>
+        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#DCEBFF"/>
+    </Style>
+    <Style Selector="TabItem:pointerover TextBlock.tab-name">
+        <Setter Property="IsVisible" Value="True"/>
+    </Style>
     <Style Selector="TabItem StackPanel.tab-header">
-        <Setter Property="Spacing" Value="3.5"/>
+        <Setter Property="Spacing" Value="9"/>
     </Style>
     <Style Selector="TabItem Image.tab-icon-img">
-        <Setter Property="Width" Value="14"/>
-        <Setter Property="Height" Value="14"/>
+        <Setter Property="Width" Value="34"/>
+        <Setter Property="Height" Value="34"/>
     </Style>
     <Style Selector="TabItem PathIcon.tab-icon">
-        <Setter Property="Width" Value="11"/>
-        <Setter Property="Height" Value="11"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Foreground" Value="#DCEBFF"/>
     </Style>
     <Style Selector="TabItem PathIcon.tab-icon, TabItem Image.tab-icon-img">
-        <Setter Property="Opacity" Value="0.78"/>
+        <Setter Property="Opacity" Value="0.9"/>
         <Setter Property="Transitions">
             <Transitions>
                 <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="TabItem:pointerover PathIcon.tab-icon, TabItem:pointerover Image.tab-icon-img">
-        <Setter Property="Opacity" Value="0.96"/>
-    </Style>
-    <Style Selector="TabItem:selected PathIcon.tab-icon, TabItem:selected Image.tab-icon-img">
+    <Style Selector="TabItem:pointerover PathIcon.tab-icon, TabItem:pointerover Image.tab-icon-img, TabItem:selected PathIcon.tab-icon, TabItem:selected Image.tab-icon-img">
         <Setter Property="Opacity" Value="1"/>
     </Style>
     <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
-        <Setter Property="CornerRadius" Value="11"/>
+        <Setter Property="CornerRadius" Value="23"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="BoxShadow" Value="inset 0 1 0 0 #2AFFFFFF"/>
+    </Style>
+    <Style Selector="TabItem:pointerover">
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#F4253F6E" Offset="0"/>
+                <GradientStop Color="#F4112040" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="BorderBrush" Value="#93C5FD"/>
+        <Setter Property="RenderTransform" Value="translateY(-2px)"/>
     </Style>
     <Style Selector="TabItem:selected">
         <Setter Property="Background">
@@ -1387,67 +1427,79 @@
         </Setter>
         <Setter Property="Foreground" Value="#FFFFFF"/>
         <Setter Property="BorderBrush" Value="{StaticResource AccentGradient}"/>
-        <Setter Property="BorderThickness" Value="1.25"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="RenderTransform" Value="translateY(-1px)"/>
         <Setter Property="ZIndex" Value="3"/>
     </Style>
     <Style Selector="TabItem:selected /template/ Border#PART_LayoutRoot">
-        <Setter Property="BoxShadow" Value="0 4 18 0 #552563EB, inset 0 1 0 0 #4DFFFFFF"/>
+        <Setter Property="BoxShadow" Value="0 4 16 0 #552563EB, inset 0 1 0 0 #4DFFFFFF"/>
     </Style>
-    <!-- Hide Fluent's solid selection pipe cleanly at all specificities; the chip's border + glow is the indicator -->
+    <!-- Hide Fluent's solid selection pipe cleanly at all specificities; the gradient ring + glow is the indicator -->
     <Style Selector="TabItem /template/ Border#PART_SelectedPipe, TabItem:selected /template/ Border#PART_SelectedPipe, TabItem[TabStripPlacement=Top]:selected /template/ Border#PART_SelectedPipe">
         <Setter Property="IsVisible" Value="False"/>
         <Setter Property="Height" Value="0"/>
         <Setter Property="Opacity" Value="0"/>
         <Setter Property="Background" Value="Transparent"/>
     </Style>
-    <Style Selector="TabItem:pointerover">
-        <Setter Property="Background">
-            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                <GradientStop Color="#F21B3157" Offset="0"/>
-                <GradientStop Color="#F20E1B34" Offset="1"/>
-            </LinearGradientBrush>
-        </Setter>
+
+    <!-- Hover tooltip: the header template rendered as a clean dark glass pill (big icon + tab name) -->
+    <Style Selector="ToolTip">
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="ToolTip StackPanel.tab-header">
+        <Setter Property="Spacing" Value="9"/>
+    </Style>
+    <Style Selector="ToolTip Image.tab-icon-img">
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="ToolTip PathIcon.tab-icon">
+        <Setter Property="Width" Value="18"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="ToolTip TextBlock.tab-name">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="#EAF3FF"/>
-        <Setter Property="BorderBrush" Value="#3B82F6"/>
     </Style>
 
-    <!-- v11.1 COMPACT TABS (window narrower than 1330 px): all twelve tabs stay fully visible on one row at 1100 px -->
+    <!-- v15.2.0 COMPACT TABS (window narrower than 1360 px): same round tray scaled down so all 14 stay on one row at 1100 px -->
     <Style Selector="Window.compact-tabs TabItem">
-        <Setter Property="FontSize" Value="8.8"/>
-        <Setter Property="Padding" Value="0.5,5.5"/>
-        <Setter Property="Margin" Value="0,0,0.5,-1"/>
-        <Setter Property="CornerRadius" Value="8,8,0,0"/>
-        <Setter Property="BorderThickness" Value="1"/>
-    </Style>
-    <Style Selector="Window.compact-tabs TabItem:selected">
-        <Setter Property="BorderThickness" Value="1.25,2,1.25,0"/>
-    </Style>
-    <Style Selector="Window.compact-tabs TabItem StackPanel.tab-header">
-        <Setter Property="Spacing" Value="1.5"/>
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="Margin" Value="0,0,5,4"/>
+        <Setter Property="BorderThickness" Value="1.25"/>
     </Style>
     <Style Selector="Window.compact-tabs TabItem Image.tab-icon-img">
-        <Setter Property="Width" Value="12"/>
-        <Setter Property="Height" Value="12"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
     </Style>
     <Style Selector="Window.compact-tabs TabItem PathIcon.tab-icon">
-        <Setter Property="Width" Value="8.5"/>
-        <Setter Property="Height" Value="8.5"/>
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="22"/>
     </Style>
     <Style Selector="Window.compact-tabs TabItem /template/ Border#PART_LayoutRoot">
-        <Setter Property="CornerRadius" Value="8,8,0,0"/>
+        <Setter Property="CornerRadius" Value="20"/>
         <Setter Property="BoxShadow" Value="inset 0 1 0 0 #24FFFFFF"/>
     </Style>
+    <Style Selector="Window.compact-tabs TabItem:selected">
+        <Setter Property="BorderThickness" Value="2"/>
+    </Style>
     <Style Selector="Window.compact-tabs TabItem:selected /template/ Border#PART_LayoutRoot">
-        <Setter Property="BoxShadow" Value="0 -2 14 0 #442563EB, inset 0 1 0 0 #44FFFFFF"/>
+        <Setter Property="BoxShadow" Value="0 3 12 0 #442563EB, inset 0 1 0 0 #44FFFFFF"/>
     </Style>
     <Style Selector="Window.compact-tabs TabItem:pointerover">
-        <Setter Property="Background" Value="#162849"/>
+        <Setter Property="Background" Value="#1B3157"/>
     </Style>
     <Style Selector="Window.compact-tabs TabControl /template/ ContentPresenter#PART_SelectedContentHost">
-        <Setter Property="CornerRadius" Value="0,14,14,14"/>
+        <Setter Property="CornerRadius" Value="18"/>
     </Style>
 
-    <!-- ═══ SAPPHIRE-GLASS PULLOUT SIDEBAR DRAWER & STACKED MODULES ═══ -->
+<!-- ═══ SAPPHIRE-GLASS PULLOUT SIDEBAR DRAWER & STACKED MODULES ═══ -->
     <Style Selector="Border.pullout-drawer">
         <Setter Property="Background" Value="#F2071022"/>
         <Setter Property="BorderBrush" Value="{StaticResource CardBorderGradient}"/>
@@ -1965,8 +2017,8 @@
     <!-- ═══ v15: Left studio icon rail — larger tap targets, separators, hover glow ═══ -->
     <Style Selector="Button.studio-rail-btn">
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="Width" Value="34"/>
-        <Setter Property="Height" Value="34"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
         <Setter Property="CornerRadius" Value="10"/>
         <Setter Property="Background" Value="#101D34"/>
         <Setter Property="BorderBrush" Value="#1F3A64"/>
