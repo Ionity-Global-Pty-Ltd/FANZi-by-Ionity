@@ -30,6 +30,17 @@ public class ThermalGaugeTests
         Assert.Equal(TemperatureColorScale.ForTemperature(72), ThermalGauge.ColorAt(72, 0, 110, inverted: false));
     }
 
+    [Fact]
+    public void ColorAt_Load_And_Health_Scales()
+    {
+        // v15.3.2: RAM/VRAM dials use the load heat scale (0..100 %), not the temperature scale.
+        Assert.Equal(TemperatureColorScale.ForLoad(0), ThermalGauge.ColorAt(0, 0, 100, inverted: false, GaugeScale.Load));
+        Assert.Equal(TemperatureColorScale.ForLoad(55), ThermalGauge.ColorAt(55, 0, 100, inverted: false, GaugeScale.Load));
+        Assert.Equal(TemperatureColorScale.ForLoad(100), ThermalGauge.ColorAt(100, 0, 100, inverted: false, GaugeScale.Load));
+        Assert.NotEqual(TemperatureColorScale.ForTemperature(55), ThermalGauge.ColorAt(55, 0, 100, inverted: false, GaugeScale.Load));
+        Assert.Equal(TemperatureColorScale.ForHealth(90), ThermalGauge.ColorAt(90, 0, 100, inverted: false, GaugeScale.Health));
+    }
+
     [AvaloniaFact]
     public void Gauge_LoadsAndReflectsValue()
     {

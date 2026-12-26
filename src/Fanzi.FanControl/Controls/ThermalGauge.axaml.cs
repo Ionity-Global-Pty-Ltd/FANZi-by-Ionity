@@ -11,6 +11,17 @@ using System.Globalization;
 
 namespace Fanzi.FanControl.Controls;
 
+/// <summary>v15.3.2: colour scale used by <see cref="ThermalGauge"/>.</summary>
+public enum GaugeScale
+{
+    /// <summary>Temperature in °C (blue → cyan → green → amber → orange → red).</summary>
+    Temperature,
+    /// <summary>Load / usage percent: blue → violet → crimson → red (RAM, VRAM, utilisation dials).</summary>
+    Load,
+    /// <summary>Health score 0..100: red (low) → blue (high).</summary>
+    Health,
+}
+
 /// <summary>
 /// Circular 270° gauge: a dark track, an animated value arc stroked with a conic temperature gradient,
 /// a radial glow tinted by <see cref="TemperatureColorScale"/> and a centred gradient readout.
@@ -51,6 +62,10 @@ public partial class ThermalGauge : UserControl
     public static readonly StyledProperty<bool> IsInvertedProperty =
         AvaloniaProperty.Register<ThermalGauge, bool>(nameof(IsInverted));
 
+    /// <summary>v15.3.2: which colour scale the dial uses (temperature for CPU/GPU, load for RAM/VRAM, health for the score dial).</summary>
+    public static readonly StyledProperty<GaugeScale> ScaleProperty =
+        AvaloniaProperty.Register<ThermalGauge, GaugeScale>(nameof(Scale), GaugeScale.Temperature);
+
     private static readonly IBrush MutedValueBrush = new SolidColorBrush(Color.FromRgb(0x4A, 0x6A, 0x8F));
     private static readonly Color IdleGlowColor = Color.FromRgb(0x25, 0x63, 0xEB);
 
@@ -84,6 +99,7 @@ public partial class ThermalGauge : UserControl
     public double Size { get => GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
     public double Thickness { get => GetValue(ThicknessProperty); set => SetValue(ThicknessProperty, value); }
     public bool IsInverted { get => GetValue(IsInvertedProperty); set => SetValue(IsInvertedProperty, value); }
+    public GaugeScale Scale { get => GetValue(ScaleProperty); set => SetValue(ScaleProperty, value); }
 
     /// <summary>Sweep in degrees for <paramref name="value"/> on [min, max]; null/NaN → 0, clamped to 0..270.</summary>
     internal static double ComputeSweep(double? value, double min, double max)
@@ -94,10 +110,22 @@ public partial class ThermalGauge : UserControl
 
     /// <summary>Colour of the scale at <paramref name="value"/> for this gauge's range/orientation.</summary>
     internal static Color ColorAt(double value, double min, double max, bool inverted)
+        => ColorAt(value, min, max, inverted, GaugeScale.Temperature);
+
+    /// <summary>v15.3.2: colour at <paramref name="value"/> using the chosen <paramref name="scale"/> (IsInverted still forces Health).</summary>
+    internal static Color ColorAt(double value, double min, double max, bool inverted, GaugeScale scale)
     {
-        if (!inverted) return TemperatureColorScale.ForTemperature(value);
-        double normalized = max > min ? Math.Clamp((value - min) / (max - min), 0, 1) : 0;
-        return TemperatureColorScale.ForHealth(normalized * 100);
+        if (inverted || scale == GaugeScale.Health)
+        {
+            double normalized = max > min ? Math.Clamp((value - min) / (max - min), 0, 1) : 0;
+            return TemperatureColorScale.ForHealth(normalized * 100);
+        }
+        if (scale == GaugeScale.Load)
+        {
+            double fraction = max > min ? Math.Clamp((value - min) / (max - min), 0, 1) : 0;
+            return TemperatureColorScale.ForHeat(fraction);
+        }
+        return TemperatureColorScale.ForTemperature(value);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -112,7 +140,7 @@ public partial class ThermalGauge : UserControl
             UpdateGeometry();
             UpdateArcBrush();
         }
-        else if (p == MinimumProperty || p == MaximumProperty || p == IsInvertedProperty)
+        else if (p == MinimumProperty || p == MaximumProperty || p == IsInvertedProperty || p == ScaleProperty)
         {
             UpdateArcBrush();
             UpdateValue();
@@ -165,6 +193,7 @@ public partial class ThermalGauge : UserControl
         double size = Math.Max(24, Size);
         double min = Minimum, max = Maximum;
         bool inverted = IsInverted;
+        var scale = Scale;
 
         var brush = new ConicGradientBrush
         {
@@ -177,12 +206,12 @@ public partial class ThermalGauge : UserControl
         for (int i = 0; i <= samples; i++)
         {
             double t = (double)i / samples;
-            brush.GradientStops.Add(new GradientStop(ColorAt(min + t * (max - min), min, max, inverted), t * arcFraction));
+            brush.GradientStops.Add(new GradientStop(ColorAt(min + t * (max - min), min, max, inverted, scale), t * arcFraction));
         }
 
         // The undrawn bottom gap fades back to the start colour so the start cap isn't tinted by the end colour.
-        var first = ColorAt(min, min, max, inverted);
-        var last = ColorAt(max, min, max, inverted);
+        var first = ColorAt(min, min, max, inverted, scale);
+        var last = ColorAt(max, min, max, inverted, scale);
         brush.GradientStops.Add(new GradientStop(last, arcFraction + 0.03));
         brush.GradientStops.Add(new GradientStop(first, 0.95));
         brush.GradientStops.Add(new GradientStop(first, 1));
@@ -203,7 +232,7 @@ public partial class ThermalGauge : UserControl
         PART_Value.SweepAngle = sweep;
         PART_Value.IsVisible = value.HasValue;
 
-        var glowColor = value.HasValue ? ColorAt(value.Value, Minimum, Maximum, IsInverted) : IdleGlowColor;
+        var glowColor = value.HasValue ? ColorAt(value.Value, Minimum, Maximum, IsInverted, Scale) : IdleGlowColor;
         PART_DialFace.AccentColor = glowColor;
         PART_TipBeacon.SweepAngle = sweep;
         PART_TipBeacon.TipColor = glowColor;

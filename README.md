@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.3.1-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.3.2-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,12 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.3.2 - Hero dials reworked: five aligned instruments + one health strip
+
+- **Aligned 5-dial row:** HEALTH · CPU · GPU · RAM · VRAM are five identical glass dial tiles with a small title (SYSTEM HEALTH · PROCESSOR · GRAPHICS · MEMORY · VIDEO MEMORY) and one caption line; hover lifts the tile 2 px with a brighter edge.
+- **Health strip under the dials:** grade chip, status line, insights and the FIX pill moved out of the HEALTH column into one full-width gradient strip, so HEALTH no longer dwarfs the other four dials.
+- **RAM / VRAM dials use the load heat scale** (blue → violet → crimson → red) via a new ThermalGauge.Scale property (Temperature / Load / Health).
+- **Compact HUD:** the mini HP chip hides below 1360 px so the HEALTH HUD card no longer collides with refresh.
 ### What's new in v15.3.1 - Signed installer (signed app inside), Store-identity MSIX for Microsoft Store signing
 
 - **Signed installer + signed app inside it:** the v15.3.0 Setup EXE bundled the unsigned publish output; v15.3.1 signs publish\win-x64\Fanzi.FanControl.exe first, then compiles the installer from that signed EXE. Installed app is Authenticode Valid (CN=Ionity Global (Pty) Ltd).

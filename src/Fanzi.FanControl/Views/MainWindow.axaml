@@ -229,12 +229,12 @@
                                                        Foreground="{Binding GpuCoreTempValue, Converter={x:Static conv:TemperatureToBrushConverter.Instance}}" VerticalAlignment="Center"/>
                                             <TextBlock x:Name="HudGpuLoadValue" Text="{Binding GpuLoad}" Classes="hud-value" FontSize="16" Foreground="#A5B4FC" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <Border Grid.Column="3" CornerRadius="8" Background="#0B1729" BorderBrush="#1E3B66" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
+                                        <Border Grid.Column="3" CornerRadius="8" Background="#0B1729" BorderBrush="#1E3B66" BorderThickness="1" Padding="8,4" VerticalAlignment="Center" ToolTip.Tip="Live CPU and GPU load">
                                             <StackPanel Orientation="Horizontal" Spacing="5">
                                                 <TextBlock Text="CPU" FontSize="9" FontWeight="Black" Foreground="#60A5FA" VerticalAlignment="Center"/>
-                                                <ProgressBar Classes="hud-bar" Width="54" Minimum="0" Maximum="100" Value="{Binding CpuLoadValue}" VerticalAlignment="Center"/>
+                                                <ProgressBar Classes="hud-bar" Width="40" Minimum="0" Maximum="100" Value="{Binding CpuLoadValue}" VerticalAlignment="Center"/>
                                                 <TextBlock Text="GPU" FontSize="9" FontWeight="Black" Foreground="#A78BFA" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                                                <ProgressBar Classes="hud-bar" Width="54" Minimum="0" Maximum="100" Value="{Binding GpuLoadValue}" VerticalAlignment="Center"/>
+                                                <ProgressBar Classes="hud-bar" Width="40" Minimum="0" Maximum="100" Value="{Binding GpuLoadValue}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                         <Button Grid.Column="4" Content="{Binding IsHudSystemExpanded, Converter={x:Static conv:ChevronConverter.Instance}}"
@@ -292,10 +292,10 @@
                                             <Image Source="/Assets/Icons/ionity-sensors.png" Width="14" Height="14" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                             <TextBlock x:Name="HudRamValue" Text="{Binding RamUsageText}" Classes="hud-value" FontSize="16" Foreground="#E8F0FF" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <Border Grid.Column="3" CornerRadius="8" Background="#0B1729" BorderBrush="#1E3B66" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
+                                        <Border x:Name="HudHealthScoreChip" Grid.Column="3" CornerRadius="8" Background="#0B1729" BorderBrush="#1E3B66" BorderThickness="1" Padding="8,4" VerticalAlignment="Center" ToolTip.Tip="IO-nity system health score (100 = cool and calm)">
                                             <StackPanel Orientation="Horizontal" Spacing="5">
-                                                <TextBlock Text="SCORE" FontSize="9" FontWeight="Black" Foreground="#34D399" VerticalAlignment="Center"/>
-                                                <ProgressBar Classes="hud-bar" Width="54" Minimum="0" Maximum="100" Value="{Binding HealthScoreValue}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="HP" FontSize="9" FontWeight="Black" Foreground="#34D399" VerticalAlignment="Center"/>
+                                                <ProgressBar Classes="hud-bar" Width="40" Minimum="0" Maximum="100" Value="{Binding HealthScoreValue}" VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding HealthScore}" FontSize="11" FontWeight="Black" Foreground="#D1FAE5" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
@@ -531,111 +531,143 @@
 
                                         <Grid ColumnDefinitions="3.45*,1.3*" ColumnSpacing="14" Margin="18,13">
 
-                                            <!-- v15.0.8: five related instrument dials - HEALTH, CPU, GPU, RAM, VRAM - same diameter, ring thickness and typography; Viewboxes scale them down to fit -->
-                                            <Grid Grid.Column="0" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="8" VerticalAlignment="Center">
+                                            <!-- v15.3.2: five instrument dials on one row - HEALTH, CPU, GPU, RAM, VRAM - identical diameter/ring/typography with a caption bar + a single health strip beneath -->
+                                            <Grid Grid.Column="0" RowDefinitions="Auto,Auto" RowSpacing="10" VerticalAlignment="Center">
 
-                                                <!-- SYSTEM HEALTH (inverted scale: high = cool) -->
-                                                <StackPanel Grid.Column="0" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
-                                                    <controls:ThermalGauge Value="{Binding HealthScoreValue}"
-                                                                               ValueText="{Binding HealthScore}"
-                                                                               Minimum="0" Maximum="100" IsInverted="True"
-                                                                               Size="130" Thickness="11"
-                                                                               Label="HEALTH" Unit="/100"/>
-                                                    <!-- v15.0.8: glossy grade chip with gradient fill + glow -->
-                                                    <Border CornerRadius="14" Padding="16,4" HorizontalAlignment="Center" BorderThickness="1" BorderBrush="#803B82F6" BoxShadow="0 0 18 0 #332563EB">
-                                                        <Border.Background>
-                                                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                                                                <GradientStop Color="#1E3A8A" Offset="0"/>
-                                                                <GradientStop Color="#312E81" Offset="0.55"/>
-                                                                <GradientStop Color="#0E7490" Offset="1"/>
-                                                            </LinearGradientBrush>
-                                                        </Border.Background>
-                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <TextBlock Text="✦" FontSize="11" Foreground="#93C5FD" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{Binding HealthGrade}" FontSize="14" FontWeight="Black" Foreground="#F0F9FF" LetterSpacing="1.2" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="GRADE" FontSize="8.5" FontWeight="Bold" Foreground="#93C5FD" VerticalAlignment="Center" LetterSpacing="1"/>
+                                                <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="6">
+                                                    <!-- SYSTEM HEALTH (health scale: high = cool) -->
+                                                    <Border Grid.Column="0" Classes="hero-dial" ToolTip.Tip="{Binding HealthInsights}">
+                                                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                                            <controls:ThermalGauge Value="{Binding HealthScoreValue}"
+                                                                                   ValueText="{Binding HealthScore}"
+                                                                                   Minimum="0" Maximum="100" Scale="Health"
+                                                                                   Size="128" Thickness="11"
+                                                                                   Label="HEALTH" Unit="/100"/>
+                                                            <TextBlock Classes="hero-dial-title" FontSize="9.5" LetterSpacing="1.4">
+                                                                <Run Text="SYSTEM HEALTH"/>
+                                                            </TextBlock>
                                                         </StackPanel>
                                                     </Border>
-                                                    <!-- v15.0.8: clean health status pill (no missing emoji glyph) -->
-                                                    <Border CornerRadius="9" Background="#0A1830" BorderBrush="#1E3A60" BorderThickness="1" Padding="10,4" HorizontalAlignment="Center">
-                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{Binding HealthSummaryLine}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFFFFF" Classes="hero-caption" VerticalAlignment="Center"/>
+
+                                                    <!-- CPU TEMPERATURE -->
+                                                    <Border Grid.Column="1" Classes="hero-dial" ToolTip.Tip="{Binding CpuName}">
+                                                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                                            <controls:ThermalGauge Value="{Binding CpuGaugeTempValue}" Size="128" Thickness="11" Label="CPU" Unit="°C"/>
+                                                            <TextBlock Classes="hero-dial-title" Text="PROCESSOR" FontSize="9.5" LetterSpacing="1.4"/>
+                                                            <TextBlock x:Name="HeroCpuNameText" Text="{Binding CpuName}" Classes="hero-caption" FontSize="10.5"
+                                                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" MinHeight="26"
+                                                                       ToolTip.Tip="{Binding CpuName}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <!-- Capped at 2 lines so the hero stays calm at the hot state; the full insights are the tooltip -->
-                                                    <TextBlock x:Name="HealthInsightsText" Text="{Binding HealthInsights}" FontSize="10" Classes="hero-caption"
-                                                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
-                                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HealthInsights}"/>
-                                                    <!-- v15.2.0: clean ionity.co.za pill - every fix detail is hover-only (tooltip); no verbose inline box -->
-                                                    <Button x:Name="HealthFixButton" Command="{Binding ToggleHealthFixesCommand}"
-                                                            Classes="health-fix" HorizontalAlignment="Center"
-                                                            ToolTip.Tip="{Binding HealthFixTooltip}"
-                                                            AutomationProperties.Name="Fix health issues">
-                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <TextBlock Text="&#x2726;" FontSize="10.5" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="FIX" FontSize="10.5" FontWeight="Bold" LetterSpacing="1.6" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </Button>
-                                                    <!-- v15.2.0: simple notification - open state is one tiny line; applied state is a toast pill; excessive detail is on mouse over -->
-                                                    <Border x:Name="HealthFixNotification" IsVisible="{Binding ShowHealthFixes}"
-                                                            Background="#0B1729" BorderBrush="#24406B" BorderThickness="1" CornerRadius="999"
-                                                            Padding="11,5" HorizontalAlignment="Center"
-                                                            ToolTip.Tip="{Binding HealthFixDetail}"
-                                                            BoxShadow="0 6 18 0 #33050A12, inset 0 1 0 0 #1FFFFFFF">
-                                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                                            <TextBlock Text="&#x2726;" FontSize="10" Foreground="#7DD3FC" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="Tap a fix to apply" FontSize="10" Foreground="#B9D4F2" VerticalAlignment="Center"/>
+
+                                                    <!-- GPU TEMPERATURE -->
+                                                    <Border Grid.Column="2" Classes="hero-dial" ToolTip.Tip="{Binding GpuName}">
+                                                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                                            <controls:ThermalGauge Value="{Binding GpuCoreTempValue}" Size="128" Thickness="11" Label="GPU" Unit="°C"/>
+                                                            <TextBlock Classes="hero-dial-title" Text="GRAPHICS" FontSize="9.5" LetterSpacing="1.4"/>
+                                                            <TextBlock x:Name="HeroGpuNameText" Text="{Binding GpuName}" Classes="hero-caption" FontSize="10.5"
+                                                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" MinHeight="26"
+                                                                       ToolTip.Tip="{Binding GpuName}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border x:Name="HealthFixToast" IsVisible="{Binding HasHealthFixStatus}"
-                                                            Background="#0A1D16" BorderBrush="#1E6B4A" BorderThickness="1" CornerRadius="999"
-                                                            Padding="10,5" HorizontalAlignment="Center" MaxWidth="250"
-                                                            ToolTip.Tip="{Binding HealthFixDetail}"
-                                                            BoxShadow="0 6 18 0 #33050A12, inset 0 1 0 0 #1FFFFFFF">
-                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <Ellipse Width="6" Height="6" Fill="#34D399" VerticalAlignment="Center"/>
-                                                            <TextBlock x:Name="HealthFixToastText" Text="{Binding HealthFixStatus}" FontSize="10.5" FontWeight="SemiBold"
-                                                                       Foreground="#D1FAE5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                                                    <!-- RAM USAGE (load scale: blue → violet → crimson → red) -->
+                                                    <Border Grid.Column="3" Classes="hero-dial" ToolTip.Tip="Physical memory in use">
+                                                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                                            <controls:ThermalGauge Value="{Binding RamUsedPercentValue}" Minimum="0" Maximum="100" Scale="Load"
+                                                                                   Size="128" Thickness="11" Label="RAM" Unit="%"/>
+                                                            <TextBlock Classes="hero-dial-title" Text="MEMORY" FontSize="9.5" LetterSpacing="1.4"/>
+                                                            <TextBlock x:Name="HeroRamText" Text="{Binding RamUsageText}" Classes="hero-caption" FontSize="10.5"
+                                                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" MinHeight="26"
+                                                                       ToolTip.Tip="Physical memory in use" FontWeight="SemiBold"/>
                                                         </StackPanel>
                                                     </Border>
-                                                </StackPanel>
 
-                                                <!-- CPU TEMPERATURE -->
-                                                <StackPanel Grid.Column="1" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
-                                                    <controls:ThermalGauge Value="{Binding CpuGaugeTempValue}" Size="130" Thickness="11" Label="CPU" Unit="°C"/>
-                                                    <!-- Wraps to 2 lines so long model names ("…8-Core Processor", "RTX 4080 SUPER") stay readable at MinWidth -->
-                                                    <TextBlock x:Name="HeroCpuNameText" Text="{Binding CpuName}" Classes="hero-caption" FontSize="11" HorizontalAlignment="Center"
-                                                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                                                               ToolTip.Tip="{Binding CpuName}"/>
-                                                </StackPanel>
+                                                    <!-- GPU VRAM USAGE (load scale) -->
+                                                    <Border Grid.Column="4" Classes="hero-dial" ToolTip.Tip="GPU video memory in use">
+                                                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                                            <controls:ThermalGauge Value="{Binding GpuVramPercentValue}" Minimum="0" Maximum="100" Scale="Load"
+                                                                                   Size="128" Thickness="11" Label="VRAM" Unit="%"/>
+                                                            <TextBlock Classes="hero-dial-title" Text="VIDEO MEMORY" FontSize="9.5" LetterSpacing="1.4"/>
+                                                            <TextBlock x:Name="HeroVramText" Text="{Binding GpuVramUsageText}" Classes="hero-caption" FontSize="10.5"
+                                                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" MinHeight="26"
+                                                                       ToolTip.Tip="GPU video memory in use" FontWeight="SemiBold"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
 
-                                                <!-- GPU TEMPERATURE -->
-                                                <StackPanel Grid.Column="2" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
-                                                    <controls:ThermalGauge Value="{Binding GpuCoreTempValue}"
-                                                                           Size="130" Thickness="11" Label="GPU" Unit="°C"/>
-                                                    <TextBlock x:Name="HeroGpuNameText" Text="{Binding GpuName}" Classes="hero-caption" FontSize="11" HorizontalAlignment="Center"
-                                                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                                                               ToolTip.Tip="{Binding GpuName}"/>
-                                                </StackPanel>
-
-                                                <!-- RAM USAGE -->
-                                                <StackPanel Grid.Column="3" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
-                                                    <controls:ThermalGauge Value="{Binding RamUsedPercentValue}" Minimum="0" Maximum="100"
-                                                                           Size="130" Thickness="11" Label="RAM" Unit="%"/>
-                                                    <TextBlock x:Name="HeroRamText" Text="{Binding RamUsageText}" Classes="hero-caption" FontSize="11" HorizontalAlignment="Center"
-                                                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                                                               ToolTip.Tip="Physical memory in use" FontWeight="SemiBold"/>
-                                                </StackPanel>
-
-                                                <!-- GPU VRAM USAGE -->
-                                                <StackPanel Grid.Column="4" Spacing="7" VerticalAlignment="Top" HorizontalAlignment="Center">
-                                                    <controls:ThermalGauge Value="{Binding GpuVramPercentValue}" Minimum="0" Maximum="100"
-                                                                           Size="130" Thickness="11" Label="VRAM" Unit="%"/>
-                                                    <TextBlock x:Name="HeroVramText" Text="{Binding GpuVramUsageText}" Classes="hero-caption" FontSize="11" HorizontalAlignment="Center"
-                                                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                                                               ToolTip.Tip="GPU video memory in use" FontWeight="SemiBold"/>
-                                                </StackPanel>
+                                                <!-- v15.3.2: single full-width health strip (grade · status · insights · FIX) under the dials -->
+                                                <Border Grid.Row="1" CornerRadius="14" BorderThickness="1" BorderBrush="#332563EB" Padding="12,7" ClipToBounds="True">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                                            <GradientStop Color="#E60E1C38" Offset="0"/>
+                                                            <GradientStop Color="#E60B172E" Offset="0.6"/>
+                                                            <GradientStop Color="#E6091226" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                                        <!-- grade chip -->
+                                                        <Border Grid.Column="0" CornerRadius="12" Padding="11,4" VerticalAlignment="Center" BorderThickness="1" BorderBrush="#803B82F6" BoxShadow="0 0 16 0 #332563EB">
+                                                            <Border.Background>
+                                                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                                                    <GradientStop Color="#1E3A8A" Offset="0"/>
+                                                                    <GradientStop Color="#312E81" Offset="0.55"/>
+                                                                    <GradientStop Color="#0E7490" Offset="1"/>
+                                                                </LinearGradientBrush>
+                                                            </Border.Background>
+                                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                                <TextBlock Text="&#x2726;" FontSize="10.5" Foreground="#93C5FD" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding HealthGrade}" FontSize="14" FontWeight="Black" Foreground="#F0F9FF" LetterSpacing="1.1" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="GRADE" FontSize="8" FontWeight="Bold" Foreground="#93C5FD" VerticalAlignment="Center" LetterSpacing="1"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <!-- summary + insights stacked -->
+                                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding HealthSummaryLine}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFFFFF" Classes="hero-caption" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                            <!-- Capped at 2 lines so the hero stays calm at the hot state; the full insights are the tooltip -->
+                                                            <TextBlock x:Name="HealthInsightsText" Text="{Binding HealthInsights}" FontSize="10" Classes="hero-caption"
+                                                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding HealthInsights}"/>
+                                                        </StackPanel>
+                                                        <!-- right: FIX pill + its simple notification / toast -->
+                                                        <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                            <Button x:Name="HealthFixButton" Command="{Binding ToggleHealthFixesCommand}"
+                                                                    Classes="health-fix" HorizontalAlignment="Right"
+                                                                    ToolTip.Tip="{Binding HealthFixTooltip}"
+                                                                    AutomationProperties.Name="Fix health issues">
+                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <TextBlock Text="&#x2726;" FontSize="10.5" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="FIX" FontSize="10.5" FontWeight="Bold" LetterSpacing="1.6" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Button>
+                                                            <!-- v15.2.0: simple notification - open state is one tiny line; applied state is a toast pill; excessive detail is on mouse over -->
+                                                            <Border x:Name="HealthFixNotification" IsVisible="{Binding ShowHealthFixes}"
+                                                                    Background="#0B1729" BorderBrush="#24406B" BorderThickness="1" CornerRadius="999"
+                                                                    Padding="11,5" HorizontalAlignment="Right"
+                                                                    ToolTip.Tip="{Binding HealthFixDetail}"
+                                                                    BoxShadow="0 6 18 0 #33050A12, inset 0 1 0 0 #1FFFFFFF">
+                                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                                    <TextBlock Text="&#x2726;" FontSize="10" Foreground="#7DD3FC" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="Tap a fix to apply" FontSize="10" Foreground="#B9D4F2" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <Border x:Name="HealthFixToast" IsVisible="{Binding HasHealthFixStatus}"
+                                                                    Background="#0A1D16" BorderBrush="#1E6B4A" BorderThickness="1" CornerRadius="999"
+                                                                    Padding="10,5" HorizontalAlignment="Right" MaxWidth="250"
+                                                                    ToolTip.Tip="{Binding HealthFixDetail}"
+                                                                    BoxShadow="0 6 18 0 #33050A12, inset 0 1 0 0 #1FFFFFFF">
+                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <Ellipse Width="6" Height="6" Fill="#34D399" VerticalAlignment="Center"/>
+                                                                    <TextBlock x:Name="HealthFixToastText" Text="{Binding HealthFixStatus}" FontSize="10.5" FontWeight="SemiBold"
+                                                                               Foreground="#D1FAE5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
                                             </Grid>
 
                                             <!-- RIGHT: compact Game Mode + AI Coach cards -->

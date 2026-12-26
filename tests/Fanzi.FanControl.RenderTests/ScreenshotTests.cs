@@ -1398,6 +1398,17 @@ public sealed class ScreenshotTests
         window.Show();
         try
         {
+            // v15.3.2: hero dial row at both widths (5 aligned dials + full-width health strip; compact HUD hides the mini HP chip)
+            scope.Vm.SelectedTabIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            Capture(window, "v1532-hero-1400.png", 1400, 960);
+            window.Width = window.MinWidth;
+            Dispatcher.UIThread.RunJobs();
+            Capture(window, "v1532-hero-1100.png", 1100, 960);
+            Assert.False(window.GetVisualDescendants().OfType<Border>().First(b => b.Name == "HudHealthScoreChip").IsEffectivelyVisible,
+                "narrow window hides the mini HP chip so the HEALTH card does not collide with refresh");
+            window.Width = 1400;
+            Dispatcher.UIThread.RunJobs();
             // Dashboard: two combined HUD dropdown cards (SYSTEM and HEALTH) - collapsed by default.
             scope.Vm.SelectedTabIndex = 0;
             Dispatcher.UIThread.RunJobs();
