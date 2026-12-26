@@ -50,23 +50,23 @@ public partial class MainWindowViewModel
         {
             case 0: // Simple
                 ShowTaskManagerTab = false; ShowNetworkManagerTab = false; ShowPowerMonitorTab = false;
-                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = false; ShowBrowserTab = false; ShowCareTab = false; ShowCacheTab = false;
+                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = false; ShowBrowserTab = false; ShowCareTab = false; ShowCacheTab = false; ShowModelsTab = false;
                 LayoutStatusText = "Layout: Simple - Dashboard, Fans, Sensors, RGB, Alerts, Settings.";
                 break;
             case 1: // Gamer
                 ShowTaskManagerTab = false; ShowNetworkManagerTab = true; ShowPowerMonitorTab = true;
-                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = true; ShowBrowserTab = false; ShowCareTab = false; ShowCacheTab = false;
+                ShowSystemCleanerTab = false; ShowToolsTab = false; ShowBenchTab = true; ShowBrowserTab = false; ShowCareTab = false; ShowCacheTab = false; ShowModelsTab = false;
                 OverlayTopmost = true;
                 LayoutStatusText = "Layout: Gamer — Fans, RGB, Power, Network, Bench; overlay always on top.";
                 break;
             case 2: // Creator
                 ShowTaskManagerTab = true; ShowNetworkManagerTab = false; ShowPowerMonitorTab = true;
-                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = false; ShowCareTab = true; ShowCacheTab = true;
+                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = false; ShowCareTab = true; ShowCacheTab = true; ShowModelsTab = true;
                 LayoutStatusText = "Layout: Creator - Sensors, Tasks, Power, Cleaner, Tools, Bench, Care, Cache.";
                 break;
             default: // IT Pro
                 ShowTaskManagerTab = true; ShowNetworkManagerTab = true; ShowPowerMonitorTab = true;
-                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = true; ShowCareTab = true; ShowCacheTab = true;
+                ShowSystemCleanerTab = true; ShowToolsTab = true; ShowBenchTab = true; ShowBrowserTab = true; ShowCareTab = true; ShowCacheTab = true; ShowModelsTab = true;
                 LayoutStatusText = "Layout: IT Pro - all tabs enabled.";
                 break;
         }
@@ -74,6 +74,7 @@ public partial class MainWindowViewModel
         if (SelectedTabIndex == BrowserTabIndex && !ShowBrowserTab) SelectedTabIndex = 0;
         if (SelectedTabIndex == CareTabIndex && !ShowCareTab) SelectedTabIndex = 0;
         if (SelectedTabIndex == CacheTabIndex && !ShowCacheTab) SelectedTabIndex = 0;
+        if (SelectedTabIndex == ModelsTabIndex && !ShowModelsTab) SelectedTabIndex = 0;
         StatusMessage = LayoutStatusText;
     }
 

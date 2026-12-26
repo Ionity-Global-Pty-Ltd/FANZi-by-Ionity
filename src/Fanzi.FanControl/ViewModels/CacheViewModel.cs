@@ -96,7 +96,7 @@ public sealed partial class CacheEntryVm : ObservableObject
 }
 
 /// <summary>v15.1.0: one network connection change row in the log.</summary>
-public sealed class NetworkChangeEventVm
+public sealed partial class NetworkChangeEventVm : ObservableObject
 {
     public NetworkChangeEventVm(NetworkChangeEvent e)
     {
@@ -123,6 +123,42 @@ public sealed class NetworkChangeEventVm
     public string Danger => Event.Danger;
     public string DangerColor { get; }
     public string Detail => Event.Detail;
+
+    /// <summary>v15.4.0: endpoint location (This PC / Private LAN / Country · City · ISP) captured with the event.</summary>
+    public string Location => Event.Location;
+    public bool HasLocation => !string.IsNullOrWhiteSpace(Event.Location);
+
+    // ── v15.4.0 TRACK THE TRACKER details (the "Info" dropdown on every row) ──
+    public string Origin => Event.Origin;
+    public string Org => Event.Org;
+    public string Asn => Event.Asn;
+    public string ReverseDns => Event.ReverseDns;
+    public bool IsVpn => Event.IsVpn;
+    public bool IsTor => Event.IsTor;
+    public bool IsHosting => Event.IsHosting;
+    public string TrackerTag => Event.IsVpn ? "VPN" : Event.IsTor ? "TOR" : Event.IsHosting ? "HOSTING" : Event.Org.Length > 0 ? Event.Org : "";
+    public bool HasTrackerTag => TrackerTag.Length > 0;
+    public bool HasTrackerDetails => Event.Org.Length > 0 || Event.Asn.Length > 0 || Event.ReverseDns.Length > 0 || Event.IsVpn || Event.IsHosting || Event.IsTor;
+
+    /// <summary>One-line tracker summary shown when the Info dropdown is opened.</summary>
+    public string TrackerSummary
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (Event.Origin.Length > 0) parts.Add("Origin: " + Event.Origin);
+            if (Event.Org.Length > 0) parts.Add("Org: " + Event.Org);
+            if (Event.Asn.Length > 0) parts.Add("ASN: " + Event.Asn);
+            if (Event.ReverseDns.Length > 0) parts.Add("Reverse DNS: " + Event.ReverseDns);
+            if (Event.IsVpn) parts.Add("VPN exit node - pinned to the VPN provider's datacenter");
+            if (Event.IsTor) parts.Add("Tor exit node");
+            if (Event.IsHosting) parts.Add("Datacenter / hosting range");
+            if (Event.MachineId.Length > 0) parts.Add("Machine: " + Event.MachineId);
+            return parts.Count == 0 ? "No tracker data captured yet for this endpoint." : string.Join(" · ", parts);
+        }
+    }
+
+    [ObservableProperty] private bool _isInfoOpen;
 }
 
 /// <summary>
@@ -359,7 +395,11 @@ public sealed partial class CacheViewModel : ObservableObject
             BlockedCount = _allPorts.Count(p => p.IsBlocked);
             // v15.3.0: closed ports also show in the connection log so the dropdown's OPENED/CLOSED view stays consistent.
             var closed = new NetworkChangeEvent(DateTime.Now, "CLOSED", port.ProcessName, port.Pid, port.Remote, port.Service,
-                "TCP", $"Port {port.Port} closed from FANZi (owning process stopped)", "Blocked", $"Closed by you · {port.Service}");
+                "TCP", $"Port {port.Port} closed from FANZi (owning process stopped)", "Blocked", $"Closed by you · {port.Service}")
+            {
+                Location = port.IsListening ? "All interfaces (this PC)" : port.Location,
+                MachineId = MachineId.Value,
+            };
             var vm = new NetworkChangeEventVm(closed);
             NetworkEvents.Insert(0, vm);
             _allNetworkEvents.Insert(0, vm);
@@ -392,10 +432,29 @@ public sealed partial class CacheViewModel : ObservableObject
     [ObservableProperty] private string _lastCheckText = "";
     [ObservableProperty] private string _archivePathDisplay = CacheInspectorService.CacheArchiveDirectory;
 
-    public CacheViewModel()
+    /// <summary>v15.4.0: what this instance scans - All (Cache X-Ray) or ModelsOnly (the AI model caches tab).</summary>
+    private readonly CacheInspectorService.CacheScanKind _scanKind;
+
+    /// <summary>v15.4.0: true for the Cache X-Ray instance (shows the network section + cache controls); false for the AI Models tab.</summary>
+    public bool IsCacheXray => _scanKind != CacheInspectorService.CacheScanKind.ModelsOnly;
+    public string Title => IsCacheXray ? "CACHE X-RAY" : "AI MODELS";
+    public string Subtitle => IsCacheXray
+        ? "Cache sizes, sensitivity and live network activity"
+        : "Local AI model folders (Ollama, HuggingFace, LM Studio, PyTorch, Gemma/LiteRT) - read-only, never wiped with browser data";
+    public string ScanButtonLabel => IsCacheXray ? "SCAN CACHES" : "SCAN MODELS";
+
+    public CacheViewModel() : this(CacheInspectorService.CacheScanKind.All) { }
+
+    public CacheViewModel(CacheInspectorService.CacheScanKind scanKind)
     {
+        _scanKind = scanKind;
         SelectedCategoryIndex = 0;
         SelectedSortIndex = 0;
+        if (scanKind == CacheInspectorService.CacheScanKind.ModelsOnly)
+        {
+            Headline = "AI MODELS - no scan yet";
+            ScanStatus = "Press SCAN MODELS to measure the local AI model folders (read-only).";
+        }
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -448,7 +507,7 @@ public sealed partial class CacheViewModel : ObservableObject
                 ScanStatus = p.Status;
             });
             var connsTask = Task.Run(CacheInspectorService.GetActiveTcpConnections, cts.Token);
-            var result = await CacheInspectorService.ScanAsync(progress, cts.Token);
+            var result = await CacheInspectorService.ScanAsync(_scanKind, progress, cts.Token);
             _lastConnections = await connsTask;
 
             _all.Clear();
@@ -634,6 +693,109 @@ public sealed partial class CacheViewModel : ObservableObject
 
     // ── Network connection changes ──────────────────────────────────────────
 
+    /// <summary>
+    /// v15.4.0: adds the endpoint Location (geo) and the hashed MachineId to each event. Local/private endpoints are
+    /// classified instantly; public IPs use the cached ipwho.is lookup (bounded parallelism, never blocks the watch).
+    /// </summary>
+    private async Task<List<NetworkChangeEvent>> EnrichEventsAsync(IReadOnlyList<NetworkChangeEvent> events)
+    {
+        string machine = MachineId.Value;
+        var hosts = events.Select(e => PortViewVm.RemoteHost(e.Remote)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var hits = new System.Collections.Concurrent.ConcurrentDictionary<string, TrackerHit>(StringComparer.OrdinalIgnoreCase);
+        // v15.4.0 TRACK THE TRACKER: resolve each endpoint's real origin (org / ASN / reverse DNS / VPN / hosting). Local
+        // endpoints resolve synchronously; public ones use the cached ipwho.is lookup (bounded parallelism).
+        var pending = new List<Task>();
+        using var gate = new SemaphoreSlim(3);
+        foreach (string host in hosts)
+        {
+            if (string.IsNullOrWhiteSpace(host)) continue;
+            if (TrackerResolver.LocalOrNull(host) is { } local) { hits[host] = local; continue; }
+            pending.Add(Task.Run(async () =>
+            {
+                await gate.WaitAsync().ConfigureAwait(false);
+                try { hits[host] = await TrackerResolver.ResolveAsync(host).ConfigureAwait(false); }
+                catch { /* offline: leave blank */ }
+                finally { gate.Release(); }
+            }));
+        }
+        if (pending.Count > 0) await Task.WhenAll(pending).ConfigureAwait(false);
+
+        bool trackerLog = TrackerLogEnabled;
+        return events.Select(e =>
+        {
+            string host = PortViewVm.RemoteHost(e.Remote);
+            hits.TryGetValue(host, out var hit);
+            if (hit is not null)
+            {
+                if (trackerLog)
+                    _ = Task.Run(() => TrackerResolver.Log(e.ProcessName, e.Pid, e.Remote, e.Service, hit));
+                return e with
+                {
+                    Location = hit.Location, MachineId = machine, Org = hit.Org, Asn = hit.Asn,
+                    ReverseDns = hit.ReverseDns, Origin = hit.Origin, IsVpn = hit.IsVpn, IsTor = hit.IsTor, IsHosting = hit.IsHosting,
+                };
+            }
+            return e with { Location = "", MachineId = machine };
+        }).ToList();
+    }
+
+    /// <summary>v15.4.0: when on, every resolved endpoint writes a line to &lt;diagnostics&gt;\cache\tracker-log-YYYYMMDD.jsonl (org, ASN, reverse DNS, VPN/hosting flag).</summary>
+    public bool TrackerLogEnabled { get; set; } = true;
+
+    // ── v15.4.0: DNS cache - read, log (enableable), flush ──
+    public ObservableCollection<DnsCacheEntry> DnsEntries { get; } = new();
+    [ObservableProperty] private bool _dnsCacheOpen;
+    [ObservableProperty] private bool _dnsLogEnabled = true;
+    [ObservableProperty] private string _dnsStatus = "DNS cache not read yet.";
+    [ObservableProperty] private bool _hasDnsEntries;
+
+    [RelayCommand]
+    private async Task ReadDnsCacheAsync()
+    {
+        DnsStatus = "Reading the DNS resolver cache...";
+        var entries = await DnsCacheService.ReadAsync().ConfigureAwait(false);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            DnsEntries.Clear();
+            foreach (var e in entries) DnsEntries.Add(e);
+            HasDnsEntries = DnsEntries.Count > 0;
+            DnsStatus = DnsEntries.Count == 0
+                ? "No DNS cache entries read (empty cache, or resolving cache not available on this OS)."
+                : $"{DnsEntries.Count} DNS cache entr{(DnsEntries.Count == 1 ? "y" : "ies")} · logged to {DnsCacheService.DnsLogFileFor(DateTime.Now)}";
+            if (DnsLogEnabled && DnsEntries.Count > 0) DnsCacheService.LogSnapshot(entries.ToList());
+        });
+    }
+
+    [RelayCommand]
+    private async Task FlushDnsCacheAsync()
+    {
+        var (ok, msg) = await DnsCacheService.FlushAsync().ConfigureAwait(false);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            DnsStatus = (ok ? "Flushed: " : "Flush failed: ") + msg;
+            if (ok) { DnsEntries.Clear(); HasDnsEntries = false; }
+        });
+        if (ok) _ = ReadDnsCacheAsync();
+    }
+
+    /// <summary>v15.4.0: Info dropdown on a network change row - toggles the TRACK THE TRACKER details.</summary>
+    [RelayCommand]
+    private void ToggleNetworkEventInfo(NetworkChangeEventVm? row)
+    {
+        if (row is null) return;
+        row.IsInfoOpen = !row.IsInfoOpen;
+        if (row.IsInfoOpen && !row.HasTrackerDetails)
+        {
+            // Not resolved yet (event arrived before tracker lookup or app restarted): resolve now on demand.
+            string host = PortViewVm.RemoteHost(row.Event.Remote);
+            _ = Task.Run(async () =>
+            {
+                var hit = await TrackerResolver.ResolveAsync(host).ConfigureAwait(false);
+                PortActionStatus = $"{row.ProcessText} → {row.EndpointText} · {hit.Origin}";
+            });
+        }
+    }
+
     private async Task CheckConnectionsAsync()
     {
         if (_watchBusy) return;
@@ -645,6 +807,9 @@ public sealed partial class CacheViewModel : ObservableObject
             _lastConnections = conns;
             if (events.Count > 0)
             {
+                // v15.4.0: every captured connection change carries the endpoint location (loopback/LAN instant, public IP
+                // resolved to Country · City · ISP, cached) and the hashed machine id - in the archive and in the UI.
+                events = await EnrichEventsAsync(events);
                 await Task.Run(() => CacheInspectorService.AppendNetworkChangeArchive(events));
                 foreach (var e in events)
                 {

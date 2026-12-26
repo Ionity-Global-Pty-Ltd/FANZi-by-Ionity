@@ -882,15 +882,17 @@ public partial class MainWindowViewModel
             if (matched.PowerMode is "High" or "Ultimate")
                 PowerMonitorVm.ApplyPowerPresetCommand.Execute(matched.PowerMode);
             AppLog.Info($"[AutoProfile] Activated {matched.DisplayName}");
+            LogStatsEvent("app.autoprofile.on", $"{matched.DisplayName} -> {matched.SummaryLine} (processes: {matched.ProcessNamesCsv})");
         }
         else if (matched is null && _lastActiveAutoRuleId is not null)
         {
             _lastActiveAutoRuleId = null;
-            ActiveAutoProfileText = "Heavy app closed — automatically reverted to Whisper / Eco cooling.";
+            ActiveAutoProfileText = "Heavy app closed - automatically reverted to Whisper / Eco cooling.";
             HudActiveProfileBadge = "ECO";
             AediQuickModeCommand.Execute("Whisper");
             PowerMonitorVm.ApplyPowerPresetCommand.Execute("Balanced");
             AppLog.Info("[AutoProfile] Reverted to Whisper/Eco after app exit");
+            LogStatsEvent("app.autoprofile.off", "Heavy app closed - reverted to Whisper/Eco cooling");
         }
     }
 

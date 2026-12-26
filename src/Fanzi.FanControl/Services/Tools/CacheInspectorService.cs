@@ -66,7 +66,27 @@ public sealed record NetworkChangeEvent(
     string Protocol,
     string Why,
     string Danger,
-    string Detail);
+    string Detail)
+{
+    /// <summary>v15.4.0: where the endpoint leads - This PC (loopback) / Private LAN / Country · City · ISP (best-effort geo lookup, safe to be blank).</summary>
+    public string Location { get; init; } = "";
+
+    /// <summary>v15.4.0: hashed machine id (MachineId.Value) so captures are attributable to a machine without exposing the OS id.</summary>
+    public string MachineId { get; init; } = "";
+
+    // ── v15.4.0 "TRACK THE TRACKER" (pins the endpoint back past a VPN: the real hosting company is shown) ──
+    /// <summary>Owning organisation / hosting company (ipwho.is connection.org) - e.g. the VPN provider's datacenter.</summary>
+    public string Org { get; init; } = "";
+    /// <summary>AS number (e.g. AS13335).</summary>
+    public string Asn { get; init; } = "";
+    /// <summary>Reverse DNS hostname (PTR) of the endpoint.</summary>
+    public string ReverseDns { get; init; } = "";
+    /// <summary>Plain-English origin: VPN exit node / Tor exit node / Datacenter / Proxy / Country · City · Org.</summary>
+    public string Origin { get; init; } = "";
+    public bool IsVpn { get; init; }
+    public bool IsTor { get; init; }
+    public bool IsHosting { get; init; }
+}
 
 /// <summary>
 /// v15.1.0: Cache X-Ray backend. Knows the common cache locations on Windows (browsers, Windows system caches, GPU shader
@@ -99,13 +119,25 @@ public sealed class CacheInspectorService
 
     // ── Scan ────────────────────────────────────────────────────────────────
 
-    public static Task<CacheScanResult> ScanAsync(IProgress<CacheScanProgress>? progress = null, CancellationToken ct = default)
-        => Task.Run(() => Scan(progress, ct), ct);
+    /// <summary>v15.4.0: which kind of locations a scan measures - Everything (Cache X-Ray), Models only (AI/ML model tab), or Caches only (no AI models).</summary>
+    public enum CacheScanKind { All, ModelsOnly, CachesOnly }
 
-    private static CacheScanResult Scan(IProgress<CacheScanProgress>? progress, CancellationToken ct)
+    public static Task<CacheScanResult> ScanAsync(IProgress<CacheScanProgress>? progress = null, CancellationToken ct = default)
+        => ScanAsync(CacheScanKind.All, progress, ct);
+
+    public static Task<CacheScanResult> ScanAsync(CacheScanKind kind, IProgress<CacheScanProgress>? progress = null, CancellationToken ct = default)
+        => Task.Run(() => Scan(progress, ct, kind), ct);
+
+    private static bool IsModelCategory(string category)
+        => category.StartsWith("AI / ML", StringComparison.OrdinalIgnoreCase);
+
+    private static CacheScanResult Scan(IProgress<CacheScanProgress>? progress, CancellationToken ct, CacheScanKind kind = CacheScanKind.All)
     {
         var sw = Stopwatch.StartNew();
         var defs = BuildDefinitions();
+        // v15.4.0: AI/ML model caches moved to their own Models tab - Cache X-Ray no longer lists (or risks wiping) them.
+        if (kind == CacheScanKind.ModelsOnly) defs = defs.Where(d => IsModelCategory(d.Category)).ToList();
+        else if (kind == CacheScanKind.CachesOnly) defs = defs.Where(d => !IsModelCategory(d.Category)).ToList();
         var bag = new System.Collections.Concurrent.ConcurrentBag<CacheLocationScan>();
         int done = 0;
         // Definitions touch independent folders: a small parallel fan-out keeps the scan quick on SSDs without

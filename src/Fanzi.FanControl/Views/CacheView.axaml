@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:Fanzi.FanControl.Converters"
              xmlns:vm="using:Fanzi.FanControl.ViewModels"
+             xmlns:tools="using:Fanzi.FanControl.Services.Tools"
              x:Class="Fanzi.FanControl.Views.CacheView"
              x:DataType="vm:CacheViewModel">
     <Panel>
@@ -13,14 +14,14 @@
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Image Source="/Assets/Icons/ionity-tools.png" Width="28" Height="28" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                             <StackPanel>
-                                <TextBlock Text="CACHE X-RAY" Classes="h1"/>
+                                <TextBlock Text="{Binding Title}" Classes="h1"/>
                                 <Border Classes="h1-flare"/>
-                                <TextBlock Text="Cache sizes, sensitivity and live network activity" Foreground="#4A6A8F" FontSize="11" ToolTip.Tip="Where every cache lives · size · criticality · encryption · origin · what it's doing · where it's sending · network change log"/>
+                                <TextBlock Text="{Binding Subtitle}" Foreground="#4A6A8F" FontSize="11" ToolTip.Tip="Where every cache lives · size · criticality · encryption · origin · what it's doing · where it's sending · network change log"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <Button Content="Check connections" Command="{Binding CheckConnectionsNowCommand}" Classes="ghost" Padding="10,5" FontSize="10.5"/>
-                            <Button Content="↻ SCAN CACHES" Command="{Binding ScanCachesCommand}" IsEnabled="{Binding !IsScanning}" Classes="primary" Padding="13,6" FontSize="11" FontWeight="Bold"/>
+                            <Button Content="Check connections" IsVisible="{Binding IsCacheXray}" Command="{Binding CheckConnectionsNowCommand}" Classes="ghost" Padding="10,5" FontSize="10.5"/>
+                            <Button Content="{Binding ScanButtonLabel}" Command="{Binding ScanCachesCommand}" IsEnabled="{Binding !IsScanning}" Classes="primary" Padding="13,6" FontSize="11" FontWeight="Bold"/>
                         </StackPanel>
                     </Grid>
 
@@ -163,7 +164,7 @@
                     </ItemsControl>
 
                     <!-- v15.3.0: collapsible network dropdown - live connections with where they lead, listening ports, close a port, blocked ports -->
-                    <Border Classes="tile" Padding="14,10">
+                    <Border Classes="tile" Padding="14,10" IsVisible="{Binding IsCacheXray}">
                         <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -203,11 +204,27 @@
                                                                 <TextBlock Text="{Binding ProcessText}" FontSize="10.5" FontWeight="Bold" Foreground="#E8F0FF"/>
                                                                 <TextBlock Text="{Binding EndpointText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextTrimming="CharacterEllipsis"/>
                                                             </StackPanel>
-                                                            <Border Grid.Column="3" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Danger}" FontSize="9" FontWeight="Black" Foreground="{Binding DangerColor}"/>
+                                                            <Button Grid.Column="3" Command="{Binding $parent[UserControl].((vm:CacheViewModel)DataContext).ToggleNetworkEventInfoCommand}" CommandParameter="{Binding}"
+                                                                Classes="ghost" Padding="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Cursor="Hand"
+                                                                ToolTip.Tip="Info / TRACK THE TRACKER: where this endpoint really is (org, ASN, reverse DNS, VPN or hosting range)"
+                                                                AutomationProperties.Name="Endpoint info dropdown">
+                                                            <Border CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1">
+                                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                                    <TextBlock Text="{Binding Danger}" FontSize="9" FontWeight="Black" Foreground="{Binding DangerColor}"/>
+                                                                    <TextBlock Text="{Binding IsInfoOpen, Converter={x:Static conv:ChevronConverter.Instance}}" FontSize="8" Foreground="#7EA3CC" VerticalAlignment="Center"/>
+                                                                </StackPanel>
                                                             </Border>
+                                                        </Button>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Why}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasLocation}">
+                                                            <TextBlock Text="LOCATION" FontSize="8.5" FontWeight="Black" Foreground="#6A8AAF" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Location}" FontSize="9.5" Foreground="#A5B4FC" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                        <Border CornerRadius="5" Background="#1A1030" BorderBrush="#6D28D9" BorderThickness="1" Padding="5,0" IsVisible="{Binding HasTrackerTag}">
+                                                            <TextBlock Text="{Binding TrackerTag}" FontSize="8.5" FontWeight="Black" Foreground="#C4B5FD"/>
+                                                        </Border>
+                                                        </StackPanel>
+                                                    <Border IsVisible="{Binding IsInfoOpen}" CornerRadius="7" Background="#081426" BorderBrush="#27457A" BorderThickness="1" Padding="8,5" Margin="0,2,0,0"><TextBlock Text="{Binding TrackerSummary}" FontSize="10" Foreground="#A5B4FC" TextWrapping="Wrap"/></Border>
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>
@@ -260,6 +277,36 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- v15.4.0: DNS cache - read, log (enableable), flush -->
+                    <Border Classes="tile" Padding="14,10" IsVisible="{Binding IsCacheXray}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0" Text="DNS CACHE" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding DnsStatus}" FontSize="10.5" Foreground="#7DD3FC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DnsStatus}"/>
+                                <ToggleSwitch Grid.Column="2" IsChecked="{Binding DnsLogEnabled, Mode=TwoWay}" OnContent="Log" OffContent="Off" FontSize="10" VerticalAlignment="Center"
+                                              ToolTip.Tip="Log a DNS cache snapshot to &lt;diagnostics&gt;\cache\dns-cache-YYYYMMDD.jsonl whenever the cache is read (on by default)"/>
+                                <Button Grid.Column="3" Content="Read" Command="{Binding ReadDnsCacheCommand}" Classes="ghost" Padding="9,3" FontSize="10.5"/>
+                                <Button Grid.Column="4" Content="Flush DNS" Command="{Binding FlushDnsCacheCommand}" Classes="danger" Padding="9,3" FontSize="10.5" FontWeight="Bold"
+                                        ToolTip.Tip="ipconfig /flushdns (Windows) or resolvectl flush-caches (Linux)"/>
+                            </Grid>
+                            <Border IsVisible="{Binding HasDnsEntries}" CornerRadius="8" Background="#060F1C" BorderBrush="#14233C" BorderThickness="1" Padding="8,4">
+                                <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding DnsEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="tools:DnsCacheEntry">
+                                                <Grid ColumnDefinitions="2*,*,Auto,Auto" ColumnSpacing="8" Margin="0,1">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="10" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Data}" FontSize="10" Foreground="#7DD3FC" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Ttl}" FontSize="9.5" Foreground="#7EA3CC"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding Type}" FontSize="9" Foreground="#5A7899"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </StackPanel>
+                    </Border>
                     <TextBlock Text="Cache X-Ray is read-only — it measures and explains, never clears or deletes. Labels combine known cache formats, file attributes (including Windows EFS flag) and live TCP connections (netstat). No cache contents leave this PC."
                                FontSize="9.5" Foreground="#5A7899" TextWrapping="Wrap"/>
                 </StackPanel>

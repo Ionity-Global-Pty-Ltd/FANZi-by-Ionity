@@ -333,6 +333,12 @@ public sealed class AppSettings
 
     /// <summary>15.1.0: show the Cache X-Ray tab (cache viewer + network connection change log).</summary>
     public bool ShowCacheTab { get; set; } = true;
+    /// <summary>15.4.0: show the AI Models tab (local AI/ML model folders - moved out of Cache X-Ray).</summary>
+    public bool ShowModelsTab { get; set; } = true;
+    /// <summary>15.4.0: "TRACK THE TRACKER" - log every resolved endpoint (org, ASN, reverse DNS, VPN/hosting) to the local tracker log.</summary>
+    public bool TrackerLogEnabled { get; set; } = true;
+    /// <summary>15.4.0: log every network change with its endpoint location + tracker details (ARCHIVE) - on by default.</summary>
+    public bool NetworkLocationLogEnabled { get; set; } = true;
 
     /// <summary>15.0.8: last folder chosen in the Duplicate File Cleaner (empty = Downloads).</summary>
     public string DuplicateScanFolder { get; set; } = string.Empty;

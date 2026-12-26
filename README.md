@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.3.2-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.0-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,17 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.0 - Hard Terms gate, Linux / Raspberry Pi fixes, AI Models tab, TRACK THE TRACKER, DNS cache logging, Google email alerts
+
+- **Hard Terms & Conditions gate:** FANZi does not activate (no polling, no RGB/OpenRGB start, no overlay, no shortcuts) until the Terms are accepted for the running version; declining closes the app. Acceptance is saved to disk before anything starts.
+- **Linux / Raspberry Pi / macOS OpenRGB fix:** on Unix FANZi downloads the matching OpenRGB **AppImage** (x86_64 / arm64) instead of the Windows .exe, marks it executable (chmod +x), finds system openrgb / Flatpak installs and never launches a Windows OpenRGB.exe ("Permission denied" bug).
+- **AI Models tab (16th tab, after Cache):** local AI / ML model folders (Ollama, HuggingFace, LM Studio, PyTorch, Gemma/LiteRT) moved out of Cache X-Ray to their own tab so clearing cookies/caches can never touch them.
+- **TRACK THE TRACKER:** every network change's **Info** badge is a working dropdown showing the endpoint's real origin: org / ASN / reverse DNS / Country · City and whether it is a VPN exit node, Tor exit node or datacenter range - logged to cache\tracker-log-YYYYMMDD.jsonl with the hashed machine id. Cookie-tracker logging is enableable.
+- **DNS cache:** read (ipconfig /displaydns, Linux esolvectl), log snapshots to cache\dns-cache-YYYYMMDD.jsonl and flush DNS from the Cache tab.
+- **Browser tab - Tracker & Cookie Guard:** **Block new cookie trackers totally** (adds 60+ ad / cookie-sync / fingerprinting domains to the hosts block list), **Log cookie trackers**, **Backup certificates** and **Backup shader caches** (zip + location shown), alongside the existing Cookie Guard backup / export paths.
+- **Email alerts via Google sign-in:** the SMTP form is replaced by a Google sign-in card (Gmail API, gmail.send); advanced SMTP is an optional collapsed dropdown.
+- **ALL STATS journal:** stats\stats-YYYYMMDD.jsonl every ~15 s (fans RPM/duty/role, cooling, power, active app/game, health) plus fan / cooling / auto-profile action events.
+- **Also:** v15.3.2 hero dial rework included.
 ### What's new in v15.3.2 - Hero dials reworked: five aligned instruments + one health strip
 
 - **Aligned 5-dial row:** HEALTH · CPU · GPU · RAM · VRAM are five identical glass dial tiles with a small title (SYSTEM HEALTH · PROCESSOR · GRAPHICS · MEMORY · VIDEO MEMORY) and one caption line; hover lifts the tile 2 px with a brighter edge.

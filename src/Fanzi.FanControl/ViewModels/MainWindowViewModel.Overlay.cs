@@ -95,6 +95,8 @@ public partial class MainWindowViewModel
     public const int CareTabIndex = 13;
     /// <summary>v15.1.0: Cache X-Ray tab - appended after Care so existing tab indices stay stable.</summary>
     public const int CacheTabIndex = 14;
+    /// <summary>v15.4.0: AI Models tab - local AI/ML model folders (moved out of Cache X-Ray).</summary>
+    public const int ModelsTabIndex = 15;
 
     /// <summary>The main window scrolls the Overlay Studio card into view.</summary>
     public event EventHandler? OverlayStudioRequested;

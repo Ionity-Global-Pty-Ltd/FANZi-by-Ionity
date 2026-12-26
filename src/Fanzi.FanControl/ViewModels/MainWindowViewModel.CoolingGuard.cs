@@ -100,7 +100,8 @@ public partial class MainWindowViewModel
             PumpGuardEventKind.CoolantWarm => (AppAlertLevel.Warning, "Coolant warm"),
             _ => (AppAlertLevel.Success, "Cooling back to normal"),
         };
-        AppLog.Info($"Pump guard: {e.Kind} — {e.Message}");
+        AppLog.Info($"Pump guard: {e.Kind} - {e.Message}");
+        LogStatsEvent("cooling.pump-guard", $"{e.Kind}: {e.Message}");
         RaiseAlert(AppAlertKind.TemperatureHigh, level, "pump-guard:" + e.Kind + ":" + e.Subject, title, e.Message);
     }
 
@@ -116,6 +117,7 @@ public partial class MainWindowViewModel
         {
             _coolingEmergency = on;
             CoolingEmergencyActive = on;
+            LogStatsEvent("cooling.emergency", on ? "Emergency cooling ON - every controllable fan at 100%" : "Emergency cooling OFF - fans handed back");
             if (on)
             {
                 foreach (var c in FanChannels.Where(c => c.CanControl).ToList())

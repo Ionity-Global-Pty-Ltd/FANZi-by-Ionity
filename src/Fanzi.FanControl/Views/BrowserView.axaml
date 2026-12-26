@@ -241,6 +241,37 @@
                 </StackPanel>
             </Border>
 
+            <!-- 4b · Tracker & Cookie Guard (v15.4.0): block new cookie trackers totally, log cookies/trackers, backup certs + shader caches -->
+            <Border Classes="care-card" x:Name="BrowserTrackerGuardCard">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="04b" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Grid.Column="1" Text="Tracker &amp; Cookie Guard" Classes="care-title"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="Block new cookie trackers totally" FontSize="11.5" Foreground="#C8E0FA" VerticalAlignment="Center"/>
+                            <ToggleSwitch x:Name="BlockCookieTrackersToggle" IsChecked="{Binding BlockCookieTrackers, Mode=TwoWay}" OnContent="On" OffContent="Off"
+                                          AutomationProperties.Name="Block new cookie trackers totally"
+                                          ToolTip.Tip="Adds every known ad / tracker / cookie-sync domain to the hosts block list so new cookie trackers are blocked system-wide"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="TrackerGuardStatusText" Text="{Binding TrackerGuardStatus}" FontSize="11" Foreground="#38BDF8" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                        <Button Content="Log cookie trackers" Command="{Binding LogCookieTrackersCommand}" Classes="ghost" Padding="11,6" FontSize="11.5" Margin="0,0,7,7"
+                                ToolTip.Tip="Writes the cookie stores of every detected browser (path, size, machine id) to the local cookie-trackers log"/>
+                        <Button Content="Backup certificates" Command="{Binding BackupCertificatesCommand}" Classes="primary" Padding="11,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,7,7"
+                                ToolTip.Tip="Zips the OS certificate stores (CurrentUser My / Root / CA, NSS DB, keychains) into the guard backups folder and shows the location"/>
+                        <Button Content="Backup shader caches" Command="{Binding BackupShaderCachesCommand}" Classes="primary" Padding="11,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,7,7"
+                                ToolTip.Tip="Zips GPU driver + browser shader caches (D3DSCache, NVIDIA, AMD, Intel, Chrome/Edge GPU cache) into the guard backups folder"/>
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding HasLastGuardBackupPath}">
+                        <TextBlock Grid.Column="0" Text="CERT / SHADER BACKUP" FontSize="9.5" FontWeight="Black" LetterSpacing="1.1" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding LastGuardBackupPath}" FontSize="10.5" Foreground="#8FB0D6" FontFamily="Consolas,monospace" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <Button Grid.Column="2" Content="Open folder" Command="{Binding OpenLastPathCommand}" Classes="ghost" Padding="8,4" FontSize="10.5"/>
+                    </Grid>
+                    <TextBlock Classes="muted" FontSize="10" TextWrapping="Wrap"
+                               Text="Cookie backup location: Documents\FANZi\BrowserExport (Export cookies) and %APPDATA%\FANZi\browser-guard\backups (Cookie Guard). Tracker log: %APPDATA%\FANZi\cache\cookie-trackers-YYYYMMDD.jsonl. Certificates + shader cache backups: %APPDATA%\FANZi\guard-backups."/>
+                </StackPanel>
+            </Border>
             <!-- 5 · DNS & network repair -->
             <Border Classes="care-card" x:Name="BrowserNetworkCard">
                 <StackPanel Spacing="10">

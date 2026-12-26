@@ -743,7 +743,7 @@ public sealed class ScreenshotTests
     private static void AssertTabsOnOneRow(Window window)
     {
         var tabs = window.GetVisualDescendants().OfType<TabItem>().Where(t => t.IsEffectivelyVisible).ToList();
-        Assert.Equal(14, tabs.Count); // 12 original tabs + v13 Browser + v15.0.8 Care + v15.1 Cache, minus Settings (now a slide-out side section)
+        Assert.Equal(15, tabs.Count); // 12 original tabs + v13 Browser + v15.0.8 Care + v15.1 Cache + v15.4 Models, minus Settings (now a slide-out side section)
         // v15.2.0: round tabs lift 1-2 px on hover/selection, so compare row centres with a tolerance instead of exact pixels.
         var rows = new List<double>();
         foreach (var tab in tabs)
@@ -761,7 +761,7 @@ public sealed class ScreenshotTests
             .Where(t => t.IsEffectivelyVisible)
             .Select(t => t.GetVisualDescendants().OfType<TextBlock>().First(n => n.Classes.Contains("tab-name")))
             .ToList();
-        Assert.Equal(14, names.Count);
+        Assert.Equal(15, names.Count);
         Assert.All(names, n => Assert.False(n.IsEffectivelyVisible, $"tab name '{n.Text}' should be hidden until mouse over"));
     }
 

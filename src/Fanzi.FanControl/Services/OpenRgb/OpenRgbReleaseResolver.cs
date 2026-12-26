@@ -123,6 +123,82 @@ public static class OpenRgbReleaseResolver
         return result.Distinct().ToList();
     }
 
+    /// <summary>
+    /// v15.4.0: Linux (and Raspberry Pi / ARM) download URLs - the OpenRGB AppImage (x86_64 / arm64) from the first
+    /// stable section, with pinned 1.0 fallbacks. Returns empty for unsupported architectures.
+    /// </summary>
+    public static IReadOnlyList<Uri> ParseLinuxAppImageUrls(string html, Uri baseUri, Architecture arch)
+    {
+        string token = arch switch
+        {
+            Architecture.Arm64 or Architecture.Arm => "arm64",
+            Architecture.X86 => "i386",
+            _ => "x86_64",
+        };
+        var result = new List<Uri>();
+        foreach (Match m in HrefRegex.Matches(html ?? ""))
+        {
+            string href = WebUtility.HtmlDecode(m.Groups["v"].Value).Trim();
+            if (href.Length == 0) continue;
+            if (!Uri.TryCreate(baseUri, href, out var parsed)) continue;
+            Uri? uri = ToHttps(parsed);
+            if (uri is null) continue;
+            if (!uri.AbsolutePath.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!uri.AbsolutePath.Contains(token, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!result.Contains(uri)) result.Add(uri);
+        }
+        return result;
+    }
+
+    /// <summary>v15.4.0: pinned Linux AppImage fallbacks (x86_64 and arm64, release 1.0).</summary>
+    public static IReadOnlyList<Uri> LinuxPinnedFallbackUrls(Architecture arch) => arch switch
+    {
+        Architecture.Arm64 or Architecture.Arm => new[]
+        {
+            new Uri("https://codeberg.org/OpenRGB/OpenRGB/releases/download/release_1.0/OpenRGB_1.0_arm64_81bbe18.AppImage"),
+        },
+        Architecture.X86 => Array.Empty<Uri>(),
+        _ => new[]
+        {
+            new Uri("https://codeberg.org/OpenRGB/OpenRGB/releases/download/release_1.0/OpenRGB_1.0_x86_64_81bbe18.AppImage"),
+        },
+    };
+
+    /// <summary>
+    /// v15.4.0: platform-aware resolve - Windows keeps the portable .zip path (unchanged); Linux / macOS / Raspberry Pi
+    /// get the matching AppImage from the releases page (with pinned fallbacks). Never throws for network errors.
+    /// </summary>
+    public static async Task<IReadOnlyList<Uri>> ResolveForPlatformAsync(
+        HttpClient http,
+        CancellationToken ct = default,
+        Action<string>? log = null,
+        Architecture? arch = null)
+    {
+        if (OperatingSystem.IsWindows())
+            return await ResolveAsync(http, ct, log, arch).ConfigureAwait(false);
+
+        var architecture = arch ?? RuntimeInformation.OSArchitecture;
+        var result = new List<Uri>();
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(PageTimeout);
+            using var response = await http.GetAsync(ReleasesPageUri, cts.Token).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+            {
+                string html = await response.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+                var parsed = ParseLinuxAppImageUrls(html, BaseUri, architecture);
+                log?.Invoke($"OpenRGB resolver (Linux): releases page lists {string.Join(", ", parsed)}");
+                result.AddRange(parsed);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { log?.Invoke($"OpenRGB resolver (Linux): could not read releases page: {ex.Message}"); }
+
+        result.AddRange(LinuxPinnedFallbackUrls(architecture));
+        return result.Distinct().ToList();
+    }
+
     private static List<(SectionKind Kind, string Body)> SplitSections(string html)
     {
         var list = new List<(SectionKind, string)>();

@@ -94,10 +94,24 @@ public sealed class OpenRgbServerManager : IDisposable
             }
             else
             {
-                // Common Linux/macOS install locations
+                // v15.4.0: our managed Linux AppImage + common Linux / Raspberry Pi / macOS install locations.
+                // (Never the Windows OpenRGB.exe - it cannot run on Linux.)
+                yield return Path.Combine(InstallDir, OpenRgbPackageInstaller.LinuxExeName);
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+                {
+                    yield return "/opt/homebrew/bin/openrgb";
+                    yield return "/Applications/OpenRGB.app/Contents/MacOS/OpenRGB";
+                }
                 yield return "/usr/bin/openrgb";
                 yield return "/usr/local/bin/openrgb";
                 yield return "/opt/OpenRGB/openrgb";
+                var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (!string.IsNullOrEmpty(home))
+                    yield return Path.Combine(home, ".local", "bin", "openrgb");
+                // Flatpak export on Linux (org.openrgb.OpenRGB)
+                yield return "/var/lib/flatpak/exports/bin/org.openrgb.OpenRGB";
+                if (!string.IsNullOrEmpty(home))
+                    yield return Path.Combine(home, ".local", "share", "flatpak", "exports", "bin", "org.openrgb.OpenRGB");
             }
         }
     }
@@ -165,12 +179,19 @@ public sealed class OpenRgbServerManager : IDisposable
         }
         else
         {
-            found ??= SearchPaths.FirstOrDefault(File.Exists);
+            found ??= SearchPaths.FirstOrDefault(IsUsableOpenRgbFile);
 
             if (found is null && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 found = OpenRgbInstallLocator.FindInRegistry();
 
             found ??= OpenRgbInstallLocator.FindOnPath(ExeName);
+        }
+
+        // v15.4.0: on Linux/macOS a leftover Windows "OpenRGB.exe" (from the old zip download) is NOT usable.
+        if (found is not null && !OperatingSystem.IsWindows() && IsWindowsPortableExe(found))
+        {
+            AppLog.Info($"OpenRGB: ignoring Windows binary {found} on this OS - Linux needs the AppImage or openrgb package.");
+            found = null;
         }
 
         DetectedPath = found;
@@ -180,9 +201,23 @@ public sealed class OpenRgbServerManager : IDisposable
         {
             Status = found is not null
                 ? $"OpenRGB found: {Path.GetDirectoryName(found)}"
-                : "OpenRGB not detected — install from openrgb.org";
+                : OperatingSystem.IsWindows()
+                    ? "OpenRGB not detected - install from openrgb.org"
+                    : "OpenRGB not detected - install the 'openrgb' package (or let FANZi download the AppImage)";
         }
     }
+
+    /// <summary>v15.4.0: a file is a usable OpenRGB binary when it exists and is not the Windows-only OpenRGB.exe on Unix.</summary>
+    internal static bool IsUsableOpenRgbFile(string path)
+    {
+        if (!File.Exists(path)) return false;
+        if (!OperatingSystem.IsWindows() && IsWindowsPortableExe(path)) return false;
+        return true;
+    }
+
+    /// <summary>v15.4.0: true for the Windows portable binary (OpenRGB.exe) - unusable on Linux/macOS.</summary>
+    internal static bool IsWindowsPortableExe(string path)
+        => string.Equals(Path.GetFileName(path), "OpenRGB.exe", StringComparison.OrdinalIgnoreCase);
 
     public Task<bool> StartServerAsync(int port = 6742, CancellationToken ct = default)
     {
@@ -232,6 +267,11 @@ public sealed class OpenRgbServerManager : IDisposable
                 // FANZi's private config turns on Server → legacy_workaround; without it OpenRGB 1.0
                 // drops every mode change from FANZi's protocol-4 client (GPU colours never apply).
                 string arguments = BuildServerArguments(port, PrepareConfigDirectory(port));
+
+                // v15.4.0: Linux/macOS - make sure the AppImage/binary has the executable bit before launching
+                // (this fixes "Win32Exception: Permission denied" when the download lost its +x bit).
+                if (!OperatingSystem.IsWindows())
+                    OpenRgbPackageInstaller.TryChmodExecutable(DetectedPath, msg => AppLog.Info(msg));
 
                 AppLog.Info($"OpenRGB: launching {DetectedPath} {arguments}");
                 _serverProcess = new Process

@@ -109,6 +109,7 @@ public sealed partial class MainWindowViewModel
             var result = await task;
             CoolingCycleStatus = result.Message;
             AppLog.Info("Cooling cycle: " + result.Message);
+            LogStatsEvent("cooling.cycle", $"Cooling cycle {CoolingCycleDurationSeconds}s at 100%: {result.Message}");
         }
         catch (OperationCanceledException) { CoolingCycleStatus = "Cooling cycle stopped."; }
         catch (Exception ex)

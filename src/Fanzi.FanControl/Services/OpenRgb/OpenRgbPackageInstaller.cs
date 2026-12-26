@@ -30,8 +30,17 @@ public static class OpenRgbPackageInstaller
 {
     public const string ExeName = "OpenRGB.exe";
 
+    /// <summary>v15.4.0: the Linux / Raspberry Pi AppImage file name FANZI installs in its managed folder.</summary>
+    public const string LinuxExeName = "OpenRGB.AppImage";
+
+    /// <summary>v15.4.0: platform-specific executable name (Windows portable .exe vs Linux AppImage).</summary>
+    public static string PlatformExeName => OperatingSystem.IsWindows() ? ExeName : LinuxExeName;
+
     /// <summary>Real OpenRGB Windows packages are 10+ MB; anything under 1 MB is an error page.</summary>
     internal const long MinPackageBytes = 1024 * 1024;
+
+    /// <summary>Linux AppImages are ~10-25 MB; anything under 1 MB is an error page. ELF magic is 0x7F 'E' 'L' 'F'.</summary>
+    internal static readonly byte[] ElfMagic = { 0x7F, 0x45, 0x4C, 0x46 };
 
     internal static readonly TimeSpan OverallTimeout = TimeSpan.FromMinutes(5);
     internal static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
@@ -65,8 +74,119 @@ public static class OpenRgbPackageInstaller
         CancellationToken ct = default)
     {
         progress?.Report("Looking up the latest OpenRGB release…");
+        if (!OperatingSystem.IsWindows())
+        {
+            // v15.4.0: Linux / Raspberry Pi / macOS - resolve the matching AppImage (x86_64 / arm64) and install it.
+            var linuxUrls = await OpenRgbReleaseResolver.ResolveForPlatformAsync(SharedHttpClient, ct, log).ConfigureAwait(false);
+            return await InstallLinuxAppImageAsync(linuxUrls, targetDirectory, progress, log, ct).ConfigureAwait(false);
+        }
         var urls = await OpenRgbReleaseResolver.ResolveAsync(SharedHttpClient, ct, log).ConfigureAwait(false);
         return await InstallAsync(urls, targetDirectory, progress, log, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// v15.4.0: downloads the OpenRGB AppImage for this Linux architecture (x86_64 / arm64 / i386) and installs it to
+    /// &lt;targetDirectory&gt;/OpenRGB.AppImage with the executable bit set, upgrading atomically (staging + swap).
+    /// Never attempts to execute a Windows OpenRGB.exe on Linux - that was the "Permission denied" bug.
+    /// </summary>
+    public static async Task<OpenRgbInstallResult> InstallLinuxAppImageAsync(
+        IEnumerable<Uri> urls,
+        string targetDirectory,
+        IProgress<string>? progress = null,
+        Action<string>? log = null,
+        CancellationToken ct = default)
+    {
+        var list = urls.Distinct().ToList();
+        if (list.Count == 0)
+            return Fail("No Linux OpenRGB AppImage sources available for this architecture.", log);
+
+        string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetDirectory));
+        string finalExe = Path.Combine(target, LinuxExeName);
+        var errors = new List<string>();
+        try { Directory.CreateDirectory(target); }
+        catch (Exception ex) { return Fail($"could not create {target}: {ex.Message}", log); }
+
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(OverallTimeout);
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            Uri url = list[i];
+            string label = $"{url.Host}/{Path.GetFileName(url.AbsolutePath)}";
+            Uri? secureUrl = OpenRgbReleaseResolver.ToHttps(url);
+            if (secureUrl is null) { errors.Add($"{label}: refused - only https downloads are allowed"); continue; }
+            url = secureUrl;
+
+            progress?.Report($"Downloading OpenRGB AppImage ({i + 1}/{list.Count}) from {url.Host}.");
+            log?.Invoke($"OpenRGB install (Linux): trying {url}");
+            string temp = Path.Combine(Path.GetTempPath(), $"fanzi-openrgb-{Guid.NewGuid():N}.AppImage");
+            try
+            {
+                string? err = await DownloadAsync(SharedHttpClient, url, temp, progress, ct, budget.Token, OverallTimeout, StallTimeout).ConfigureAwait(false);
+                if (err != null) { errors.Add($"{label}: {err}"); continue; }
+
+                var info = new FileInfo(temp);
+                if (!info.Exists || info.Length < MinPackageBytes)
+                {
+                    errors.Add($"{label}: file too small ({info.Length:N0} bytes) - not an OpenRGB AppImage");
+                    continue;
+                }
+                var head = new byte[4];
+                using (var fs = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    int n = 0; while (n < 4) { int r = fs.Read(head, n, 4 - n); if (r == 0) break; n += r; }
+                    if (n < 4 || !head.AsSpan().SequenceEqual(ElfMagic))
+                    {
+                        errors.Add($"{label}: download is not an ELF AppImage (server returned a web page?)");
+                        continue;
+                    }
+                }
+
+                string staging = finalExe + ".new-" + Guid.NewGuid().ToString("N")[..8];
+                File.Copy(temp, staging, overwrite: true);
+                TryChmodExecutable(staging, log);
+                try
+                {
+                    File.Move(staging, finalExe, overwrite: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    try { File.Delete(staging); } catch { }
+                    errors.Add($"{label}: could not replace {finalExe} (is OpenRGB running?): {ex.Message}");
+                    continue;
+                }
+                TryChmodExecutable(finalExe, log);
+                progress?.Report("OpenRGB installed.");
+                log?.Invoke($"OpenRGB install (Linux): installed {finalExe} from {url}");
+                return OpenRgbInstallResult.Ok(finalExe, url);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                errors.Add($"{label}: {ex.GetType().Name}: {ex.Message}");
+            }
+            finally { TryDeleteFile(temp); }
+        }
+
+        string summary = list.Count == 1 ? $"OpenRGB AppImage download failed: {errors[0]}" : $"All {list.Count} Linux AppImage sources failed: {string.Join("; ", errors)}";
+        return Fail(summary, log);
+    }
+
+    /// <summary>v15.4.0: sets the Unix executable bit on an AppImage/binary (no-op on Windows, never throws).</summary>
+    internal static void TryChmodExecutable(string path, Action<string>? log = null)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        try
+        {
+            if (!File.Exists(path)) return;
+            var mode = File.GetUnixFileMode(path);
+            var need = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                       | UnixFileMode.GroupRead | UnixFileMode.GroupExecute
+                       | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
+            if ((mode & need) != need) File.SetUnixFileMode(path, mode | need);
+        }
+        catch (Exception ex) { log?.Invoke($"OpenRGB install: chmod +x failed for {path}: {ex.Message}"); }
     }
 
     /// <summary>

@@ -85,6 +85,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     /// <summary>v15.1.0 Cache X-Ray tab (cache locations, size, criticality, encryption, origin, what it's doing, where it's sending, network change log).</summary>
     public CacheViewModel CacheVm { get; } = new();
+    /// <summary>v15.4.0: AI Models tab view model - local AI/ML model folders (Ollama, HuggingFace, LM Studio, PyTorch, Gemma/LiteRT) in their own tab.</summary>
+    public CacheViewModel ModelsVm { get; } = new(Services.Tools.CacheInspectorService.CacheScanKind.ModelsOnly);
 
     [RelayCommand]
     private void OpenOmniFolder(string? folderKey)
@@ -123,6 +125,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         if (value == CareTabIndex) CareVm.OnActivated();
         CacheVm.SetPageVisible(value == CacheTabIndex);
         if (value == CacheTabIndex) CacheVm.OnActivated();
+        ModelsVm.SetPageVisible(value == ModelsTabIndex);
+        if (value == ModelsTabIndex) ModelsVm.OnActivated();
         HandleV9TabChanged(value);
         // v15: the floating main action pill follows the selected tab (Apply / Scan / Run).
         NotifyTabMainActionChanged();
@@ -139,6 +143,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _showBrowserTab = true;
     [ObservableProperty] private bool _showCareTab = true;
     [ObservableProperty] private bool _showCacheTab = true;
+    [ObservableProperty] private bool _showModelsTab = true;
 
     // ── 4.8: Local KB-capped Logs & Telemetry + Optional Firebase Sharing ──
     private readonly TelemetryLogService _telemetryLogs = new();
@@ -386,10 +391,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     public MainWindowViewModel(IHardwareMonitorService hardwareMonitorService, IRgbService rgbService, ISettingsService settingsService)
         : this(hardwareMonitorService, settingsService, new RgbControlViewModel(rgbService))
     {
-        StartUpdateChecks();
-        // 4.4: AEDi Cooling Fingerprint + Self-Doctor (live app only — the test / render harness has no background work).
-        InitializeAedi(rgbService);
+        // v15.4.0: defer the update checks + AEDi self-doctor until the Terms gate is accepted (StartRuntimeLoopsAsync).
+        _rgbServiceForGate = rgbService;
     }
+
+    private IRgbService? _rgbServiceForGate;
 
     /// <param name="rgbControl">RGB tab view model; tests/render harness pass one without background
     /// work so no OpenRGB detection, download or server start happens.</param>
@@ -675,6 +681,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 HideMiniOverlay();
                 return;
             }
+            // v15.4.0 HARD GATE: the overlay is a FANZi function - it cannot open before the Terms are accepted.
+            if (ShowTermsGate) return;
             ShowMiniOverlay();
         }
         catch (Exception ex)
@@ -1170,6 +1178,18 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             _appSettings.Migrate();
             _appSettings.Normalize();
             ApplySettingsToVm();
+
+            // v15.4.0 HARD TERMS GATE: FANZi does not activate until the Terms are accepted for this version.
+            // While the gate is up nothing runs (no hardware poll, no RGB/OpenRGB start, no live sync, no update check).
+            if (!TermsGateService.IsActivated(_appSettings.AcceptedTermsVersion, AppVersion.Display, TermsGateService.IsTestHost))
+            {
+                TermsAcceptedCheck = false;
+                ShowTermsGate = true;
+                IsLoading = false;
+                AppLog.Info("Terms & Conditions not accepted for v" + AppVersion.Display + " - FANZi is locked until accepted.");
+                return;
+            }
+
             // 4.1: saved OpenRGB SDK endpoint first — the auto-start waits for ApplyOpenRgbSettings below.
             RgbControl.ApplyEndpointSettings(_appSettings.OpenRgbHost, _appSettings.OpenRgbPort, (host, port) =>
             {
@@ -1271,6 +1291,27 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             MaybeShowVisualTourOnStartup();
         }
 
+        await StartRuntimeLoopsAsync();
+    }
+
+    /// <summary>
+    /// v15.4.0: starts every runtime loop/feature of FANZi. Only called once the Terms are accepted (either at
+    /// startup or from the Accept button) - the app is completely inert while the Terms gate is up.
+    /// </summary>
+    private Task StartRuntimeLoopsAsync()
+    {
+        if (_runtimeLoopsStarted) return Task.CompletedTask;
+        _runtimeLoopsStarted = true;
+        // v15.4.0: background services only start after the Terms are accepted.
+        if (_rgbServiceForGate is not null) InitializeAedi(_rgbServiceForGate);
+        StartUpdateChecks();
+        return RunRuntimeLoopsAsync();
+    }
+
+    private bool _runtimeLoopsStarted;
+
+    private async Task RunRuntimeLoopsAsync()
+    {
         try
         {
             // Panels (Tasks / Network / Power / RAM) sync on their own 0.5 s cadence, independent of the
@@ -1335,6 +1376,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             ShowBrowserTab = _appSettings.ShowBrowserTab;
             ShowCareTab = _appSettings.ShowCareTab;
             ShowCacheTab = _appSettings.ShowCacheTab;
+            ShowModelsTab = _appSettings.ShowModelsTab;
+            CacheVm.TrackerLogEnabled = _appSettings.TrackerLogEnabled;
+            ModelsVm.TrackerLogEnabled = _appSettings.TrackerLogEnabled;
             if (!string.IsNullOrWhiteSpace(_appSettings.DuplicateScanFolder))
                 CareVm.DuplicateFolder = _appSettings.DuplicateScanFolder;
             CareVm.OpenFormatMasterRequested = () =>
@@ -1376,14 +1420,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 _appSettings.TelemetryInstallId = TelemetryLogService.CreateAnonymousInstallId();
             RefreshLogs();
 
-            // 4.8: Show Terms & Conditions gate once after fresh install and once after every version update
-            bool isTestHost = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FANZI_RENDER_TESTS"))
-                || AppDomain.CurrentDomain.FriendlyName.Contains("testhost", StringComparison.OrdinalIgnoreCase);
-            if (!isTestHost && !string.Equals(_appSettings.AcceptedTermsVersion, AppVersion.Display, StringComparison.OrdinalIgnoreCase))
-            {
-                TermsAcceptedCheck = false;
-                ShowTermsGate = true;
-            }
+            // 4.8: Terms gate state is decided in RunStartupAsync (before any feature starts) - v15.4.0.
             OverlayTransparent = _appSettings.OverlayTransparent;
             OverlayOpacity = _appSettings.OverlayOpacity;
             OverlayTopmost = _appSettings.OverlayTopmost;
@@ -1513,6 +1550,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         _ = SaveSettingsAsync();
     }
 
+    partial void OnShowModelsTabChanged(bool value)
+    {
+        if (_suppressProfileSync) return;
+        _appSettings.ShowModelsTab = value;
+        _ = SaveSettingsAsync();
+    }
+
     partial void OnLocalTelemetryLogsEnabledChanged(bool value)
     {
         if (_suppressProfileSync) return;
@@ -1557,15 +1601,21 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     private void AcceptTerms()
     {
         if (!TermsAcceptedCheck) return;
-        _appSettings.AcceptedTermsVersion = AppVersion.Display;
+        // v15.4.0 HARD GATE: stamp + persist the acceptance FIRST (synchronously, on disk), then unlock and start
+        // the runtime. If the app dies before the save lands, the gate comes back on next start - never the reverse.
+        _appSettings.AcceptedTermsVersion = TermsGateService.Accept(AppVersion.Display);
+        try { _settingsService.SaveAsync(_appSettings, CancellationToken.None).GetAwaiter().GetResult(); }
+        catch (Exception ex) { AppLog.Warn("Saving accepted Terms failed", ex); }
         ShowTermsGate = false;
         if (!_appSettings.HasCompletedVisualTour)
             StartVisualTour();
-        _ = SaveSettingsAsync();
+        _ = StartRuntimeLoopsAsync();
     }
 
     private void DeclineTerms()
     {
+        // v15.4.0: no acceptance -> no activation. Close FANZi immediately; nothing was started while the gate was up.
+        AppLog.Info("Terms declined - closing FANZi.");
         if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
             desktop.Shutdown(0);
     }
@@ -2283,6 +2333,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             HealthInsights = string.Join(" • ", _healthScorer.Insights);
             // v15.0.7: optional one-click fixes under the health gauge + periodic self memory hygiene.
             UpdateHealthFixes(snapshot);
+            // v15.4.0: local "ALL STATS" journal - fans, cooling, power, app activity every ~15 s (and events on actions).
+            TickStatsLog(snapshot);
             _trayBaseTooltip = TrayTooltipFormatter.Format(
                 snapshot.CpuPackageTemperature ?? snapshot.CpuAverageTemperature,
                 snapshot.GpuCoreTemperature,
@@ -2507,6 +2559,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             var result = await _hardwareMonitorService.SetFanControlAsync(_cpuFanChannelId, CpuFanDesiredPercent, _disposeTokenSource.Token);
             CpuFanCapability = result.Message;
             _lastAiAppliedPercent = null; // hardware no longer holds the AI's last value
+            LogStatsEvent("fan.cpu.apply", $"CPU fan set to {CpuFanDesiredPercent:F0}% (success={result.Success})");
 
             if (_activeProfileTab != null)
             {
@@ -2535,6 +2588,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             var result = await _hardwareMonitorService.RestoreAutomaticControlAsync(_cpuFanChannelId, _disposeTokenSource.Token);
             CpuFanCapability = result.Message;
             _lastAiAppliedPercent = null;
+            LogStatsEvent("fan.cpu.auto", $"CPU fan back to automatic/BIOS control (success={result.Success})");
             await RefreshAsync();
         }
         finally
@@ -2638,18 +2692,52 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         else EmailStatus = "No e-mail method configured.";
     }
 
+    /// <summary>v15.4.0: e-mail alerts go through the signed-in Google account (Gmail API) - SMTP is only an optional advanced fallback.</summary>
+    public bool CanSendEmail => IsLoggedInGoogle || SmtpConfigured;
+
+    partial void OnIsLoggedInGoogleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanSendEmail));
+        OnPropertyChanged(nameof(EmailGoogleLabel));
+    }
+
+    partial void OnGoogleUserEmailChanged(string value) => OnPropertyChanged(nameof(EmailGoogleLabel));
+
+    /// <summary>v15.4.0: account line on the Email alerts card ("Not signed in with Google" until signed in).</summary>
+    public string EmailGoogleLabel => IsLoggedInGoogle
+        ? (string.IsNullOrWhiteSpace(GoogleUserEmail) ? "Signed in with Google" : GoogleUserEmail)
+        : "Not signed in with Google - sign in to send e-mail alerts";
+
+    /// <summary>v15.4.0: advanced SMTP form is collapsed by default (Google sign-in is the normal path).</summary>
+    [ObservableProperty] private bool _isSmtpAdvancedOpen;
+    [RelayCommand] private void ToggleSmtpAdvanced() => IsSmtpAdvancedOpen = !IsSmtpAdvancedOpen;
+
     private async Task SendTestEmailAsync()
     {
-        if (!SmtpConfigured) return;
+        if (!CanSendEmail)
+        {
+            EmailStatus = "Sign in with Google first to send e-mail alerts.";
+            return;
+        }
         IsSendingEmail = true;
         EmailStatus = "Sending test email...";
         try
         {
-            string subject = "FANZI — Test Notification";
+            string subject = "FANZI - Test Notification";
             string body = "This is a test notification from FANZI.\r\n\r\n" +
-                          "Your SMTP configuration is working correctly.\r\n\r\n" +
-                          "© 2026 Ionity Global (Pty) Ltd.";
-            EmailStatus = await _emailService.SendAsync(SmtpHost, (int)SmtpPort, SmtpUser, SmtpPassword, NotificationEmail, subject, body);
+                          "Your e-mail alerts are working correctly.\r\n\r\n" +
+                          "\u00a9 2026 Ionity Global (Pty) Ltd.";
+            if (IsLoggedInGoogle)
+            {
+                var (ok, msg) = await _googleProfile.SendEmailAsync(subject, body);
+                EmailStatus = ok
+                    ? "Test e-mail sent via Google" + (string.IsNullOrWhiteSpace(GoogleUserEmail) ? "." : " (" + GoogleUserEmail + ").")
+                    : "Google e-mail failed: " + msg;
+            }
+            else
+            {
+                EmailStatus = await _emailService.SendAsync(SmtpHost, (int)SmtpPort, SmtpUser, SmtpPassword, NotificationEmail, subject, body);
+            }
         }
         finally
         {

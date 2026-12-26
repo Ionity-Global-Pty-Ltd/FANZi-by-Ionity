@@ -76,12 +76,14 @@ public partial class MainWindowViewModel
     {
         true, true, true, true,
         ShowTaskManagerTab, ShowNetworkManagerTab, ShowPowerMonitorTab, ShowSystemCleanerTab, ShowToolsTab, ShowBenchTab,
-        true, true,
+        true, true, true, true, ShowModelsTab,
     };
 
     /// <summary>Runs a keyboard shortcut; false when it did nothing (e.g. Ctrl+7 with only six tabs visible).</summary>
     public bool ExecuteShortcut(ShortcutCommand command)
     {
+        // v15.4.0 HARD GATE: no shortcuts work while the Terms & Conditions gate is up.
+        if (ShowTermsGate) return false;
         switch (command.Action)
         {
             case ShortcutAction.SwitchTab:

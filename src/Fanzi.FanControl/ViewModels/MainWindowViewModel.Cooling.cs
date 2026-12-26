@@ -147,6 +147,7 @@ public partial class MainWindowViewModel
         }
         _ = SaveSettingsAsync();
         StatusMessage = $"System fans: {ok} of {targets.Count} set to {duty:F0}%.";
+        LogStatsEvent("fan.system.apply", $"System fans {duty:F0}% ({ok}/{targets.Count} channels)");
         await RefreshAsync();
     }
 
@@ -172,6 +173,7 @@ public partial class MainWindowViewModel
         _lastAiAppliedPercent = null;
         _ = SaveSettingsAsync();
         StatusMessage = $"Applied {ok} of {targets.Count} channel(s).";
+        LogStatsEvent("fan.all.apply", $"Applied {ok}/{targets.Count} channel(s): " + string.Join(", ", targets.Where(c => c.CanControl).Select(c => $"{c.Name}={c.DesiredPercent:F0}%")));
         await RefreshAsync();
     }
 
@@ -187,6 +189,7 @@ public partial class MainWindowViewModel
         StatusMessage = targets.Count == 0
             ? "Every channel is already on automatic / BIOS control."
             : $"{targets.Count} channel(s) handed back to automatic / BIOS control.";
+        LogStatsEvent("fan.all.auto", $"{targets.Count} channel(s) handed back to automatic / BIOS control");
         await RefreshAsync();
     }
 

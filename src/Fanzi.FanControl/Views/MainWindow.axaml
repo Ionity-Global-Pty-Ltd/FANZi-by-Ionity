@@ -2312,26 +2312,63 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Classes="card">
-                                    <StackPanel Spacing="12">
-                                        <TextBlock Text="SMTP Email Alerts" FontSize="16" FontWeight="Black" Foreground="#E8F0FF"/>
-                                        <TextBlock Text="Email alerts when thresholds are exceeded. 10-minute cooldown between alerts." Foreground="#4A6A8F" FontSize="11"/>
-                                        <Grid ColumnDefinitions="120,*,70,120" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="SMTP Host" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center"/>
-                                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding SmtpHost, Mode=TwoWay}" Watermark="smtp.gmail.com" Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
-                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="Port" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                                            <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding SmtpPort, Mode=TwoWay}" Minimum="1" Maximum="65535" FormatString="0" Background="#060C14" Foreground="#A0C0E0" FontSize="12"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Username" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center"/>
-                                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SmtpUser, Mode=TwoWay}" Watermark="you@gmail.com" Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="2" Text="Pass" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                                            <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding SmtpPassword, Mode=TwoWay}" PasswordChar="•" Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Send To" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center"/>
-                                            <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding NotificationEmail, Mode=TwoWay}" Watermark="recipient@example.com" Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
+                                <!-- v15.4.0: Email alerts via Google sign-in (Gmail API) - SMTP is tucked into an optional advanced dropdown -->
+                                <Border Classes="card" x:Name="EmailAlertsCard">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="Email alerts" FontSize="16" FontWeight="Black" Foreground="#E8F0FF"/>
+                                                <TextBlock Text="Temperature and health alerts are e-mailed through your signed-in Google account (Gmail). 10-minute cooldown between alerts."
+                                                           Foreground="#4A6A8F" FontSize="11" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="{Binding IsSmtpAdvancedOpen, Converter={x:Static conv:ChevronConverter.Instance}}"
+                                                    Command="{Binding ToggleSmtpAdvancedCommand}" Classes="ghost" Padding="9,4" FontSize="11" VerticalAlignment="Top"
+                                                    ToolTip.Tip="Show / hide advanced SMTP settings (optional - Google sign-in is the normal way)"
+                                                    AutomationProperties.Name="Show advanced SMTP"/>
+                                        </Grid>
+                                        <Border CornerRadius="10" Background="#071426" BorderBrush="#1B345C" BorderThickness="1" Padding="12,9">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Image Grid.Column="0" Source="/Assets/Icons/ionity-network.png" Width="20" Height="20" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="EmailGoogleStateText" Text="{Binding EmailGoogleLabel}" FontSize="12" FontWeight="Bold" Foreground="#E8F0FF" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="Alerts are sent from your signed-in Google account (Gmail)" FontSize="10.5" Foreground="#6A8AAF"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <Button Content="Sign in with Google" Command="{Binding GoogleLoginCommand}" Classes="primary" Padding="12,5" FontSize="11" FontWeight="Bold"
+                                                            IsVisible="{Binding !IsLoggedInGoogle}"
+                                                            ToolTip.Tip="Google sign-in is required to send e-mail alerts (Gmail API, gmail.send scope)"/>
+                                                    <Border CornerRadius="7" Background="#0A2419" BorderBrush="#1C6E4E" BorderThickness="1" Padding="9,4" IsVisible="{Binding IsLoggedInGoogle}">
+                                                        <TextBlock Text="Google connected" FontSize="10.5" FontWeight="Bold" Foreground="#34D399"/>
+                                                    </Border>
+                                                    <Button Content="Sign out" Command="{Binding GoogleLogoutCommand}" Classes="ghost" Padding="10,5" FontSize="11"
+                                                            IsVisible="{Binding IsLoggedInGoogle}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="Send alerts to" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="{Binding NotificationEmail, Mode=TwoWay}" Watermark="your own email (blank = send to the signed-in Google account)"
+                                                     Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
+                                            <Button Grid.Column="2" Content="Send Test" Classes="primary" Command="{Binding SendTestEmailCommand}" IsEnabled="{Binding CanSendEmail}" MinWidth="100"
+                                                    ToolTip.Tip="Sends a test e-mail through the signed-in Google account"/>
                                         </Grid>
                                         <StackPanel Orientation="Horizontal" Spacing="12">
-                                            <Button Content="Send Test" Classes="primary" Command="{Binding SendTestEmailCommand}" IsEnabled="{Binding SmtpConfigured}" MinWidth="100"/>
                                             <ProgressBar IsIndeterminate="True" Width="60" Height="3" Foreground="#2563EB" IsVisible="{Binding IsSendingEmail}" VerticalAlignment="Center"/>
                                             <TextBlock Text="{Binding EmailStatus}" Foreground="#6A8AAF" FontSize="11" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <!-- Advanced SMTP (collapsed by default) -->
+                                        <StackPanel Spacing="8" IsVisible="{Binding IsSmtpAdvancedOpen}">
+                                            <TextBlock Text="ADVANCED SMTP (OPTIONAL)" Classes="label-caps" FontSize="9.5"/>
+                                            <Grid ColumnDefinitions="120,*,70,120" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="SMTP Host" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding SmtpHost, Mode=TwoWay}" Watermark="smtp.gmail.com" Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
+                                                <TextBlock Grid.Row="0" Grid.Column="2" Text="Port" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                                <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding SmtpPort, Mode=TwoWay}" Minimum="1" Maximum="65535" FormatString="0" Background="#060C14" Foreground="#A0C0E0" FontSize="12"/>
+                                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Username" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SmtpUser, Mode=TwoWay}" Watermark="you@gmail.com" Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
+                                                <TextBlock Grid.Row="1" Grid.Column="2" Text="Pass" Foreground="#5A7FA8" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                                <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding SmtpPassword, Mode=TwoWay}" PasswordChar="•" Background="#060C14" Foreground="#A0C0E0" BorderBrush="#142238" CornerRadius="8" Padding="8,5" FontSize="12"/>
+                                            </Grid>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -2382,7 +2419,17 @@
                                    Opacity="0.06" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                         </Panel>
                     </TabItem>
-                </TabControl>
+                    <!-- TAB: AI MODELS (v15.4.0) - local AI/ML model folders moved out of Cache X-Ray so clearing cookies/caches can never touch them -->
+                    <TabItem Header="Models" Classes="grp-system" IsVisible="{Binding ShowModelsTab}"
+                             controls:TabIcon.Image="/Assets/Icons/ionity-aedi.png">
+                        <Panel ClipToBounds="True">
+                            <Image Source="/Assets/Backdrops/backdrop-tools.png" Stretch="UniformToFill" Opacity="0.45" IsHitTestVisible="False"/>
+                            <views:CacheView DataContext="{Binding ModelsVm}" Margin="0,12,0,0"/>
+                            <Image Source="/Assets/Icons/ionity-aedi.png" Width="360" Height="360"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-58,0,0,-74"
+                                   Opacity="0.06" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        </Panel>
+                    </TabItem>                </TabControl>
                 </LayoutTransformControl>
 
                 <!-- v15: ONE clean main action pill for the current tab (Apply / Scan / Run) — ionity.co.za gradient -->
@@ -3070,7 +3117,7 @@
         </Panel>
 
         <!-- ═══════════════ FIRST-RUN / POST-UPDATE TERMS & CONDITIONS GATE (4.8) ═══════════════ -->
-        <Panel x:Name="TermsGateOverlay" IsVisible="{Binding ShowTermsGate}" ZIndex="290" Background="#D803060E">
+        <Panel x:Name="TermsGateOverlay" IsVisible="{Binding ShowTermsGate}" ZIndex="999" Background="#F003060E">
             <Border Classes="card-accent" Width="660" MaxHeight="620" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24,20">
                 <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="14">
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
