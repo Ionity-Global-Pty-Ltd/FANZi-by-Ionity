@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Fanzi.FanControl.Converters"
              xmlns:vm="using:Fanzi.FanControl.ViewModels"
              x:Class="Fanzi.FanControl.Views.CacheView"
              x:DataType="vm:CacheViewModel">
@@ -161,51 +162,101 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- Network connection changes log -->
-                    <Border Classes="tile" Padding="14,12">
+                    <!-- v15.3.0: collapsible network dropdown - live connections with where they lead, listening ports, close a port, blocked ports -->
+                    <Border Classes="tile" Padding="14,10">
                         <StackPanel Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                <StackPanel Grid.Column="0" Spacing="2">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Ellipse Classes="live-beacon" Width="8" Height="8" Fill="#34D399" VerticalAlignment="Center"/>
-                                        <TextBlock Text="NETWORK CONNECTION CHANGES — WHAT CHANGED, WHY, AND DANGER" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding NetworkWatchStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding LastCheckText}" FontSize="9.5" Foreground="#5A7899"/>
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Ellipse Classes="live-beacon" Width="8" Height="8" Fill="#34D399" VerticalAlignment="Center"/>
+                                    <TextBlock Text="NETWORK" Classes="label-caps" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="NetworkSummaryLine" Text="{Binding NetworkSummaryText}" FontSize="10.5" Foreground="#7DD3FC" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NetworkSummaryText}"/>
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="Open archive folder" Command="{Binding OpenArchiveFolderCommand}" Classes="ghost" Padding="10,5" FontSize="10.5" VerticalAlignment="Center"/>
-                                <Button Grid.Column="2" Content="Clear view" Command="{Binding ClearNetworkLogViewCommand}" Classes="ghost" Padding="10,5" FontSize="10.5" VerticalAlignment="Center" ToolTip.Tip="Clears this list only — the archive on disk is kept."/>
+                                <ComboBox Grid.Column="1" x:Name="NetworkModeCombo" ItemsSource="{Binding NetworkModeOptions}" SelectedIndex="{Binding SelectedNetworkModeIndex, Mode=TwoWay}"
+                                          FontSize="10.5" MinWidth="180" Padding="8,3" ToolTip.Tip="Choose what this list shows: live connections &amp; where they lead, or listening ports &amp; blocked ports"/>
+                                <ComboBox Grid.Column="2" x:Name="NetworkFilterCombo" ItemsSource="{Binding NetworkFilterOptions}" SelectedIndex="{Binding SelectedNetworkFilterIndex, Mode=TwoWay}"
+                                          FontSize="10.5" MinWidth="160" Padding="8,3" ToolTip.Tip="Filter: all connection changes, opened only, closed only, or the ports closed from here"/>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                                    <Button Content="↻" Command="{Binding CheckConnectionsNowCommand}" Classes="ghost" Padding="8,3" FontSize="10.5" ToolTip.Tip="Check connections now"/>
+                                    <Button Content="{Binding IsNetworkPanelExpanded, Converter={x:Static conv:ChevronConverter.Instance}}" Command="{Binding ToggleNetworkPanelCommand}"
+                                            Classes="ghost" Padding="8,3" FontSize="10.5" ToolTip.Tip="Show or hide the network list" AutomationProperties.Name="Show or hide the network list"/>
+                                </StackPanel>
                             </Grid>
-                            <TextBlock Text="{Binding ArchivePathDisplay, StringFormat='Archive: {0}'}" FontSize="9.5" Foreground="#5A7899" TextWrapping="Wrap"/>
-                            <ScrollViewer MaxHeight="330" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding NetworkEvents}" IsVisible="{Binding HasNetworkEvents}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:NetworkChangeEventVm">
-                                            <Border Background="#060F1C" BorderBrush="#14233C" BorderThickness="1" CornerRadius="8" Padding="9,6" Margin="0,0,0,4">
-                                                <StackPanel Spacing="3">
-                                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
-                                                        <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="10" FontWeight="Bold" Foreground="#7EA3CC" VerticalAlignment="Center"/>
-                                                        <Border Grid.Column="1" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Change}" FontSize="9" FontWeight="Black" Foreground="{Binding ChangeColor}"/>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding IsNetworkPanelExpanded}">
+                                <TextBlock Text="{Binding PortActionStatus}" FontSize="10.5" Foreground="#86EFAC" TextWrapping="Wrap"
+                                           IsVisible="{Binding PortActionStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                                <!-- Mode A: connection changes with why + danger -->
+                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" IsVisible="{Binding !IsNetworkPortsMode}">
+                                    <ItemsControl ItemsSource="{Binding VisibleNetworkEvents}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NetworkChangeEventVm">
+                                                <Border Background="#060F1C" BorderBrush="#14233C" BorderThickness="1" CornerRadius="8" Padding="9,5" Margin="0,0,0,4">
+                                                    <StackPanel Spacing="2">
+                                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                                                            <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="10" FontWeight="Bold" Foreground="#7EA3CC" VerticalAlignment="Center"/>
+                                                            <Border Grid.Column="1" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Change}" FontSize="9" FontWeight="Black" Foreground="{Binding ChangeColor}"/>
+                                                            </Border>
+                                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding ProcessText}" FontSize="10.5" FontWeight="Bold" Foreground="#E8F0FF"/>
+                                                                <TextBlock Text="{Binding EndpointText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                            <Border Grid.Column="3" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Danger}" FontSize="9" FontWeight="Black" Foreground="{Binding DangerColor}"/>
+                                                            </Border>
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding Why}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <!-- Mode B: listening ports & outbound connections with location + close port / blocked -->
+                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsNetworkPortsMode}">
+                                    <ItemsControl ItemsSource="{Binding VisiblePorts}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PortViewVm">
+                                                <Border Background="#060F1C" BorderBrush="#14233C" BorderThickness="1" CornerRadius="8" Padding="9,6" Margin="0,0,0,4">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                                        <Border Grid.Column="0" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,2" VerticalAlignment="Center" MinWidth="74">
+                                                            <TextBlock Text="{Binding KindBadge}" FontSize="9" FontWeight="Black" Foreground="{Binding KindColor}" HorizontalAlignment="Center"/>
                                                         </Border>
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding ProcessText}" FontSize="10.5" FontWeight="Bold" Foreground="#E8F0FF"/>
-                                                            <TextBlock Text="{Binding EndpointText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextTrimming="CharacterEllipsis"/>
+                                                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <TextBlock Text="{Binding ProcessText}" FontSize="10.5" FontWeight="Bold" Foreground="#E8F0FF"/>
+                                                                <TextBlock Text="{Binding RemoteText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding StatusText}" FontSize="9.5" Foreground="#FCA5A5"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding LocationText}" FontSize="9.5" Foreground="#A5B4FC" TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding LocationText}"/>
                                                         </StackPanel>
-                                                        <Border Grid.Column="3" CornerRadius="6" Background="#0B1B2E" BorderBrush="#24457A" BorderThickness="1" Padding="6,1" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Danger}" FontSize="9" FontWeight="Black" Foreground="{Binding DangerColor}"/>
-                                                        </Border>
+                                                        <Button Grid.Column="2" Content="Locate" Command="{Binding $parent[UserControl].((vm:CacheViewModel)DataContext).ShowPortLocationCommand}" CommandParameter="{Binding}"
+                                                                Classes="ghost" Padding="8,3" FontSize="10" VerticalAlignment="Center"
+                                                                ToolTip.Tip="Show where this connection or port leads (this PC, private LAN, or Country · City · ISP)"/>
+                                                        <Button Grid.Column="3" Content="{Binding ActionLabel}" Command="{Binding $parent[UserControl].((vm:CacheViewModel)DataContext).ClosePortNowCommand}" CommandParameter="{Binding}"
+                                                                IsEnabled="{Binding CanClose}" Classes="danger" Padding="8,3" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"
+                                                                ToolTip.Tip="Closes this port / connection by stopping the owning process - it moves to 'Blocked' and shows under Ports closed from here"/>
                                                     </Grid>
-                                                    <TextBlock Text="{Binding Why}" FontSize="10.5" Foreground="#C8E0FA" TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="#5A7899" TextWrapping="Wrap"/>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                            <TextBlock IsVisible="{Binding !HasNetworkEvents}" Text="No connection changes in view yet — new outbound or closed TCP connections appear here with a plain-English why and a danger rating as they happen."
-                                       FontSize="10.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <TextBlock IsVisible="{Binding !HasVisibleNetworkItems}" Text="Nothing in this view yet - try another filter, or tap ↻ to check connections now."
+                                           FontSize="10.5" Foreground="#5A7899" TextWrapping="Wrap"/>
+
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                    <TextBlock Grid.Column="0" Text="{Binding LastCheckText}" FontSize="9.5" Foreground="#5A7899" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Content="Open archive folder" Command="{Binding OpenArchiveFolderCommand}" Classes="ghost" Padding="9,3" FontSize="10"/>
+                                    <Button Grid.Column="2" Content="Clear view" Command="{Binding ClearNetworkLogViewCommand}" Classes="ghost" Padding="9,3" FontSize="10"
+                                            ToolTip.Tip="Clears this list only - the archive on disk is kept."/>
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

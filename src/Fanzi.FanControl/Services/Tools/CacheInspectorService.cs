@@ -754,6 +754,9 @@ public sealed class CacheInspectorService
         return result;
     }
 
+    /// <summary>v15.3.0: port of an endpoint like "0.0.0.0:445" or "[::]:8080" (0 when none).</summary>
+    internal static int ParsePortOf(string endpoint) => ParsePort(endpoint ?? "");
+
     private static int ParsePort(string endpoint)
     {
         int i = endpoint.LastIndexOf(':');

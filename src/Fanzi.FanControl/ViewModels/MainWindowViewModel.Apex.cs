@@ -704,6 +704,7 @@ public partial class MainWindowViewModel
         {
             foreach (var r in AppAutoProfileService.CreateDefaultRules()) AutoProfileRules.Add(r);
         }
+        RebuildAutoProfileDropdown();
 
         _suppressProfileSync = true;
         try
@@ -760,12 +761,14 @@ public partial class MainWindowViewModel
         NewAutoRuleName = "";
         NewAutoRuleProcesses = "";
         ActiveAutoProfileText = $"Added Auto-Profile rule '{name}' ({procs}).";
+        RebuildAutoProfileDropdown();
     }
 
     [RelayCommand]
     private void RemoveAutoProfileRule(AppAutoProfileRule? rule)
     {
         if (rule is not null) AutoProfileRules.Remove(rule);
+        RebuildAutoProfileDropdown();
     }
 
     private void TickAutoProfilesAndWatchdog(HardwareSnapshot? snapshot = null)
@@ -903,6 +906,9 @@ public partial class MainWindowViewModel
 
     partial void OnThermalWatchdogEnabledChanged(bool value)
     {
+        // v15.3.0: keep the Watchdog dropdown in sync when the toggle is changed from elsewhere.
+        int want = value ? 0 : 1;
+        if (SelectedWatchdogModeIndex != want) SelectedWatchdogModeIndex = want;
         if (!value) { _watchdog.ResetLatch(); IsThermalEmergencyActive = false; }
         if (_suppressProfileSync) return;
         _appSettings.ThermalWatchdogEnabled = value;

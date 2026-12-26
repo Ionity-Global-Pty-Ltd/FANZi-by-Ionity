@@ -1383,4 +1383,74 @@ public sealed class ScreenshotTests
         }
         throw new DirectoryNotFoundException("FANZI.slnx not found above " + AppContext.BaseDirectory);
     }
+
+    /// <summary>
+    /// v15.3.0: DogGuard-style dropdown UI render checks - dashboard HUD combined cards (SYSTEM / HEALTH),
+    /// Fans tab dropdowns (Auto Cooling, Watchdog, Auto Profiles, Coolers) and the Cache X-Ray network dropdown.
+    /// </summary>
+    [RenderFact]
+    public void V15_3_Dropdowns_RenderOnDashboardFansAndCache()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var scope = CreateScope(SampleState.Normal);
+        var window = new MainWindow { DataContext = scope.Vm, Width = 1400, Height = 960 };
+        window.Show();
+        try
+        {
+            // Dashboard: two combined HUD dropdown cards (SYSTEM and HEALTH) - collapsed by default.
+            scope.Vm.SelectedTabIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(window.FindControl<Border>("HudSystemCard")!.IsEffectivelyVisible, "SYSTEM HUD dropdown card should be visible");
+            Assert.True(window.FindControl<Border>("HudHealthCard")!.IsEffectivelyVisible, "HEALTH HUD dropdown card should be visible");
+            Assert.False(scope.Vm.IsHudSystemExpanded);
+            Assert.False(scope.Vm.IsHudHealthExpanded);
+            Capture(window, "v153-dashboard-hud-collapsed.png", 1400, 960);
+
+            scope.Vm.ToggleHudSystemCommand.Execute(null);
+            scope.Vm.ToggleHudHealthCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(scope.Vm.IsHudSystemExpanded);
+            Assert.True(scope.Vm.IsHudHealthExpanded);
+            Capture(window, "v153-dashboard-hud-expanded.png", 1400, 960);
+            scope.Vm.ToggleHudSystemCommand.Execute(null);
+            scope.Vm.ToggleHudHealthCommand.Execute(null);
+
+            // Fans tab: Auto Cooling dropdown, Watchdog (Armed/Off), Auto Profiles dropdown, Coolers dropdown.
+            scope.Vm.SelectedTabIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotNull(window.FindControl<ComboBox>("CoolingModeCombo"));
+            Assert.NotNull(window.FindControl<ComboBox>("WatchdogModeCombo"));
+            Assert.NotNull(window.FindControl<ComboBox>("AutoProfileCombo"));
+            Assert.NotNull(window.FindControl<ComboBox>("CoolerInventoryCombo"));
+            scope.Vm.IsCoolingDropdownOpen = true;
+            scope.Vm.IsAutoProfileDropdownOpen = true;
+            scope.Vm.IsCoolerDropdownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            window.FindControl<ComboBox>("CoolingModeCombo")!.BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            Capture(window, "v153-fans-dropdowns-expanded.png", 1400, 960);
+            scope.Vm.IsCoolingDropdownOpen = false;
+            scope.Vm.IsAutoProfileDropdownOpen = false;
+            scope.Vm.IsCoolerDropdownOpen = false;
+
+            // Cache X-Ray: network dropdown + filter, switching to ports mode (listening + close port + blocked).
+            scope.Vm.SelectedTabIndex = MainWindowViewModel.CacheTabIndex;
+            Dispatcher.UIThread.RunJobs();
+            // CacheView is a child UserControl: find its named combos through the visual tree.
+            var cacheCombos = window.GetVisualDescendants().OfType<ComboBox>().Where(c => c.Name is "NetworkModeCombo" or "NetworkFilterCombo").ToList();
+            Assert.Equal(2, cacheCombos.Count);
+            Assert.False(scope.Vm.CacheVm.IsNetworkPortsMode);
+            scope.Vm.CacheVm.SelectedNetworkModeIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(scope.Vm.CacheVm.IsNetworkPortsMode);
+            cacheCombos[0].BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            Capture(window, "v153-cache-network-ports.png", 1400, 960);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

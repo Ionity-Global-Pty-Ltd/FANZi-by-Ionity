@@ -160,10 +160,12 @@ public partial class MainWindowViewModel
             var list = CoolingHardwareInventory.Classify(usb, _lastCoolerNames, _lastBoardPumps);
             CoolerInventory.Clear();
             foreach (var c in list) CoolerInventory.Add(c);
+            RebuildCoolerDropdown();
             int driven = list.Count(c => c.Support != CoolerSupport.VendorAppNeeded);
+            const string safetyNote = "If a pump that was running stops, the coolant passes 50 °C or the flow drops, FANZi sets every fan it controls to full speed, pauses AI Auto-Fan and Autopilot, and alerts you until the loop is back to normal.";
             CoolerInventoryStatus = list.Count == 0
-                ? "No liquid cooler or pump controller found — air cooling, or a pump without USB / tachometer."
-                : $"{list.Count} cooler / pump controller(s): {driven} watched by FANZi, {list.Count - driven} run by their own app.";
+                ? "No cooler found - air cooling, or a pump without USB / tachometer. " + safetyNote
+                : $"{list.Count} cooler(s): {driven} watched by FANZi, {list.Count - driven} run by their own app. " + safetyNote;
             AppLog.Info("Cooling inventory: " + CoolerInventoryStatus);
         }
         catch (OperationCanceledException) { }

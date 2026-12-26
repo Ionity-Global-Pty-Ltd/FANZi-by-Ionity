@@ -205,100 +205,130 @@
                 <!-- ── 4.2 HUD: live metrics strip + profiles / AEDi / RGB status (replaces the v4 profiles + status bars) ── -->
                 <Border Grid.Row="0" x:Name="DashboardHud" Classes="hud" Padding="14,12">
                     <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
-                        <!-- Row 1: live readings with bespoke IONITY custom icons & subtle faded watermarks -->
-                        <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*,*,*,*,Auto" ColumnSpacing="8">
-                            <Border x:Name="HudCpuTemp" Grid.Column="0" Classes="hud-tile" ToolTip.Tip="CPU package temperature">
-                                <Panel>
-                                    <Image Source="/Assets/Icons/ionity-cpu.png" Width="46" Height="46" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-10" Opacity="0.16" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Image Source="/Assets/Icons/ionity-cpu.png" Width="13.5" Height="13.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                            <TextBlock Text="{Binding Loc.HudCpuTemp}" Classes="hud-label" VerticalAlignment="Center"/>
+                        <!-- v15.3.0: 7 HUD tiles combined into 2 compact dropdown cards - SYSTEM (CPU + GPU) and HEALTH (fan + RAM + health).
+                             The one-line summary is always visible; clicking the dropdown shows the detailed tiles underneath. -->
+                        <Grid Grid.Row="0" ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+                            <!-- SYSTEM dropdown: CPU + GPU temps and load -->
+                            <Border x:Name="HudSystemCard" Grid.Column="0" Classes="hud-tile" Padding="11,7">
+                                <StackPanel Spacing="5">
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <Image Source="/Assets/Icons/ionity-cpu.png" Width="14" Height="14" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                            <TextBlock Text="SYSTEM" Classes="hud-label" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding CpuPackageTemperature}" Classes="hud-value" Foreground="{Binding CpuGaugeTempValue, Converter={x:Static conv:TemperatureToBrushConverter.Instance}}"/>
-                                    </StackPanel>
-                                </Panel>
-                            </Border>
-                            <Border x:Name="HudGpuTemp" Grid.Column="1" Classes="hud-tile" ToolTip.Tip="GPU core temperature">
-                                <Panel>
-                                    <Image Source="/Assets/Icons/ionity-gpu.png" Width="46" Height="46" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-10" Opacity="0.16" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Image Source="/Assets/Icons/ionity-gpu.png" Width="13.5" Height="13.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                            <TextBlock Text="{Binding Loc.HudGpuTemp}" Classes="hud-label" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
+                                                    ToolTip.Tip="CPU package temperature · total CPU load">
+                                            <TextBlock x:Name="HudCpuTempValue" Text="{Binding CpuPackageTemperature}" Classes="hud-value" FontSize="16"
+                                                       Foreground="{Binding CpuGaugeTempValue, Converter={x:Static conv:TemperatureToBrushConverter.Instance}}" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="HudCpuLoadValue" Text="{Binding CpuTotalLoad}" Classes="hud-value" FontSize="16" Foreground="#93C5FD" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding GpuCoreTemperature}" Classes="hud-value" Foreground="{Binding GpuCoreTempValue, Converter={x:Static conv:TemperatureToBrushConverter.Instance}}"/>
-                                    </StackPanel>
-                                </Panel>
-                            </Border>
-                            <Border x:Name="HudCpuLoad" Grid.Column="2" Classes="hud-tile" ToolTip.Tip="Total CPU load">
-                                <Panel>
-                                    <Image Source="/Assets/Icons/ionity-tasks.png" Width="46" Height="46" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-10" Opacity="0.15" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Image Source="/Assets/Icons/ionity-tasks.png" Width="13.5" Height="13.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                            <TextBlock Text="{Binding Loc.HudCpuLoad}" Classes="hud-label" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
+                                                    ToolTip.Tip="GPU core temperature · GPU load">
+                                            <Image Source="/Assets/Icons/ionity-gpu.png" Width="14" Height="14" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                            <TextBlock x:Name="HudGpuTempValue" Text="{Binding GpuCoreTemperature}" Classes="hud-value" FontSize="16"
+                                                       Foreground="{Binding GpuCoreTempValue, Converter={x:Static conv:TemperatureToBrushConverter.Instance}}" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="HudGpuLoadValue" Text="{Binding GpuLoad}" Classes="hud-value" FontSize="16" Foreground="#A5B4FC" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding CpuTotalLoad}" Classes="hud-value" Foreground="#E8F0FF"/>
-                                        <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding CpuLoadValue}"/>
-                                    </StackPanel>
-                                </Panel>
+                                        <Border Grid.Column="3" CornerRadius="8" Background="#0B1729" BorderBrush="#1E3B66" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <TextBlock Text="CPU" FontSize="9" FontWeight="Black" Foreground="#60A5FA" VerticalAlignment="Center"/>
+                                                <ProgressBar Classes="hud-bar" Width="54" Minimum="0" Maximum="100" Value="{Binding CpuLoadValue}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="GPU" FontSize="9" FontWeight="Black" Foreground="#A78BFA" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <ProgressBar Classes="hud-bar" Width="54" Minimum="0" Maximum="100" Value="{Binding GpuLoadValue}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Button Grid.Column="4" Content="{Binding IsHudSystemExpanded, Converter={x:Static conv:ChevronConverter.Instance}}"
+                                                Command="{Binding ToggleHudSystemCommand}" Classes="ghost" Padding="8,2" FontSize="10.5" VerticalAlignment="Center"
+                                                ToolTip.Tip="Show / hide the full CPU and GPU tiles" AutomationProperties.Name="Show system detail"/>
+                                    </Grid>
+                                    <!-- detailed tiles (hidden until the dropdown is opened) -->
+                                    <Grid IsVisible="{Binding IsHudSystemExpanded}" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="6">
+                                        <Border x:Name="HudCpuTemp" Grid.Column="0" Classes="stat-tile" Padding="8,5" ToolTip.Tip="CPU package temperature">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Loc.HudCpuTemp}" Classes="hud-label"/>
+                                                <TextBlock Text="{Binding CpuPackageTemperature}" Classes="hud-value" Foreground="{Binding CpuGaugeTempValue, Converter={x:Static conv:TemperatureToBrushConverter.Instance}}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="HudCpuLoad" Grid.Column="1" Classes="stat-tile" Padding="8,5" ToolTip.Tip="Total CPU load">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Loc.HudCpuLoad}" Classes="hud-label"/>
+                                                <TextBlock Text="{Binding CpuTotalLoad}" Classes="hud-value" Foreground="#E8F0FF"/>
+                                                <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding CpuLoadValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="HudGpuTemp" Grid.Column="2" Classes="stat-tile" Padding="8,5" ToolTip.Tip="GPU core temperature">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Loc.HudGpuTemp}" Classes="hud-label"/>
+                                                <TextBlock Text="{Binding GpuCoreTemperature}" Classes="hud-value" Foreground="{Binding GpuCoreTempValue, Converter={x:Static conv:TemperatureToBrushConverter.Instance}}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="HudGpuLoad" Grid.Column="3" Classes="stat-tile" Padding="8,5" ToolTip.Tip="GPU load">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Loc.HudGpuLoad}" Classes="hud-label"/>
+                                                <TextBlock Text="{Binding GpuLoad}" Classes="hud-value" Foreground="#E8F0FF"/>
+                                                <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding GpuLoadValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
                             </Border>
-                            <Border x:Name="HudGpuLoad" Grid.Column="3" Classes="hud-tile" ToolTip.Tip="GPU load">
-                                <Panel>
-                                    <Image Source="/Assets/Icons/ionity-bench.png" Width="46" Height="46" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-10" Opacity="0.15" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Image Source="/Assets/Icons/ionity-bench.png" Width="13.5" Height="13.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                            <TextBlock Text="{Binding Loc.HudGpuLoad}" Classes="hud-label" VerticalAlignment="Center"/>
+
+                            <!-- HEALTH dropdown: fan + RAM + health -->
+                            <Border x:Name="HudHealthCard" Grid.Column="1" Classes="hud-tile" Padding="11,7">
+                                <StackPanel Spacing="5">
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <Image Source="/Assets/Icons/ionity-aedi.png" Width="14" Height="14" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                            <TextBlock Text="HEALTH" Classes="hud-label" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding GpuLoad}" Classes="hud-value" Foreground="#E8F0FF"/>
-                                        <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding GpuLoadValue}"/>
-                                    </StackPanel>
-                                </Panel>
-                            </Border>
-                            <Border x:Name="HudFan" Grid.Column="4" Classes="hud-tile" ToolTip.Tip="CPU cooling speed, and the average speed of the system fans underneath">
-                                <Panel>
-                                    <Image Source="/Assets/Icons/ionity-fans.png" Width="46" Height="46" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-10" Opacity="0.16" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Image Source="/Assets/Icons/ionity-fans.png" Width="13.5" Height="13.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                            <TextBlock Text="{Binding Loc.HudCpuFan}" Classes="hud-label" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" ToolTip.Tip="CPU cooling speed and system fans">
+                                            <Image Source="/Assets/Icons/ionity-fans.png" Width="14" Height="14" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                            <TextBlock x:Name="HudFanValue" Text="{Binding CpuFanSpeed}" Classes="hud-value" FontSize="16" Foreground="#E8F0FF" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="HudSystemFans" FontSize="10" Foreground="#FBBF24" VerticalAlignment="Center" IsVisible="{Binding HasSystemFans}">
+                                                <Run Text="SYS "/><Run Text="{Binding SystemFansHud}"/>
+                                            </TextBlock>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding CpuFanSpeed}" Classes="hud-value" Foreground="#E8F0FF"/>
-                                        <TextBlock x:Name="HudSystemFans" FontSize="10" Foreground="#FBBF24" IsVisible="{Binding HasSystemFans}">
-                                            <Run Text="SYS "/><Run Text="{Binding SystemFansHud}"/>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Panel>
-                            </Border>
-                            <Border x:Name="HudRam" Grid.Column="5" Classes="hud-tile" ToolTip.Tip="Memory in use">
-                                <Panel>
-                                    <Image Source="/Assets/Icons/ionity-sensors.png" Width="46" Height="46" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-10" Opacity="0.15" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Image Source="/Assets/Icons/ionity-sensors.png" Width="13.5" Height="13.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                            <TextBlock Text="{Binding Loc.HudRam}" Classes="hud-label" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" ToolTip.Tip="Memory in use">
+                                            <Image Source="/Assets/Icons/ionity-sensors.png" Width="14" Height="14" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                            <TextBlock x:Name="HudRamValue" Text="{Binding RamUsageText}" Classes="hud-value" FontSize="16" Foreground="#E8F0FF" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding RamUsageText}" Classes="hud-value" Foreground="#E8F0FF"/>
-                                        <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding RamUsedPercentValue}"/>
-                                    </StackPanel>
-                                </Panel>
+                                        <Border Grid.Column="3" CornerRadius="8" Background="#0B1729" BorderBrush="#1E3B66" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <TextBlock Text="SCORE" FontSize="9" FontWeight="Black" Foreground="#34D399" VerticalAlignment="Center"/>
+                                                <ProgressBar Classes="hud-bar" Width="54" Minimum="0" Maximum="100" Value="{Binding HealthScoreValue}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding HealthScore}" FontSize="11" FontWeight="Black" Foreground="#D1FAE5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Button Grid.Column="4" Content="{Binding IsHudHealthExpanded, Converter={x:Static conv:ChevronConverter.Instance}}"
+                                                Command="{Binding ToggleHudHealthCommand}" Classes="ghost" Padding="8,2" FontSize="10.5" VerticalAlignment="Center"
+                                                ToolTip.Tip="Show / hide the fan, RAM and health tiles" AutomationProperties.Name="Show health detail"/>
+                                    </Grid>
+                                    <Grid IsVisible="{Binding IsHudHealthExpanded}" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                                        <Border x:Name="HudFan" Grid.Column="0" Classes="stat-tile" Padding="8,5" ToolTip.Tip="CPU cooling speed, and the average speed of the system fans underneath">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Loc.HudCpuFan}" Classes="hud-label"/>
+                                                <TextBlock Text="{Binding CpuFanSpeed}" Classes="hud-value" Foreground="#E8F0FF"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="HudRam" Grid.Column="1" Classes="stat-tile" Padding="8,5" ToolTip.Tip="Memory in use">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Loc.HudRam}" Classes="hud-label"/>
+                                                <TextBlock Text="{Binding RamUsageText}" Classes="hud-value" Foreground="#E8F0FF"/>
+                                                <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding RamUsedPercentValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="HudHealth" Grid.Column="2" Classes="stat-tile" Padding="8,5" ToolTip.Tip="IO-nity system health score (100 = cool and calm)">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Loc.HudHealth}" Classes="hud-label"/>
+                                                <TextBlock Text="{Binding HealthScore}" Classes="hud-value" Foreground="#E8F0FF"/>
+                                                <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding HealthScoreValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
                             </Border>
-                            <Border x:Name="HudHealth" Grid.Column="6" Classes="hud-tile" ToolTip.Tip="IO-nity system health score (100 = cool and calm)">
-                                <Panel>
-                                    <Image Source="/Assets/Icons/ionity-aedi.png" Width="46" Height="46" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-10" Opacity="0.16" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Image Source="/Assets/Icons/ionity-aedi.png" Width="13.5" Height="13.5" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                            <TextBlock Text="{Binding Loc.HudHealth}" Classes="hud-label" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <TextBlock Text="{Binding HealthScore}" Classes="hud-value" Foreground="#E8F0FF"/>
-                                        <ProgressBar Classes="hud-bar" Minimum="0" Maximum="100" Value="{Binding HealthScoreValue}"/>
-                                    </StackPanel>
-                                </Panel>
-                            </Border>
-                            <Button Grid.Column="7" Content="⟳" Classes="primary hud-refresh" Command="{Binding RefreshCommand}"
+
+                            <Button Grid.Column="2" Content="⟳" Classes="primary hud-refresh" Command="{Binding RefreshCommand}"
                                     ToolTip.Tip="Read all sensors now (F5)" AutomationProperties.Name="Refresh sensors"/>
                         </Grid>
                         <!-- Row 2: profiles · AEDi · RGB · status -->
@@ -1523,23 +1553,35 @@
                                             </Border>
                                         </Grid>
                                         <TextBlock Text="{Binding CoolingLoopTitle}" Classes="muted" FontSize="11" IsVisible="{Binding HasCoolingLoop}"/>
-                                        <TextBlock x:Name="CoolerInventoryStatusText" Text="{Binding CoolerInventoryStatus}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
-                                        <ItemsControl x:Name="CoolerInventoryList" ItemsSource="{Binding CoolerInventory}">
+                                        <!-- v15.3.0: cooler / pump controller inventory collapsed into one dropdown row; the detail is on hover + expanded -->
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="COOLERS" FontSize="9.5" FontWeight="Black" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                            <ComboBox Grid.Column="1" x:Name="CoolerInventoryCombo" ItemsSource="{Binding CoolerInventoryOptions}" SelectedIndex="{Binding SelectedCoolerIndex, Mode=TwoWay}"
+                                                      HorizontalAlignment="Stretch" FontSize="10.5" Padding="8,3"
+                                                      ToolTip.Tip="Liquid coolers and pump controllers found on this PC - whether FANZi drives them or their own app does"/>
+                                            <Button Grid.Column="2" Content="{Binding IsCoolerDropdownOpen, Converter={x:Static conv:ChevronConverter.Instance}}"
+                                                    Command="{Binding ToggleCoolerDropdownCommand}" Classes="ghost" Padding="8,2" FontSize="10.5"
+                                                    ToolTip.Tip="Show / hide the cooler inventory detail" AutomationProperties.Name="Show cooler detail"/>
+                                        </Grid>
+                                        <TextBlock x:Name="CoolerInventoryStatusText" Text="{Binding CoolerInventoryStatus}" Classes="muted" FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding CoolerInventoryStatus}"/>
+                                        <TextBlock Text="{Binding SelectedCoolerDetail}" FontSize="10.5" Foreground="#A5F3FC" TextWrapping="Wrap"
+                                                   IsVisible="{Binding IsCoolerDropdownOpen}"
+                                                   ToolTip.Tip="{Binding SelectedCoolerDetail}"/>
+                                        <ItemsControl x:Name="CoolerInventoryList" ItemsSource="{Binding CoolerInventory}" IsVisible="{Binding IsCoolerDropdownOpen}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="services:CoolerEntry">
-                                                    <Border Classes="tile" Padding="10,6" Margin="0,0,0,6">
+                                                    <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="9" Padding="9,5" Margin="0,0,0,4">
                                                         <StackPanel Spacing="1">
-                                                            <TextBlock FontSize="12" Foreground="#E8F0FF" FontWeight="SemiBold">
+                                                            <TextBlock FontSize="11" Foreground="#E8F0FF" FontWeight="SemiBold">
                                                                 <Run Text="{Binding Name}"/><Run Text="  ·  "/><Run Text="{Binding Support}" Foreground="#A5F3FC"/>
                                                             </TextBlock>
-                                                            <TextBlock Text="{Binding Note}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Note}" Classes="muted" FontSize="10" TextWrapping="Wrap"/>
                                                         </StackPanel>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <TextBlock Classes="muted" FontSize="10.5" TextWrapping="Wrap"
-                                                   Text="If a pump that was running stops, the coolant passes 50 °C or the flow drops, FANZi sets every fan it controls to full speed, pauses AI Auto-Fan and Autopilot, and alerts you until the loop is back to normal."/>
                                     </StackPanel>
                                 </Border>
 
@@ -1681,87 +1723,113 @@
                                         </Grid>
                                         <TextBlock Text="{Binding BoardCoolingActionStatus}" FontSize="11" Foreground="#38BDF8" TextWrapping="Wrap"/>
 
-                                        <!-- v9.0 Cooling Automation Dropdown + 3-Slide Cooling & Safety Carousel -->
-                                        <Border Background="#071120" BorderBrush="#1B345C" BorderThickness="1" CornerRadius="10" Padding="12,9">
-                                            <StackPanel Spacing="8">
-                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-                                                    <TextBlock Grid.Column="0" Text="AUTO COOLING:" FontSize="10" FontWeight="Black" Foreground="#34D399" VerticalAlignment="Center"/>
-                                                    <ComboBox Grid.Column="1" ItemsSource="{Binding FansAutomationPresets}" SelectedIndex="{Binding SelectedFansPresetIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11" Padding="9,4"/>
-                                                    <Button Grid.Column="2" Content="◀" Command="{Binding PrevFansCarouselCommand}" Classes="ghost" Padding="8,3" FontSize="10.5"/>
-                                                    <Border Grid.Column="3" CornerRadius="6" Background="#0F203B" Padding="7,3" VerticalAlignment="Center"><TextBlock Text="{Binding FansCarouselBadge}" FontSize="10" FontWeight="Bold" Foreground="#7DD3FC"/></Border>
-                                                    <Button Grid.Column="4" Content="▶" Command="{Binding NextFansCarouselCommand}" Classes="ghost" Padding="8,3" FontSize="10.5"/>
+                                        <!-- v15.3.0: DogGuard-style Auto Cooling dropdown - one row + chevron; detailed slides live in tooltips and the expanded panel -->
+                                        <Border Background="#071120" BorderBrush="#1B345C" BorderThickness="1" CornerRadius="10" Padding="12,8"
+                                                ToolTip.Tip="Auto Cooling: AEDi picks the curve, or choose Dual-Sensor, Quiet Cool, Balanced, Gaming, Render or Max Cool. Every option is pump-safe.">
+                                            <StackPanel Spacing="7">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0" Text="AUTO COOLING" FontSize="10" FontWeight="Black" Foreground="#34D399" VerticalAlignment="Center"/>
+                                                    <ComboBox Grid.Column="1" x:Name="CoolingModeCombo" ItemsSource="{Binding CoolingModeOptions}" SelectedIndex="{Binding SelectedCoolingModeIndex, Mode=TwoWay}"
+                                                              HorizontalAlignment="Stretch" FontSize="11" Padding="9,4"
+                                                              ToolTip.Tip="Pick how FANZi cools: Auto (AEDi) · Dual-Sensor · Quiet Cool · Balanced · Gaming early ramp · Heavy render soak · Max Cool (pumps protected) · Custom curve"/>
+                                                    <Button Grid.Column="2" Content="{Binding IsCoolingDropdownOpen, Converter={x:Static conv:ChevronConverter.Instance}}"
+                                                            Command="{Binding ToggleCoolingDropdownCommand}" Classes="ghost" Padding="9,3" FontSize="11"
+                                                            ToolTip.Tip="Show the cooling safety detail and 1-click actions" AutomationProperties.Name="Show cooling detail"/>
                                                 </Grid>
-                                                <Carousel SelectedIndex="{Binding FansCarouselIndex}">
-                                                    <Carousel.PageTransition><PageSlide Duration="0:00:00.22" Orientation="Horizontal"/></Carousel.PageTransition>
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                                        <StackPanel><TextBlock Text="Slide 1 · Dual-Sensor CPU + Motherboard VRM Link" FontSize="12" FontWeight="Bold" Foreground="#E8F0FF"/><TextBlock Text="Automatically scales motherboard &amp; case headers using the hotter of CPU Package and Super I/O VRM/Chipset zones." FontSize="10.5" Foreground="#88A8CC" TextWrapping="Wrap"/></StackPanel>
+                                                <TextBlock Text="{Binding CoolingModeSummary}" FontSize="10.5" Foreground="#88A8CC" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding CoolingModeSummary}"/>
+                                                <StackPanel Spacing="6" IsVisible="{Binding IsCoolingDropdownOpen}">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBlock Text="Dual-Sensor: scales board &amp; case fans from the hotter of CPU Package and VRM/Chipset zones" FontSize="10.5" Foreground="#88A8CC" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                                         <Button Grid.Column="1" Content="Apply Dual-Sensor" Command="{Binding ApplyCpuAndBoardCoolingCommand}" Classes="primary" Padding="10,4" FontSize="10.5" VerticalAlignment="Center"/>
                                                     </Grid>
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                                        <StackPanel><TextBlock Text="Slide 2 · Multi-Layer Hardware Safety Guard" FontSize="12" FontWeight="Bold" Foreground="#86EFAC"/><TextBlock Text="Prevents 0 RPM fan stalls (25% floor), guards AIO pumps (&gt;=75%), and blasts 100% airflow if VRM &gt; 82 °C or CPU &gt; 95 °C." FontSize="10.5" Foreground="#88A8CC" TextWrapping="Wrap"/></StackPanel>
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBlock Text="Safety guard: 25% stall floor · AIO pump guard · 100% blast if VRM &gt; 82 °C or CPU &gt; 95 °C" FontSize="10.5" Foreground="#86EFAC" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                                         <Button Grid.Column="1" Content="Rapid Cool Now" Command="{Binding CoolCpuAndBoardNowCommand}" Classes="primary" Padding="10,4" FontSize="10.5" VerticalAlignment="Center"/>
                                                     </Grid>
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                                        <StackPanel><TextBlock Text="Slide 3 · 1-Click Acoustic Curve Calibrator" FontSize="12" FontWeight="Bold" Foreground="#7DD3FC"/><TextBlock Text="Sweeps PWM duty from 20% to 100% to map your exact fan RPM curve for whisper-quiet desktop operation." FontSize="10.5" Foreground="#88A8CC" TextWrapping="Wrap"/></StackPanel>
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBlock Text="Acoustic calibrator: sweeps 20%→100% duty and maps your exact RPM curve for whisper-quiet fans" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                                         <Button Grid.Column="1" Content="Calibrate Curve" Command="{Binding RunAcousticFanCalibrationCommand}" Classes="ghost" Padding="10,4" FontSize="10.5" VerticalAlignment="Center"/>
                                                     </Grid>
-                                                </Carousel>
+                                                </StackPanel>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
                                 </Border>
 
-                                <!-- 5.0: Thermal & Fan Safety Watchdog + Acoustic Calibration + Per-App Auto Profiles -->
-                                <Border Classes="card" Padding="20,14">
-                                    <StackPanel Spacing="10">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                                            <StackPanel Spacing="2">
-                                                <TextBlock Text="Thermal &amp; Fan Safety Watchdog + Acoustic Calibration" FontSize="15" FontWeight="Black" Foreground="#E8F0FF"/>
-                                                <TextBlock Text="{Binding WatchdogStatusText}" Foreground="#7098C2" FontSize="11" TextWrapping="Wrap"/>
+                                <!-- v15.3.0: Thermal safety watchdog & acoustic calibration - one header row with an Armed/Off dropdown; the rest opens on demand -->
+                                <Border Classes="card" Padding="18,10">
+                                    <StackPanel Spacing="7">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                            <Image Grid.Column="0" Source="/Assets/Icons/ionity-fans.png" Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                                <TextBlock Text="Thermal Safety Watchdog" FontSize="14" FontWeight="Black" Foreground="#E8F0FF"/>
+                                                <TextBlock Text="{Binding WatchdogStatusText}" Foreground="#7098C2" FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding WatchdogStatusText}"/>
                                             </StackPanel>
-                                            <Button Grid.Column="1" Content="Auto-Calibrate Fans" Command="{Binding RunAcousticFanCalibrationCommand}"
-                                                    IsEnabled="{Binding !IsCalibratingFans}" Classes="primary" Padding="12,6" FontWeight="Bold" VerticalAlignment="Center"/>
-                                            <ToggleSwitch Grid.Column="2" IsChecked="{Binding ThermalWatchdogEnabled, Mode=TwoWay}" OnContent="Armed" OffContent="Off" VerticalAlignment="Center"/>
+                                            <ComboBox Grid.Column="2" x:Name="WatchdogModeCombo" ItemsSource="{Binding WatchdogModeOptions}" SelectedIndex="{Binding SelectedWatchdogModeIndex, Mode=TwoWay}"
+                                                      FontSize="10.5" MinWidth="96" Padding="8,3" VerticalAlignment="Center"
+                                                      ToolTip.Tip="Armed: Watchdog blasts 100% cooling at the emergency ceiling and guards against AIO pump stalls. Off: no automatic override."/>
+                                            <Button Grid.Column="3" Content="Auto-Calibrate Fans" Command="{Binding RunAcousticFanCalibrationCommand}"
+                                                    IsEnabled="{Binding !IsCalibratingFans}" Classes="primary" Padding="11,5" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Sweeps fan duty 20%→100%, measures spin-up RPM and builds a custom silent curve"/>
                                         </Grid>
-                                        <Grid ColumnDefinitions="Auto,130,*" ColumnSpacing="10">
-                                            <TextBlock Grid.Column="0" Text="Emergency 100% Ceiling:" FontSize="11.5" Foreground="#A0C0E0" VerticalAlignment="Center"/>
-                                            <NumericUpDown Grid.Column="1" Value="{Binding ThermalEmergencyCeilingC, Mode=TwoWay}" Minimum="75" Maximum="105" Increment="1" FormatString="0 '°C'" Background="#081320" Foreground="#E8F0FF"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding AcousticCalibrationStatus}" FontSize="11" Foreground="#34D399" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <Grid ColumnDefinitions="Auto,120,*" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="Emergency 100% ceiling" FontSize="10.5" Foreground="#A0C0E0" VerticalAlignment="Center"/>
+                                            <NumericUpDown Grid.Column="1" x:Name="WatchdogCeilingInput" Value="{Binding ThermalEmergencyCeilingC, Mode=TwoWay}" Minimum="75" Maximum="105" Increment="1"
+                                                           FormatString="0 '°C'" Background="#081320" Foreground="#E8F0FF" FontSize="10.5"
+                                                           ToolTip.Tip="CPU temperature where the Watchdog forces every controllable fan to 100% (pumps protected)"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding AcousticCalibrationStatus}" FontSize="10.5" Foreground="#34D399" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AcousticCalibrationStatus}"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Classes="card" Padding="20,14">
-                                    <StackPanel Spacing="10">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <StackPanel Spacing="2">
-                                                <TextBlock Text="Per-App / Per-Game Auto Profiles" FontSize="15" FontWeight="Black" Foreground="#E8F0FF"/>
-                                                <TextBlock Text="{Binding ActiveAutoProfileText}" Foreground="#38BDF8" FontSize="11" TextWrapping="Wrap"/>
+                                <!-- v15.3.0: Per-App / Per-Game Auto Profiles - dropdown instead of three rule cards -->
+                                <Border Classes="card" Padding="18,10">
+                                    <StackPanel Spacing="7">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                            <Image Grid.Column="0" Source="/Assets/Icons/ionity-aedi.png" Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                                <TextBlock Text="Auto Profiles (per app / game)" FontSize="14" FontWeight="Black" Foreground="#E8F0FF"/>
+                                                <TextBlock Text="{Binding ActiveAutoProfileText}" Foreground="#38BDF8" FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding ActiveAutoProfileText}"/>
                                             </StackPanel>
-                                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoProfilesEnabled, Mode=TwoWay}" OnContent="Active" OffContent="Off" VerticalAlignment="Center"/>
+                                            <ComboBox Grid.Column="2" x:Name="AutoProfileCombo" ItemsSource="{Binding AutoProfileOptions}" SelectedIndex="{Binding SelectedAutoProfileIndex, Mode=TwoWay}"
+                                                      FontSize="10.5" MinWidth="210" Padding="8,3" VerticalAlignment="Center"
+                                                      ToolTip.Tip="Pick a game/app profile: it boosts fans and RGB when that app is running, then goes back to Whisper/Eco when it closes"/>
+                                            <ToggleSwitch Grid.Column="3" IsChecked="{Binding AutoProfilesEnabled, Mode=TwoWay}" OnContent="Active" OffContent="Off" VerticalAlignment="Center"
+                                                          ToolTip.Tip="Auto Profiles on/off"/>
                                         </Grid>
-                                        <ItemsControl ItemsSource="{Binding AutoProfileRules}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="services:AppAutoProfileRule">
-                                                    <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="9" Padding="10,7" Margin="0,0,0,5">
-                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                            <StackPanel>
-                                                                <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF"/>
-                                                                <TextBlock Text="{Binding SummaryLine}" FontSize="10" Foreground="#34D399"/>
-                                                                <TextBlock Text="{Binding ProcessNamesCsv}" FontSize="9.5" Foreground="#5A7899" TextTrimming="CharacterEllipsis"/>
-                                                            </StackPanel>
-                                                            <Button Grid.Column="1" Content="×" Classes="ghost" Padding="8,3" VerticalAlignment="Center"
-                                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemoveAutoProfileRuleCommand}" CommandParameter="{Binding}"/>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="8">
-                                            <TextBox Grid.Column="0" Text="{Binding NewAutoRuleName, Mode=TwoWay}" Watermark="Rule name (e.g. Cyberpunk)" Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="8,5"/>
-                                            <TextBox Grid.Column="1" Text="{Binding NewAutoRuleProcesses, Mode=TwoWay}" Watermark="Process exe(s) separated by ; (e.g. game.exe;render.exe)" Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="8,5"/>
-                                            <Button Grid.Column="2" Content="+ Add Auto Rule" Command="{Binding AddCustomAutoProfileRuleCommand}" Classes="primary" Padding="12,5" FontWeight="Bold"/>
-                                        </Grid>
+                                        <TextBlock Text="{Binding AutoProfileSummary}" FontSize="10.5" Foreground="#34D399" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding AutoProfileSummary}"/>
+                                        <StackPanel Spacing="6" IsVisible="{Binding IsAutoProfileDropdownOpen}">
+                                            <ItemsControl ItemsSource="{Binding AutoProfileRules}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="services:AppAutoProfileRule">
+                                                        <Border Background="#081322" BorderBrush="#1A2845" BorderThickness="1" CornerRadius="9" Padding="9,5" Margin="0,0,0,4">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding DisplayName}" FontSize="11" FontWeight="Bold" Foreground="#E8F0FF"/>
+                                                                    <TextBlock Text="{Binding SummaryLine}" FontSize="9.5" Foreground="#34D399"/>
+                                                                </StackPanel>
+                                                                <Button Grid.Column="1" Content="×" Classes="ghost" Padding="8,2" VerticalAlignment="Center"
+                                                                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemoveAutoProfileRuleCommand}" CommandParameter="{Binding}"
+                                                                        ToolTip.Tip="Remove this profile"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="6">
+                                                <TextBox Grid.Column="0" Text="{Binding NewAutoRuleName, Mode=TwoWay}" Watermark="Rule name" Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="8,4" FontSize="10.5"/>
+                                                <TextBox Grid.Column="1" Text="{Binding NewAutoRuleProcesses, Mode=TwoWay}" Watermark="game.exe;render.exe" Background="#081320" Foreground="#E8F0FF" BorderBrush="#1E3A60" CornerRadius="8" Padding="8,4" FontSize="10.5"/>
+                                                <Button Grid.Column="2" Content="+ Add" Command="{Binding AddCustomAutoProfileRuleCommand}" Classes="primary" Padding="11,4" FontSize="10.5" FontWeight="Bold"/>
+                                            </Grid>
+                                        </StackPanel>
+                                        <Button Content="{Binding IsAutoProfileDropdownOpen, Converter={x:Static conv:ChevronConverter.Instance}}"
+                                                Command="{Binding ToggleAutoProfileDropdownCommand}" Classes="ghost" Padding="8,2" FontSize="10" HorizontalAlignment="Left"
+                                                ToolTip.Tip="Show / hide the profile rules and custom rule adder" AutomationProperties.Name="Show or hide auto profiles"/>
                                     </StackPanel>
                                 </Border>
 

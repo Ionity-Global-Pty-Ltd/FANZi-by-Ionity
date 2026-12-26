@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.2.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.3.0-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,14 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.3.0 - Dropdown interface (DogGuard-free look), combined cards, network locations + close port
+
+- **Dashboard HUD - 7 tiles combined into 2 dropdown cards:** **SYSTEM** (CPU + GPU temperature and load with mini load bars) and **HEALTH** (fan, RAM, health score). The one-line summary is always visible; the chevron expands the full CPU/GPU/fan/RAM/health tiles underneath. Less clutter, same live data.
+- **Fans tab dropdowns:** **AUTO COOLING** is a single dropdown (Auto (AEDi) / Dual-Sensor / Quiet Cool / Balanced / Gaming Ramp / Heavy Render / Max Cool (pumps safe) / Custom) with the 3-slide carousel removed - the slide copy is now inside the expanded panel and tooltips. **Thermal Safety Watchdog** is a one-line header with an Armed/Off dropdown. **Auto Profiles (per app / game)** is a dropdown of rules with an expand section for the rule list and custom rule adder. **Coolers / pump controllers** is a dropdown of the inventory with the detail behind the chevron.
+- **Power tab rebuilt as collapsible dropdown sections:** Power Mode dropdown on one row (the 3-slide energy carousel is gone); a 3-KPI strip (component power, system draw, energy today); Hibernation & Quick Actions (hibernation mode + quick action are dropdowns instead of 7 buttons); Sleep & Display Timers (compact, most-used card); Stay-Awake Blockers; Per-Component Power and Storage Drives (collapsed by default - previous screenshot cards).
+- **Cache X-Ray -> NETWORK dropdown:** collapsible network section with two dropdowns - **Live connections & places** vs **Listening ports & blocked ports**, and **All connection changes / Opened / Closed / Ports closed from here**. Listening rows now carry the real PID and process name (netstat snapshot instead of PID 0), a **Location** column (This PC (loopback) / Private LAN / All interfaces / Country · City · ISP via free ipwho.is lookup, cached), a **Locate** button, and **Close port** which stops the owning process, moves the row to BLOCKED and logs a CLOSED entry under "Ports closed from here".
+- **Less "kak" text:** long helper paragraphs removed from the Fans/Power cards; the detail lives in tooltips and expanded panels.
+- **Also:** version 15.3.0; new ChevronConverter; tests in V15_3_DropdownUiTests; new render test V15_3_Dropdowns_RenderOnDashboardFansAndCache; 1280 unit tests pass.
 ### What's new in v15.2.0 - Clean ionity.co.za-style UI: big round icon-tray tabs, simple FIX notification, less clutter
 
 - **Round icon-tray tabs (14 visible, one row at 1400 and 1100 px):** the tab strip is now a tray of big round icon buttons - the round icon IS the tab and clicking it opens that tab. The tab name is hidden and only appears on **mouse over** (a small label under the circle + the tooltip). Category ring colours (Sapphire / Violet / Emerald / Amber) and the ionity.co.za gradient ring + glow on the selected tab.

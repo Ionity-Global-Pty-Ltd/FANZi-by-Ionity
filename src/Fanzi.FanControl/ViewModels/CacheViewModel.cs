@@ -102,10 +102,11 @@ public sealed class NetworkChangeEventVm
     {
         Event = e;
         TimeText = e.TimeLocal.ToString("HH:mm:ss");
-        ChangeColor = e.Change == "OPENED" ? "#34D399" : "#94A3B8";
+        ChangeColor = e.Change == "OPENED" ? "#34D399" : e.Danger == "Blocked" ? "#F87171" : "#94A3B8";
         ProcessText = $"{e.ProcessName} (PID {e.Pid})";
         EndpointText = string.IsNullOrEmpty(e.Service) ? e.Remote : $"{e.Remote}  ·  {e.Service}";
-        DangerColor = e.Danger == "Danger" ? "#F87171"
+        DangerColor = e.Danger == "Blocked" ? "#F87171"
+            : e.Danger == "Danger" ? "#F87171"
             : e.Danger.StartsWith("Caution", StringComparison.OrdinalIgnoreCase) ? "#FBBF24"
             : e.Danger == "Safe" ? "#34D399"
             : "#7DD3FC";
@@ -122,6 +123,138 @@ public sealed class NetworkChangeEventVm
     public string Danger => Event.Danger;
     public string DangerColor { get; }
     public string Detail => Event.Detail;
+}
+
+/// <summary>
+/// v15.3.0: best-effort "where does this connection lead" in plain words - loopback, private LAN, link-local,
+/// broadcast, or a public IP resolved to Country · City (ISP) by a free IP-geo HTTP API. Cached per IP; never
+/// throws and never calls out for private / loopback addresses.
+/// </summary>
+public static class GeoLocationResolver
+{
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly System.Net.Http.HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(4) };
+
+    /// <summary>Sync, instant classification for local/private addresses. Returns "" when a lookup is needed.</summary>
+    public static string DescribeLocal(string host)
+    {
+        if (string.IsNullOrWhiteSpace(host)) return "Local / loopback";
+        var h = host.Trim('[', ']').Trim();
+        if (h == "localhost" || h == "::1" || h == "0.0.0.0" || h == "*") return "This PC (loopback)";
+        if (System.Net.IPAddress.TryParse(h, out var ip))
+        {
+            if (System.Net.IPAddress.IsLoopback(ip)) return "This PC (loopback)";
+            var b = ip.GetAddressBytes();
+            if (b.Length == 4)
+            {
+                if (b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168)) return "Private LAN (" + h + ")";
+                if (b[0] == 169 && b[1] == 254) return "Link-local (no network)";
+                if (b[0] == 127) return "This PC (loopback)";
+                if (b[0] >= 224) return "Multicast / reserved";
+            }
+            else if (ip.IsIPv6LinkLocal) return "Link-local (IPv6)";
+            else if (ip.IsIPv6SiteLocal) return "Private LAN (IPv6)";
+        }
+        return "";
+    }
+
+    /// <summary>Resolves a remote host to a friendly location string. Public IPs use ipwho.is (free, no key) with cache.</summary>
+    public static async Task<string> DescribeAsync(string host)
+    {
+        string local = DescribeLocal(host);
+        if (local.Length > 0) return local;
+        string key = host.Trim('[', ']');
+        if (Cache.TryGetValue(key, out string? cached)) return cached;
+        try
+        {
+            using var resp = await Http.GetAsync("https://ipwho.is/" + Uri.EscapeDataString(key), CancellationToken.None).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return "Public · location lookup unavailable";
+            using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("success", out var ok) && ok.ValueKind == System.Text.Json.JsonValueKind.False)
+            {
+                string msg = root.TryGetProperty("message", out var m) ? m.GetString() ?? "lookup failed" : "lookup failed";
+                Cache[key] = "Public · " + msg;
+                return Cache[key];
+            }
+            string country = root.TryGetProperty("country", out var c) ? c.GetString() ?? "" : "";
+            string city = root.TryGetProperty("city", out var ci) ? ci.GetString() ?? "" : "";
+            string conn = root.TryGetProperty("connection", out var cn) && cn.TryGetProperty("isp", out var isp) ? isp.GetString() ?? "" : "";
+            string place = string.Join(" · ", new[] { country, city, conn }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            string result = place.Length > 0 ? place : "Public IP";
+            Cache[key] = result;
+            return result;
+        }
+        catch
+        {
+            return "Public · location lookup unavailable";
+        }
+    }
+}
+
+/// <summary>v15.3.0: one row in the Cache X-Ray network dropdown - a listening port, a destination or a port closed from here.</summary>
+public sealed partial class PortViewVm : ObservableObject
+{
+    private PortViewVm(string processName, int pid, string local, string remote, int port, string service, string location, bool isListening, bool isBlocked)
+    {
+        ProcessName = processName;
+        Pid = pid;
+        Local = local;
+        Remote = remote;
+        Port = port;
+        Service = service;
+        _location = location;
+        IsListening = isListening;
+        IsBlocked = isBlocked;
+    }
+
+    public static PortViewVm FromListener(PortScanResult l) =>
+        new(l.ProcessName ?? "System", l.ProcessId ?? 0, "0.0.0.0:" + l.Port, "Listening on port " + l.Port, l.Port,
+            NetworkUsageTracker.PortServiceName(l.Port), "All interfaces (this PC)", isListening: true, isBlocked: false);
+
+    public static PortViewVm FromListener(int port, string processName, int pid, string local) =>
+        new(string.IsNullOrWhiteSpace(processName) ? "System" : processName, pid, string.IsNullOrWhiteSpace(local) ? "0.0.0.0:" + port : local,
+            "Listening on port " + port, port, NetworkUsageTracker.PortServiceName(port), "All interfaces (this PC)", isListening: true, isBlocked: false);
+
+    public static PortViewVm FromConnection(ActiveTcpConnection c) =>
+        new(c.ProcessName, c.Pid, c.Local, c.Remote, c.RemotePort, c.Service, GeoLocationResolver.DescribeLocal(RemoteHost(c.Remote)),
+            isListening: false, isBlocked: false);
+
+    internal static string RemoteHost(string remote)
+    {
+        int i = remote.LastIndexOf(':');
+        return i > 0 ? remote[..i] : remote;
+    }
+
+    public string ProcessName { get; }
+    public int Pid { get; }
+    public string Local { get; }
+    public string Remote { get; }
+    public int Port { get; }
+    public string Service { get; }
+    public bool IsListening { get; }
+    [ObservableProperty] private bool _isBlocked;
+    [ObservableProperty] private string _location;
+    [ObservableProperty] private string _statusText = "";
+
+    public string ProcessText => $"{ProcessName} (PID {Pid})";
+    public string LocalText => Local;
+    public string RemoteText => string.IsNullOrEmpty(Service) ? Remote : $"{Remote}  ·  {Service}";
+    public string LocationText => Location.Length > 0 ? Location : "Public · hover or tap Locate";
+    public string RemoteHostName => RemoteHost(Remote);
+    public string KindBadge => IsBlocked ? "BLOCKED" : IsListening ? "LISTENING" : "OUTBOUND";
+    public string KindColor => IsBlocked ? "#F87171" : IsListening ? "#34D399" : "#7DD3FC";
+    public string ActionLabel => IsBlocked ? "Blocked ✓" : IsListening ? "Close port" : "Close";
+    public bool CanClose => !IsBlocked;
+
+    public void MarkBlocked(bool ok)
+    {
+        IsBlocked = true;
+        StatusText = ok ? "Closed from FANZi · owning process stopped" : "Could not close (needs Administrator)";
+        OnPropertyChanged(nameof(KindBadge)); OnPropertyChanged(nameof(KindColor)); OnPropertyChanged(nameof(ActionLabel)); OnPropertyChanged(nameof(CanClose));
+    }
+
+    public void SetLocation(string location) => Location = location;
 }
 
 /// <summary>
@@ -175,6 +308,85 @@ public sealed partial class CacheViewModel : ObservableObject
 
     // ── Network change log ──────────────────────────────────────────────────
     public ObservableCollection<NetworkChangeEventVm> NetworkEvents { get; } = new();
+    private readonly List<NetworkChangeEventVm> _allNetworkEvents = new();
+    private readonly List<PortViewVm> _allPorts = new();
+    private readonly PortScannerService _portScanner = new();
+
+    /// <summary>v15.3.0: view filter for the network dropdown - "All", "Opened", "Closed", "Blocked" (ports closed from here).</summary>
+    public IReadOnlyList<string> NetworkFilterOptions { get; } = new[] { "All connection changes", "Opened", "Closed", "Ports closed from here" };
+
+    /// <summary>v15.3.0: which list the dropdown shows - "Connections" (live listeners + destinations with location) or "Ports &amp; blocked".</summary>
+    public IReadOnlyList<string> NetworkModeOptions { get; } = new[] { "Live connections & places", "Listening ports & blocked ports" };
+
+    public ObservableCollection<NetworkChangeEventVm> VisibleNetworkEvents { get; } = new();
+    public ObservableCollection<PortViewVm> VisiblePorts { get; } = new();
+    [ObservableProperty] private int _selectedNetworkFilterIndex;
+    [ObservableProperty] private int _selectedNetworkModeIndex;
+    [ObservableProperty] private bool _isNetworkPanelExpanded = true;
+    [ObservableProperty] private string _networkSummaryText = "No connections measured yet.";
+    [ObservableProperty] private string _portActionStatus = "";
+    [ObservableProperty] private int _blockedCount;
+    [ObservableProperty] private bool _hasVisibleNetworkItems;
+    [ObservableProperty] private bool _isNetworkPortsMode;
+    [ObservableProperty] private string _networkFilterSummary = "";
+
+    partial void OnSelectedNetworkFilterIndexChanged(int value) => ApplyNetworkFilter();
+    partial void OnSelectedNetworkModeIndexChanged(int value)
+    {
+        IsNetworkPortsMode = value == 1;
+        ApplyNetworkFilter();
+    }
+
+    [RelayCommand]
+    private void ToggleNetworkPanel()
+    {
+        IsNetworkPanelExpanded = !IsNetworkPanelExpanded;
+        if (IsNetworkPanelExpanded) _ = CheckConnectionsAsync();
+    }
+
+    [RelayCommand]
+    private void RefreshPorts() => RefreshPortLists();
+
+    /// <summary>v15.3.0: close an open port / listening service (kills the owning process, same as the Network tab) and list it under blocked.</summary>
+    [RelayCommand]
+    private void ClosePortNow(PortViewVm? port)
+    {
+        if (port is null) return;
+        bool ok = _portScanner.ClosePort(port.Port);
+        port.MarkBlocked(ok);
+        if (ok)
+        {
+            BlockedCount = _allPorts.Count(p => p.IsBlocked);
+            // v15.3.0: closed ports also show in the connection log so the dropdown's OPENED/CLOSED view stays consistent.
+            var closed = new NetworkChangeEvent(DateTime.Now, "CLOSED", port.ProcessName, port.Pid, port.Remote, port.Service,
+                "TCP", $"Port {port.Port} closed from FANZi (owning process stopped)", "Blocked", $"Closed by you · {port.Service}");
+            var vm = new NetworkChangeEventVm(closed);
+            NetworkEvents.Insert(0, vm);
+            _allNetworkEvents.Insert(0, vm);
+            HasNetworkEvents = true;
+            _ = Task.Run(() => CacheInspectorService.AppendNetworkChangeArchive(new[] { closed }));
+        }
+        PortActionStatus = ok
+            ? $"Port {port.Port} ({port.ProcessName}) closed - moved to Blocked ports."
+            : $"Could not close port {port.Port} (needs Administrator or the process is protected).";
+        ApplyNetworkFilter();
+        _ = CheckConnectionsAsync();
+    }
+
+    /// <summary>v15.3.0: where a connection/port leads, explained in one line (loopback, LAN, or public IP with country/city/org lookup).</summary>
+    [RelayCommand]
+    private async Task ShowPortLocationAsync(PortViewVm? port)
+    {
+        if (port is null) return;
+        if (port.IsListening || port.IsBlocked || string.IsNullOrWhiteSpace(port.Location) || port.Location.StartsWith("Public", StringComparison.OrdinalIgnoreCase))
+        {
+            string host = port.IsListening ? "0.0.0.0" : PortViewVm.RemoteHost(port.Remote);
+            string loc = await GeoLocationResolver.DescribeAsync(host);
+            port.SetLocation(loc);
+        }
+        PortActionStatus = $"{port.ProcessName} (PID {port.Pid}) · {port.Local} → {port.Remote} · {port.LocationText}";
+    }
+
     [ObservableProperty] private bool _hasNetworkEvents;
     [ObservableProperty] private string _networkWatchStatus = "Network watch is paused until the Cache tab opens.";
     [ObservableProperty] private string _lastCheckText = "";
@@ -435,12 +647,19 @@ public sealed partial class CacheViewModel : ObservableObject
             {
                 await Task.Run(() => CacheInspectorService.AppendNetworkChangeArchive(events));
                 foreach (var e in events)
-                    NetworkEvents.Insert(0, new NetworkChangeEventVm(e));
+                {
+                    var vm = new NetworkChangeEventVm(e);
+                    NetworkEvents.Insert(0, vm);
+                    _allNetworkEvents.Insert(0, vm);
+                }
                 while (NetworkEvents.Count > 200) NetworkEvents.RemoveAt(NetworkEvents.Count - 1);
+                while (_allNetworkEvents.Count > 400) _allNetworkEvents.RemoveAt(_allNetworkEvents.Count - 1);
                 HasNetworkEvents = NetworkEvents.Count > 0;
             }
             ApplySendingInfo(conns);
+            RefreshPortListsCore(conns);
             UpdateWatchStatus();
+            ApplyNetworkFilter();
             UpdateHeadline();
         }
         catch { /* watch must never break the tab */ }
@@ -470,11 +689,16 @@ public sealed partial class CacheViewModel : ObservableObject
         {
             var past = CacheInspectorService.LoadTodayNetworkChangeArchive(80);
             foreach (var e in past.Reverse())
-                NetworkEvents.Add(new NetworkChangeEventVm(e));
+            {
+                var vm = new NetworkChangeEventVm(e);
+                NetworkEvents.Add(vm);
+                _allNetworkEvents.Add(vm);
+            }
             HasNetworkEvents = NetworkEvents.Count > 0;
         }
         catch { }
         ArchivePathDisplay = CacheInspectorService.ArchiveFileFor(DateTime.Now);
+        ApplyNetworkFilter();
     }
 
     [RelayCommand]
@@ -484,8 +708,104 @@ public sealed partial class CacheViewModel : ObservableObject
     private void ClearNetworkLogView()
     {
         NetworkEvents.Clear();
+        _allNetworkEvents.Clear();
         HasNetworkEvents = false;
         UpdateWatchStatus();
+        ApplyNetworkFilter();
+        UpdateHeadline();
+    }
+
+    // ── v15.3.0: network dropdown lists (live destinations + listening ports + closed/blocked ports) ──
+
+    private void RefreshPortListsCore(IReadOnlyList<ActiveTcpConnection> conns)
+    {
+        // Keep blocked entries first so a port closed from this session stays visible under "Ports closed from here".
+        var blocked = _allPorts.Where(p => p.IsBlocked).ToList();
+        _allPorts.Clear();
+        _allPorts.AddRange(blocked);
+        var seen = new HashSet<string>(blocked.Select(b => (b.IsListening ? "L:" : "C:") + b.Pid + ":" + b.Port), StringComparer.OrdinalIgnoreCase);
+        // v15.3.0: listening sockets come from the same netstat snapshot as outbound connections so each row has the real PID
+        // and process name (PortScannerService returns PID 0 for listeners). Fall back to the port scanner when netstat is empty.
+        var listen = conns.Where(c => c.IsListening).Select(c => new { c.ProcessName, c.Pid, c.Local, Port = CacheInspectorService.ParsePortOf(c.Local) })
+            .GroupBy(c => c.Port).Select(g => g.First()).OrderBy(l => l.Port).Take(80).ToList();
+        if (listen.Count > 0)
+        {
+            foreach (var l in listen)
+            {
+                var vm = PortViewVm.FromListener(l.Port, l.ProcessName, l.Pid, l.Local);
+                if (seen.Add("L:" + vm.Pid + ":" + vm.Port)) _allPorts.Add(vm);
+            }
+        }
+        else
+        {
+            try
+            {
+                foreach (var l in _portScanner.GetListeningPorts().OrderBy(l => l.Port).Take(80))
+                {
+                    var vm = PortViewVm.FromListener(l);
+                    if (seen.Add("L:" + vm.Pid + ":" + vm.Port)) _allPorts.Add(vm);
+                }
+            }
+            catch { }
+        }
+        foreach (var c in conns.Where(c => !c.IsListening && c.RemotePort > 0)
+                     .OrderByDescending(c => !c.IsLoopback).ThenBy(c => c.ProcessName, StringComparer.OrdinalIgnoreCase).Take(120))
+        {
+            var vm = PortViewVm.FromConnection(c);
+            if (seen.Add("C:" + vm.Pid + ":" + vm.Port + ":" + vm.Remote)) _allPorts.Add(vm);
+        }
+        BlockedCount = _allPorts.Count(p => p.IsBlocked);
+        OnPropertyChanged(nameof(BlockedCount));
+    }
+
+    private void RefreshPortLists()
+    {
+        RefreshPortListsCore(_lastConnections);
+        ApplyNetworkFilter();
+    }
+
+    /// <summary>v15.3.0: fills VisibleNetworkEvents / VisiblePorts from the dropdown choices and updates the one-line summary.</summary>
+    private void ApplyNetworkFilter()
+    {
+        VisibleNetworkEvents.Clear();
+        VisiblePorts.Clear();
+        IsNetworkPortsMode = SelectedNetworkModeIndex == 1;
+        int filter = SelectedNetworkFilterIndex;
+
+        if (!IsNetworkPortsMode)
+        {
+            IEnumerable<NetworkChangeEventVm> src = _allNetworkEvents;
+            if (filter == 1) src = src.Where(e => e.Change == "OPENED");
+            else if (filter == 2) src = src.Where(e => e.Change == "CLOSED");
+            else if (filter == 3) src = src.Where(e => e.Danger.StartsWith("Blocked", StringComparison.OrdinalIgnoreCase) || e.Why.Contains("closed port", StringComparison.OrdinalIgnoreCase));
+            var list = src.Take(120).ToList();
+            foreach (var e in list) VisibleNetworkEvents.Add(e);
+            NetworkFilterSummary = filter switch
+            {
+                1 => $"{list.Count} opened connection(s)",
+                2 => $"{list.Count} closed connection(s)",
+                3 => $"{list.Count} closed/blocked port(s)",
+                _ => $"{list.Count} connection change(s) · {_lastConnections.Count(c => !c.IsListening && c.RemotePort > 0)} live now",
+            };
+            NetworkSummaryText = list.Count == 0
+                ? "Nothing to show for this choice yet - pick another filter or check connections."
+                : NetworkFilterSummary;
+        }
+        else
+        {
+            IEnumerable<PortViewVm> src = _allPorts;
+            if (filter == 2) src = src.Where(p => p.IsBlocked);
+            else if (filter == 1) src = src.Where(p => p.IsListening && !p.IsBlocked);
+            else if (filter == 3) src = src.Where(p => !p.IsListening && !p.IsBlocked);
+            var list = src.OrderBy(p => p.IsBlocked ? 0 : p.IsListening ? 1 : 2).ThenBy(p => p.Port).Take(160).ToList();
+            foreach (var p in list) VisiblePorts.Add(p);
+            int open = _allPorts.Count(p => p.IsListening && !p.IsBlocked);
+            int outbound = _allPorts.Count(p => !p.IsListening && !p.IsBlocked);
+            NetworkFilterSummary = $"{open} listening port(s) · {outbound} outbound connection(s) · {BlockedCount} closed from here";
+            NetworkSummaryText = NetworkFilterSummary;
+        }
+        HasVisibleNetworkItems = IsNetworkPortsMode ? VisiblePorts.Count > 0 : VisibleNetworkEvents.Count > 0;
+        OnPropertyChanged(nameof(IsNetworkPortsMode));
         UpdateHeadline();
     }
 
