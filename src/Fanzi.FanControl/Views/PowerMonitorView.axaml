@@ -6,6 +6,7 @@
              x:Class="Fanzi.FanControl.Views.PowerMonitorView"
              x:DataType="vm:PowerMonitorViewModel">
     <Panel>
+        <!-- v15.4.1: section backdrop image -->         <Image Source="/Assets/Backdrops/backdrop-power.png" Stretch="UniformToFill" Opacity="0.38" IsHitTestVisible="False"/>
     <ScrollViewer Classes="tab-scroll">
     <Border Classes="panel">
         <StackPanel Spacing="10">

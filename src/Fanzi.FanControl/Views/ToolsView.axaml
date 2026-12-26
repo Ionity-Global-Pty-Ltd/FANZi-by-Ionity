@@ -3,10 +3,14 @@
              xmlns:vm="using:Fanzi.FanControl.ViewModels"
              xmlns:tools="using:Fanzi.FanControl.Services.Tools"
              xmlns:svc="using:Fanzi.FanControl.Services"
+             xmlns:conv="using:Fanzi.FanControl.Converters"
              xmlns:views="using:Fanzi.FanControl.Views"
              x:Class="Fanzi.FanControl.Views.ToolsView"
              x:DataType="vm:ToolsViewModel">
     <!-- v5.2 + v7.1 Tools & Maintenance Hub: Custom-Icon Left Studio Rail | Active Studio | Live Console -->
+    <Panel>
+        <!-- v15.4.1: section backdrop image -->
+        <Image Source="/Assets/Backdrops/backdrop-tools.png" Stretch="UniformToFill" Opacity="0.38" IsHitTestVisible="False"/>
     <Grid ColumnDefinitions="202,*,272" ColumnSpacing="10">
 
         <!-- v15: grouped left studio navigation - one card per group, one consistent pill per tool -->
@@ -539,8 +543,13 @@
                     <!-- Folder Size Bars List -->
                     <Border Classes="tile" Padding="12,10">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="FOLDERS &amp; FILES BY SIZE (CLICK OPEN TO DRILL DOWN)" Classes="label-caps" FontSize="10"/>
-                            <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0" Text="FOLDERS &amp; FILES BY SIZE (CLICK OPEN TO DRILL DOWN)" Classes="label-caps" FontSize="10" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Content="{Binding IsFolderTreeEntriesOpen, Converter={x:Static conv:ChevronConverter.Instance}}" Command="{Binding ToggleFolderTreeEntriesCommand}"
+                                        Classes="ghost" Padding="8,2" FontSize="10" ToolTip.Tip="Show / hide the folder list"/>
+                            </Grid>
+                            <TextBlock IsVisible="{Binding !HasFolderTreeEntries}" Text="No folder list yet — pick a drive or folder above and click 'Scan Tree'." FontSize="10.5" Foreground="#6A8AAF" TextWrapping="Wrap"/>
+                            <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsFolderTreeEntriesOpen}">
                                 <ItemsControl ItemsSource="{Binding FolderTreeEntries}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="tools:FolderTreeNode">
@@ -577,8 +586,13 @@
                     <!-- Top Largest Files Leaderboard -->
                     <Border Classes="tile" Padding="12,10">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="TOP LARGEST FILES IN SCANNED TREE" Classes="label-caps" FontSize="10"/>
-                            <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0" Text="TOP LARGEST FILES IN SCANNED TREE" Classes="label-caps" FontSize="10" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Content="{Binding IsLargestFilesOpen, Converter={x:Static conv:ChevronConverter.Instance}}" Command="{Binding ToggleLargestFilesCommand}"
+                                        Classes="ghost" Padding="8,2" FontSize="10" ToolTip.Tip="Show / hide the largest-files list"/>
+                            </Grid>
+                            <TextBlock IsVisible="{Binding !HasLargestFiles}" Text="No largest files yet — scan a folder to rank its biggest files." FontSize="10.5" Foreground="#6A8AAF" TextWrapping="Wrap"/>
+                            <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsLargestFilesOpen}">
                                 <ItemsControl ItemsSource="{Binding LargestFiles}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="tools:FolderTreeNode">
@@ -1554,4 +1568,5 @@
             </Grid>
         </Border>
     </Grid>
+    </Panel>
 </UserControl>

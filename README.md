@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.1-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,14 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.1 - Tab segments dropdown, minimised dashboard stats, Energy Today fix, section backdrops, Folder-Tree empty states, cleaner Utilities
+
+- **Right-side pill is now a segments dropdown on every tab:** clicking the floating pill opens a list of every segment of the open tab (Tools studio sections, Network Traffic/Advisor/Radios, Care Analytics/Duplicates/Antivirus/NetGuard/Utilities, Power presets, AEDi modes, Cache scan/connections/DNS, fan modes, RGB apply/revert, email test, ...).
+- **Dashboard stats minimised in the dropdown:** the POWER · DAILY · NETWORK · PROCESS · CARE strip can be minimised to a one-line summary and restored from the dropdown.
+- **Energy Today fix:** the daily energy now integrates from the dashboard poll too (not only while the Power tab is open) and the average wattage is computed correctly (watt-seconds / elapsed seconds) - no more "avg 0 W".
+- **Section backdrops:** every tab view (Care, Cache, Power, Network, Tasks, Cleaner, Browser, Tools, RGB, Bench) now renders its own backdrop image layer behind the content, with the right-side pill replaced by the segments dropdown.
+- **Folder-Tree results:** "Folders & files by size" and "Top largest files" are collapsible dropdown cards with a clear empty state when no scan has run.
+- **Care ▸ Utilities cleaned up:** emoji buttons replaced with clean labelled buttons (Snipping Tool · Calculator · Clear / Reset / History clipboard).
 ### What's new in v15.4.0 - Hard Terms gate, Linux / Raspberry Pi fixes, AI Models tab, TRACK THE TRACKER, DNS cache logging, Google email alerts
 
 - **Hard Terms & Conditions gate:** FANZi does not activate (no polling, no RGB/OpenRGB start, no overlay, no shortcuts) until the Terms are accepted for the running version; declining closes the app. Acceptance is saved to disk before anything starts.

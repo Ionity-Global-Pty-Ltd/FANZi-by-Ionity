@@ -36,6 +36,7 @@ public sealed partial class ToolsViewModel : ViewModelBase, IDisposable
         _runner = runner;
         _disks = disks;
         IsAdmin = DetectAdmin();
+        WireFolderTreeUi();
         foreach (var action in SystemToolsService.Catalogue)
         {
             (action.Group switch { "Repair" => RepairActions, "Network" => NetworkActions, _ => FixActions }).Add(action);

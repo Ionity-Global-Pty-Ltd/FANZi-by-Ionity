@@ -6,6 +6,7 @@
              x:Class="Fanzi.FanControl.Views.TaskManagerView"
              x:DataType="vm:TaskManagerViewModel">
     <Panel>
+        <!-- v15.4.1: section backdrop image -->         <Image Source="/Assets/Backdrops/backdrop-tasks.png" Stretch="UniformToFill" Opacity="0.38" IsHitTestVisible="False"/>
     <Border Classes="panel">
         <Grid RowDefinitions="Auto,10,Auto,10,Auto,8,Auto,6,Auto,8,*" RowSpacing="0">
 

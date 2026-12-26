@@ -42,6 +42,11 @@ public sealed partial class MainWindowViewModel
     {
         // ── Power + daily energy (PowerMonitorViewModel integrates the live estimate) ──
         double watts = PowerMonitorVm.EstimatedSystemWattsValue;
+        // v15.4.1: the dashboard itself feeds the daily energy integrator - before this the ENERGY TODAY tile only
+        // accumulated while the Power tab was open ("avg 0 W" after every restart). Fallback estimate from CPU+GPU W.
+        if (watts <= 0 && snapshot is not null)
+            watts = Math.Max(0, (snapshot.CpuPackagePowerWatts ?? 0) + (snapshot.GpuPowerWatts ?? 0) + 55);
+        if (watts > 0) PowerMonitorVm.AccumulateEnergy(watts, DateTime.Now);
         if (watts > 0)
         {
             DashPowerText = $"{watts:F0} W";

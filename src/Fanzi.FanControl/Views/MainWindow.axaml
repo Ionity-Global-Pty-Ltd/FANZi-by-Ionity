@@ -732,7 +732,7 @@
                                 </Border>
 
                                 <!-- v15.0.2: dashboard Power · Daily energy · Network · Process pulse strip -->
-                                <Border Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="12,9">
+                                <Border Classes="tile" BorderBrush="{StaticResource CardBorderGradient}" Padding="12,9" IsVisible="{Binding !IsDashboardStatsMinimized}">
                                     <StackPanel Spacing="7">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -808,6 +808,20 @@
                                             </Border>
                                         </Grid>
                                     </StackPanel>
+                                </Border>
+                                <!-- v15.4.1: minimised dashboard stats - one line summary; the full strip comes back from the right-side dropdown -->
+                                <Border Classes="tile" Padding="12,7" IsVisible="{Binding IsDashboardStatsMinimized}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                            <TextBlock Text="STATS MINIMIZED" Classes="label-caps" FontSize="10"/>
+                                            <TextBlock Text="{Binding DashPowerText, StringFormat='Power {0}'}" FontSize="11" FontWeight="Bold" Foreground="#FB923C"/>
+                                            <TextBlock Text="{Binding DashDailyEnergyText, StringFormat='Energy {0}'}" FontSize="11" FontWeight="Bold" Foreground="#34D399"/>
+                                            <TextBlock Text="{Binding DashNetworkDownText, StringFormat='Net {0}'}" FontSize="11" Foreground="#38BDF8"/>
+                                            <TextBlock Text="{Binding DashTopProcessName, StringFormat='Top {0}'}" FontSize="11" Foreground="#C4D8F4" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding DashProcessesText}" FontSize="10" Foreground="#7EA3CC" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="2" Content="Show stats ▾" Command="{Binding ToggleDashboardStatsMinimizedCommand}" Classes="ghost" Padding="9,3" FontSize="10.5"/>
+                                    </Grid>
                                 </Border>
 
                                 <!-- v15.0.4: COOLING CYCLES - 20 s full-system purge on interval / as needed / manually -->
@@ -2432,17 +2446,45 @@
                     </TabItem>                </TabControl>
                 </LayoutTransformControl>
 
-                <!-- v15: ONE clean main action pill for the current tab (Apply / Scan / Run) — ionity.co.za gradient -->
-                <Button x:Name="TabMainActionButton" Command="{Binding TabMainActionCommand}"
-                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,18" ZIndex="30"
-                        Classes="tab-main-action" Padding="18,11" CornerRadius="26"
-                        ToolTip.Tip="{Binding TabMainActionHint}"
-                        AutomationProperties.Name="{Binding TabMainActionLabel}">
-                    <StackPanel Orientation="Horizontal" Spacing="9">
-                        <TextBlock Text="✦" FontSize="13" FontWeight="Black" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding TabMainActionLabel}" FontSize="12.5" FontWeight="Black" LetterSpacing="1.2" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                <!-- v15.4.1: the right-side pill is a DROPDOWN of all segments of the open tab (sections, presets, quick actions) -->
+                                <Panel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,18" ZIndex="30">
+                                    <StackPanel Spacing="8" HorizontalAlignment="Right">
+                                        <!-- dropdown list (above the button) -->
+                                        <Border x:Name="TabSegmentsDropdown" IsVisible="{Binding IsTabSegmentsOpen}"
+                                                Background="#0A1628" BorderBrush="#2B4C7E" BorderThickness="1" CornerRadius="14" Padding="6"
+                                                MaxHeight="360" Width="300"
+                                                BoxShadow="0 12 34 0 #88000000, inset 0 1 0 0 #22FFFFFF">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ItemsControl ItemsSource="{Binding TabSegments}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:TabSegmentItem">
+                                                            <Button Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RunTabSegmentCommand}" CommandParameter="{Binding}"
+                                                                    Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                                    Padding="10,7" Margin="0,1" FontSize="11.5" ToolTip.Tip="{Binding Hint}">
+                                                                <StackPanel Spacing="1">
+                                                                    <TextBlock Text="{Binding Label}" FontSize="11.5" FontWeight="Bold" Foreground="#E8F0FF"/>
+                                                                    <TextBlock Text="{Binding Hint}" FontSize="9.5" Foreground="#7EA3CC" TextTrimming="CharacterEllipsis"/>
+                                                                </StackPanel>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </Border>
+                                        <!-- the pill itself: click = open/close the segment dropdown -->
+                                        <Button x:Name="TabMainActionButton" Command="{Binding ToggleTabSegmentsCommand}"
+                                                HorizontalAlignment="Right"
+                                                Classes="tab-main-action" Padding="18,11" CornerRadius="26"
+                                                ToolTip.Tip="{Binding TabMainActionHint}"
+                                                AutomationProperties.Name="{Binding TabMainActionLabel}">
+                                            <StackPanel Orientation="Horizontal" Spacing="9">
+                                                <TextBlock Text="&#x2726;" FontSize="13" FontWeight="Black" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TabMainActionLabel}" FontSize="12.5" FontWeight="Black" LetterSpacing="1.2" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding IsTabSegmentsOpen, Converter={x:Static conv:ChevronConverter.Instance}}" FontSize="11" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Panel>
                 </Panel>
 
                 </Grid> <!-- End left content -->

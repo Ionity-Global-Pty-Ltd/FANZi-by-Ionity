@@ -70,6 +70,8 @@ public partial class MainWindowViewModel
 
     internal void NotifyTabMainActionChanged()
     {
+        IsTabSegmentsOpen = false;
+        RebuildTabSegments();
         OnPropertyChanged(nameof(TabMainActionCommand));
         OnPropertyChanged(nameof(TabMainActionLabel));
         OnPropertyChanged(nameof(TabMainActionHint));

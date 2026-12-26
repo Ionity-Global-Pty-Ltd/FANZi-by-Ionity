@@ -40,6 +40,9 @@
         </Style>
     </UserControl.Styles>
 
+    <Panel>
+        <!-- v15.4.1: section backdrop image -->
+        <Image Source="/Assets/Backdrops/backdrop-network.png" Stretch="UniformToFill" Opacity="0.38" IsHitTestVisible="False"/>
     <ScrollViewer Classes="tab-scroll" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="14" Margin="0,12,12,12">
 
@@ -324,4 +327,5 @@
 
         </StackPanel>
     </ScrollViewer>
+    </Panel>
 </UserControl>

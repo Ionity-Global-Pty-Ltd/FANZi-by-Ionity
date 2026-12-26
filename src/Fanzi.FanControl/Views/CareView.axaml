@@ -6,6 +6,7 @@
              x:Class="Fanzi.FanControl.Views.CareView"
              x:DataType="vm:CareViewModel">
     <Panel>
+        <!-- v15.4.1: section backdrop image -->         <Image Source="/Assets/Backdrops/backdrop-cleaner.png" Stretch="UniformToFill" Opacity="0.38" IsHitTestVisible="False"/>
         <ScrollViewer Classes="tab-scroll">
             <Border Classes="panel">
                 <StackPanel Spacing="14">
@@ -401,14 +402,20 @@
                     <StackPanel Spacing="12" IsVisible="{Binding IsUtilitiesSection}">
                         <Border Classes="tile" Padding="14,12">
                             <StackPanel Spacing="9">
-                                <TextBlock Text="WINDOWS UTILITIES — SNIPPING TOOL · CALCULATOR · CLIPBOARD FIXER" Classes="label-caps" FontSize="11"/>
-                                <WrapPanel Orientation="Horizontal">
-                                    <Button Content="✂ Snipping Tool" Command="{Binding LaunchSnippingToolCommand}" Classes="primary" Padding="12,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
-                                    <Button Content="🧮 Windows Calculator" Command="{Binding LaunchCalculatorCommand}" Classes="primary" Padding="12,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
-                                    <Button Content="🧹 Clear Clipboard" Command="{Binding ClearClipboardCommand}" Classes="ghost" Padding="11,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
-                                    <Button Content="♻ Reset Clipboard (fixer)" Command="{Binding ResetClipboardCommand}" Classes="ghost" Padding="11,7" FontSize="11" FontWeight="Bold" Margin="0,0,6,4"/>
-                                    <Button Content="⚙ Setup Clipboard History (Win+V)" Command="{Binding SetupClipboardHistoryCommand}" Classes="ghost" Padding="11,7" FontSize="11" Margin="0,0,6,4"/>
-                                </WrapPanel>
+                                <TextBlock Text="UTILITIES — LAUNCH TOOLS · CLIPBOARD FIXER" Classes="label-caps" FontSize="11"/>
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
+                                    <Button Grid.Column="0" Content="Snipping Tool" Command="{Binding LaunchSnippingToolCommand}" Classes="primary" Padding="12,7" FontSize="11" FontWeight="Bold"
+                                            ToolTip.Tip="Open the Windows Snipping Tool (ms-screenclip:) - drag to snip"/>
+                                    <Button Grid.Column="1" Content="Calculator" Command="{Binding LaunchCalculatorCommand}" Classes="primary" Padding="12,7" FontSize="11" FontWeight="Bold"
+                                            ToolTip.Tip="Open the Windows Calculator"/>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#5A7899" FontSize="10.5" Text="Clipboard"/>
+                                    <Button Grid.Column="3" Content="Clear" Command="{Binding ClearClipboardCommand}" Classes="ghost" Padding="11,7" FontSize="11" FontWeight="Bold"
+                                            ToolTip.Tip="Empty the clipboard right now"/>
+                                    <Button Grid.Column="4" Content="Reset (fixer)" Command="{Binding ResetClipboardCommand}" Classes="ghost" Padding="11,7" FontSize="11" FontWeight="Bold"
+                                            ToolTip.Tip="Restart the clipboard service and clear stuck history"/>
+                                    <Button Grid.Column="5" Content="History (Win+V)" Command="{Binding SetupClipboardHistoryCommand}" Classes="ghost" Padding="11,7" FontSize="11"
+                                            ToolTip.Tip="Enable Windows clipboard history so Win+V works"/>
+                                </Grid>
                                 <TextBlock Text="{Binding UtilitiesStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>

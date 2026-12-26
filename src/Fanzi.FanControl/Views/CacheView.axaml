@@ -6,6 +6,7 @@
              x:Class="Fanzi.FanControl.Views.CacheView"
              x:DataType="vm:CacheViewModel">
     <Panel>
+        <!-- v15.4.1: section backdrop image -->         <Image Source="/Assets/Backdrops/backdrop-tools.png" Stretch="UniformToFill" Opacity="0.38" IsHitTestVisible="False"/>
         <ScrollViewer Classes="tab-scroll">
             <Border Classes="panel">
                 <StackPanel Spacing="12">

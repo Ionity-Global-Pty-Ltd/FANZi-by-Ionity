@@ -270,8 +270,42 @@ public sealed partial class PowerMonitorViewModel : ViewModelBase, IDisposable
         TodayEnergyKwh = _todayWattSeconds / 3600.0;
         TodayEnergyText = $"{TodayEnergyKwh:F3} kWh";
         TodayEnergyBarPercent = Math.Clamp(TodayEnergyKwh / DailyEnergyBarTargetKwh * 100.0, 0, 100);
-        double sessionHours = Math.Max(0.001, (now - _sessionPowerStart).TotalHours);
-        double avgWatts = sessionHours >= 0.002 ? _todayWattSeconds / 3600.0 / sessionHours : EstimatedSystemWattsValue;
+        // v15.4.1: average watts = watt-seconds / elapsed seconds (was Wh/hours, which read 0 W for tiny sessions).
+        double elapsedSeconds = Math.Max(1.0, (now - _sessionPowerStart).TotalSeconds);
+        double avgWatts = _todayWattSeconds > 0 ? _todayWattSeconds / elapsedSeconds : EstimatedSystemWattsValue;
+        TodayEnergyDetail = $"Tracked since {_sessionPowerStart:HH:mm} · avg {avgWatts:F0} W";
+    }
+
+    /// <summary>
+    /// v15.4.1: integrates today's energy from the dashboard poll too (not only while the Power tab is open) so the
+    /// ENERGY TODAY tile never shows "avg 0 W" after a restart. Uses the same day-reset + plausible-gap rules as Apply().
+    /// </summary>
+    public void AccumulateEnergy(double watts, DateTime now)
+    {
+        if (double.IsNaN(watts) || watts <= 0) return;
+        if (_energyDay != now.Date)
+        {
+            _energyDay = now.Date;
+            _todayWattSeconds = 0;
+            _lastPowerSampleAt = DateTime.MinValue;
+            _sessionPowerStart = now;
+        }
+        if (_sessionPowerStart == DateTime.MinValue) _sessionPowerStart = now;
+        if (_lastPowerSampleAt == DateTime.MinValue)
+        {
+            _lastPowerSampleAt = now;
+        }
+        else
+        {
+            double seconds = (now - _lastPowerSampleAt).TotalSeconds;
+            if (seconds > 0 && seconds <= 120) _todayWattSeconds += watts * seconds; // ignore sleep/hibernate jumps
+            _lastPowerSampleAt = now;
+        }
+        TodayEnergyKwh = _todayWattSeconds / 3600.0;
+        TodayEnergyText = $"{TodayEnergyKwh:F3} kWh";
+        TodayEnergyBarPercent = Math.Clamp(TodayEnergyKwh / DailyEnergyBarTargetKwh * 100.0, 0, 100);
+        double elapsedSeconds = Math.Max(1.0, (now - _sessionPowerStart).TotalSeconds);
+        double avgWatts = _todayWattSeconds / elapsedSeconds; // W (watt-seconds / seconds)
         TodayEnergyDetail = $"Tracked since {_sessionPowerStart:HH:mm} · avg {avgWatts:F0} W";
     }
 
