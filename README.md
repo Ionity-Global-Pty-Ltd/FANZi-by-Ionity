@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.3.0-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.3.1-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,10 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.3.1 - Signed installer (signed app inside), Store-identity MSIX for Microsoft Store signing
+
+- **Signed installer + signed app inside it:** the v15.3.0 Setup EXE bundled the unsigned publish output; v15.3.1 signs publish\win-x64\Fanzi.FanControl.exe first, then compiles the installer from that signed EXE. Installed app is Authenticode Valid (CN=Ionity Global (Pty) Ltd).
+- **Store-identity MSIX + .msixupload:** built with the Microsoft Store identity (IonityGlobal.FANZibyIonity, Publisher CN=B9903C8B-906B-4173-BE4B-E62A17109211, 15.3.1.0, asInvoker) and left **unsigned** so Microsoft Partner Center signs it with the Microsoft Store certificate - the same Microsoft Store signing older Store versions (v9.0.2.0) had. A sideload copy signed with the Store publisher test cert is included for local testing.
 ### What's new in v15.3.0 - Dropdown interface (DogGuard-free look), combined cards, network locations + close port
 
 - **Dashboard HUD - 7 tiles combined into 2 dropdown cards:** **SYSTEM** (CPU + GPU temperature and load with mini load bars) and **HEALTH** (fan, RAM, health score). The one-line summary is always visible; the chevron expands the full CPU/GPU/fan/RAM/health tiles underneath. Less clutter, same live data.
