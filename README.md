@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.5-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.6-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,15 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.6 - whole-app simplification: Gear, Browser, guard bar, TaxPilot-style carousel, Auto-fix buttons
+
+- **Simplified Gear panel:** one flat, short panel (Quick tools 4 buttons · Language dropdown + Auto · Appearance style + 6 colour chips · 4 system toggles · All Settings) - no 4-tab wall, no Mario sound-pack wall of options.
+- **Simplified Browser tab:** the launcher is one row (browser · address · Go) with Home / default-browser / home-page in a **More…** dropdown; profiles & extensions show one dropdown, one sizes strip and the extension list behind a **Show extensions** toggle; folder shortcuts in **Folders…**.
+- **Simplified dashboard guard bar:** badge + board/VRM temps + one main button (Cool CPU & Board); Unlock OEM & Fans and Quiet Cool sit in **More…**.
+- **TaxPilot-style carousel:** title + subtitle, prev/next arrows, **dot indicators** (click a dot to jump), auto-advance toggle (every 6 s) and the same 5 hero slides - replaces the row of 10 duplicated pill buttons.
+- **Auto-fix buttons:** "Auto-fix" next to **Re-learn** on the Cooling Fingerprint card (relearns the baseline + runs every safe Self-Doctor repair), "Auto-fix" on the Self-Doctor card (resets repair cooldowns and runs the checks + repairs), and "Auto-fix" next to **RUN 20s COOLING CYCLE**.
+- **Shorter labels:** "Quiet hours 22:00-07:00", "As needed", "I accept the Terms & Conditions" checkbox - the long explanations moved into tooltips.
+- **Title bar:** "Gear" and "Studios" without the ▾/▸ arrow glyphs.
 ### What's new in v15.4.5 - game GPU fan scale-up, tooltip fix, Terms gate + shortcuts
 
 - **Game GPU fan scale-up:** when a game is entered AEDi Autopilot scales the GPU fans up **at once** (60 % floor, then the Gaming curve on GPU temperature) on top of the CPU/case fans - whatever the goal. Writable GPU-fan channels are driven while the game runs and handed back on Autopilot off; pumps are never touched.

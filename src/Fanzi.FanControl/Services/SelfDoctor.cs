@@ -166,6 +166,12 @@ public sealed class SelfDoctor : IDisposable
         }
     }
 
+    /// <summary>v15.4.6: forget the per-check repair cooldowns so an Auto-fix retries every repair now.</summary>
+    public void ResetCooldowns()
+    {
+        lock (_lock) _lastRepair.Clear();
+    }
+
     // ── Checks ────────────────────────────────────────────────────────────────
 
     private async Task<DoctorCheck> CheckSensorsAsync(DateTimeOffset now)

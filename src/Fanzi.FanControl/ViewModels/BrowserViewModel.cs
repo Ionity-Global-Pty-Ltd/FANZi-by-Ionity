@@ -56,7 +56,11 @@ public sealed partial class BrowserViewModel : ViewModelBase
     public BrowserViewModel()
     {
         QuickLinks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasQuickLinks));
-        Extensions.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasExtensions));
+        Extensions.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasExtensions));
+            OnPropertyChanged(nameof(BrowserExtensionsToggleLabel));
+        };
         BlockedDomains.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasBlockedDomains));
         LocalHistory.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasLocalHistory));
     }
@@ -91,6 +95,22 @@ public sealed partial class BrowserViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasLastActionPath))]
     private string _lastActionPath = "";
     [ObservableProperty] private string _cookieDiffText = "Cookie diff: —";
+
+    // v15.4.6: the Browser tab is simplified - the secondary launcher controls, the folder shortcuts and the long
+    // extensions list are behind small "More…" / "Folders…" / "Extensions" dropdowns instead of a wall of rows.
+    [ObservableProperty] private bool _isBrowserLauncherMoreOpen;
+    [ObservableProperty] private bool _isBrowserFoldersOpen;
+    [ObservableProperty] private bool _isBrowserExtensionsOpen;
+
+    public string BrowserExtensionsToggleLabel => IsBrowserExtensionsOpen
+        ? $"Hide extensions · {Extensions.Count}"
+        : $"Show extensions · {Extensions.Count}";
+
+    [RelayCommand] private void ToggleBrowserLauncherMore() => IsBrowserLauncherMoreOpen = !IsBrowserLauncherMoreOpen;
+    [RelayCommand] private void ToggleBrowserFolders() => IsBrowserFoldersOpen = !IsBrowserFoldersOpen;
+    [RelayCommand] private void ToggleBrowserExtensions() => IsBrowserExtensionsOpen = !IsBrowserExtensionsOpen;
+
+    partial void OnIsBrowserExtensionsOpenChanged(bool value) => OnPropertyChanged(nameof(BrowserExtensionsToggleLabel));
 
     // ── Settings toggles ──────────────────────────────────────────────────────
     [ObservableProperty] private bool _cookieGuardEnabled = true;

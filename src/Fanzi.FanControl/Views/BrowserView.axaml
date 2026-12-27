@@ -68,15 +68,17 @@
                 </StackPanel>
             </Border>
 
-            <!-- 1 · Launcher -->
+            <!-- 1 · Launcher (v15.4.6: one row + a collapsible "More" row) -->
             <Border Classes="care-card" x:Name="BrowserLauncherCard">
                 <StackPanel Spacing="10">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Border Classes="pill info" Padding="6,2"><TextBlock Text="01" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
-                        <TextBlock Text="Browser launcher" Classes="care-title"/>
-                        <TextBlock Text="{Binding BrowserInventoryText}" FontSize="11" Foreground="#6F93BD" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="1.25*,2.1*,Auto,Auto,Auto" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="01" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
+                        <TextBlock Grid.Column="1" Text="Browser launcher" Classes="care-title"/>
+                        <Button Grid.Column="2" Content="More…" Command="{Binding ToggleBrowserLauncherMoreCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"
+                                ToolTip.Tip="Home page, quick links and default-browser shortcuts"/>
+                    </Grid>
+                    <TextBlock Text="{Binding BrowserInventoryText}" FontSize="10.5" Foreground="#6F93BD" TextTrimming="CharacterEllipsis"/>
+                    <Grid ColumnDefinitions="1.25*,2.1*,Auto" ColumnSpacing="8">
                         <ComboBox Grid.Column="0" x:Name="BrowserPicker" ItemsSource="{Binding Browsers}" SelectedIndex="{Binding SelectedBrowserIndex, Mode=TwoWay}"
                                   HorizontalAlignment="Stretch" FontSize="12" Padding="9,6" AutomationProperties.Name="Installed browser picker"
                                   ToolTip.Tip="Pick any installed browser from the list — remembered for next time"/>
@@ -87,18 +89,21 @@
                             </TextBox.KeyBindings>
                         </TextBox>
                         <Button Grid.Column="2" x:Name="BrowserGoButton" Content="Go ↗" Command="{Binding OpenUrlCommand}" Classes="primary" Padding="14,6" FontSize="12" FontWeight="Bold"/>
-                        <Button Grid.Column="3" Content="⌂ Home" Command="{Binding OpenHomeCommand}" Classes="ghost" Padding="10,6" FontSize="11.5"/>
-                        <Button Grid.Column="4" Content="Windows Default" Command="{Binding OpenInDefaultBrowserCommand}" Classes="ghost" Padding="10,6" FontSize="11.5"
-                                ToolTip.Tip="Open the URL in the Windows default browser"/>
                     </Grid>
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-                        <TextBlock Grid.Column="0" Text="HOME" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" x:Name="BrowserHomeBox" Text="{Binding HomeUrl, Mode=TwoWay}" FontSize="11.5" Padding="9,5" Watermark="https://www.ionity.co.za"/>
-                        <Button Grid.Column="2" Content="+ Pin home" Command="{Binding AddQuickLinkCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
-                        <Button Grid.Column="3" Content="Windows default apps" Command="{Binding OpenDefaultAppsSettingsCommand}" Classes="ghost" Padding="9,5" FontSize="11"
-                                ToolTip.Tip="Opens Windows Settings → Apps → Default apps"/>
-                        <Button Grid.Column="4" Content="Open in default browser" Command="{Binding OpenInDefaultBrowserCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
-                    </Grid>
+                    <StackPanel Spacing="8" IsVisible="{Binding IsBrowserLauncherMoreOpen}">
+                        <WrapPanel>
+                            <Button Content="Home" Command="{Binding OpenHomeCommand}" Classes="ghost" Padding="10,5" FontSize="11" Margin="0,0,6,4"/>
+                            <Button Content="Default browser" Command="{Binding OpenInDefaultBrowserCommand}" Classes="ghost" Padding="10,5" FontSize="11" Margin="0,0,6,4"
+                                    ToolTip.Tip="Open the URL in the Windows default browser"/>
+                            <Button Content="Windows default apps" Command="{Binding OpenDefaultAppsSettingsCommand}" Classes="ghost" Padding="10,5" FontSize="11" Margin="0,0,6,4"
+                                    ToolTip.Tip="Opens Windows Settings → Apps → Default apps"/>
+                        </WrapPanel>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0" Text="HOME" FontSize="9.5" FontWeight="Black" LetterSpacing="1.2" Foreground="#7A9EC6" VerticalAlignment="Center"/>
+                            <TextBox Grid.Column="1" x:Name="BrowserHomeBox" Text="{Binding HomeUrl, Mode=TwoWay}" FontSize="11.5" Padding="9,5" Watermark="https://www.ionity.co.za"/>
+                            <Button Grid.Column="2" Content="+ Pin home" Command="{Binding AddQuickLinkCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                        </Grid>
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding QuickLinks}" IsVisible="{Binding HasQuickLinks}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -118,36 +123,42 @@
                 </StackPanel>
             </Border>
 
-            <!-- 2 · Profiles, extensions & audit -->
+            <!-- 2 · Profiles, extensions & audit (v15.4.6: one dropdown, one line of sizes, extensions collapsed) -->
             <Border Classes="care-card" x:Name="BrowserProfileCard">
                 <StackPanel Spacing="10">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <Border Grid.Column="0" Classes="pill info" Padding="6,2" VerticalAlignment="Center"><TextBlock Text="02" FontSize="10" FontWeight="Black" Foreground="#7DD3FC"/></Border>
-                        <TextBlock Grid.Column="1" Text="Profiles, extensions &amp; audit" Classes="care-title"/>
-                        <Button Grid.Column="2" Content="Open profile folder" Command="{Binding OpenProfileFolderCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
-                        <Button Grid.Column="3" Content="Open extensions folder" Command="{Binding OpenExtensionsFolderCommand}" Classes="ghost" Padding="9,5" FontSize="11"/>
+                        <TextBlock Grid.Column="1" Text="Profiles &amp; extensions" Classes="care-title"/>
+                        <Button Grid.Column="2" Content="Folders…" Command="{Binding ToggleBrowserFoldersCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"
+                                ToolTip.Tip="Open the profile folder or the extensions folder"/>
                     </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBrowserFoldersOpen}">
+                        <Button Content="Open profile folder" Command="{Binding OpenProfileFolderCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"/>
+                        <Button Content="Open extensions folder" Command="{Binding OpenExtensionsFolderCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"/>
+                    </StackPanel>
                     <ComboBox x:Name="BrowserProfilePicker" ItemsSource="{Binding Profiles}" SelectedIndex="{Binding SelectedProfileIndex, Mode=TwoWay}"
                               HorizontalAlignment="Stretch" FontSize="12" Padding="9,6" AutomationProperties.Name="Browser profile picker"
                               PlaceholderText="Select a browser profile…"/>
                     <TextBlock x:Name="BrowserProfileInfoText" Text="{Binding ProfileInfoText}" FontSize="11" Foreground="#7EA3CC" TextWrapping="Wrap"/>
                     <WrapPanel>
-                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding CookiesSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
-                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding HistorySizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
-                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding CacheSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
-                        <Border Classes="stat-chip" Margin="0,0,8,8"><TextBlock Text="{Binding SiteDataSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                        <Border Classes="stat-chip" Margin="0,0,8,4"><TextBlock Text="{Binding CookiesSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                        <Border Classes="stat-chip" Margin="0,0,8,4"><TextBlock Text="{Binding HistorySizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                        <Border Classes="stat-chip" Margin="0,0,8,4"><TextBlock Text="{Binding CacheSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
+                        <Border Classes="stat-chip" Margin="0,0,8,4"><TextBlock Text="{Binding SiteDataSizeText}" FontSize="11" Foreground="#C8E0FA"/></Border>
                     </WrapPanel>
-                    <TextBlock x:Name="BrowserExtensionsSummaryText" Text="{Binding ExtensionsSummary}" FontSize="11.5" Foreground="#9DBBE0" TextWrapping="Wrap"/>
+                    <Button x:Name="BrowserExtensionsToggle" Command="{Binding ToggleBrowserExtensionsCommand}" Classes="ghost" HorizontalAlignment="Left" Padding="9,4" FontSize="10.5"
+                            Content="{Binding BrowserExtensionsToggleLabel}"
+                            ToolTip.Tip="Show / hide the installed extensions list with version and ID"/>
                     <Border Background="#060E1C" BorderBrush="#182B4C" BorderThickness="1" CornerRadius="10" Padding="8" MaxHeight="130"
-                            IsVisible="{Binding HasExtensions}">
+                            IsVisible="{Binding IsBrowserExtensionsOpen}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="BrowserExtensionsList" ItemsSource="{Binding Extensions}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="svc:BrowserExtensionInfo">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="2,2">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="2,2" ToolTip.Tip="{Binding Id}">
                                             <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="11.5" Foreground="#D6E6FA" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Grid.Column="1" Text="{Binding Version}" FontSize="10.5" Foreground="#6F93BD"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding Id}" FontSize="10" Foreground="#4F719B" FontFamily="Consolas,monospace"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Id}" FontSize="10" Foreground="#4F719B" FontFamily="Consolas,monospace" MaxWidth="140" TextTrimming="CharacterEllipsis"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

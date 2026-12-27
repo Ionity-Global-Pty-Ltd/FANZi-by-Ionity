@@ -115,6 +115,11 @@ public partial class MainWindowViewModel
     private int _lastContentTabIndex;
     [RelayCommand] private void CloseSettingsDrawer() => IsSettingsOpen = false;
 
+    /// <summary>v15.4.6: the Settings drawer keeps the most used cards on top; Startup / Overlay Studio / AiP /
+    /// Watchman / Logs / About are behind one collapsed "Advanced settings" toggle.</summary>
+    [ObservableProperty] private bool _isSettingsAdvancedOpen;
+    [RelayCommand] private void ToggleSettingsAdvanced() => IsSettingsAdvancedOpen = !IsSettingsAdvancedOpen;
+
     // v15.0.8: left studio rail is a pull-out rail (collapsed by default, toggle to pin it open).
     [ObservableProperty] private bool _leftRailCollapsed = true;
 
@@ -522,11 +527,33 @@ public partial class MainWindowViewModel
         OnPropertyChanged(nameof(SmartCarouselSubtitle));
     }
 
-    [RelayCommand]
-    private void NextCarouselSlide() => SmartCarouselIndex = (SmartCarouselIndex + 1) % 5;
+    /// <summary>v15.4.6: TaxPilot-style carousel - auto-advances every few seconds unless the user turned it off.</summary>
+    [ObservableProperty] private bool _carouselAutoAdvance = true;
+    private DateTime _lastCarouselAdvanceUtc = DateTime.UtcNow;
+    internal const double CarouselAdvanceSeconds = 6.0;
 
     [RelayCommand]
-    private void PrevCarouselSlide() => SmartCarouselIndex = (SmartCarouselIndex + 4) % 5;
+    private void NextCarouselSlide()
+    {
+        SmartCarouselIndex = (SmartCarouselIndex + 1) % 5;
+        _lastCarouselAdvanceUtc = DateTime.UtcNow;
+    }
+
+    [RelayCommand]
+    private void PrevCarouselSlide()
+    {
+        SmartCarouselIndex = (SmartCarouselIndex + 4) % 5;
+        _lastCarouselAdvanceUtc = DateTime.UtcNow;
+    }
+
+    /// <summary>Called from the live sync loop (UI thread): advances the carousel while the dashboard is open.</summary>
+    internal void TickCarouselAutoAdvance()
+    {
+        if (!CarouselAutoAdvance || SelectedTabIndex != 0) return;
+        if (DateTime.UtcNow - _lastCarouselAdvanceUtc < TimeSpan.FromSeconds(CarouselAdvanceSeconds)) return;
+        SmartCarouselIndex = (SmartCarouselIndex + 1) % 5;
+        _lastCarouselAdvanceUtc = DateTime.UtcNow;
+    }
 
     [RelayCommand]
     private void SelectCarouselSlide(string? indexStr)
@@ -953,6 +980,10 @@ public partial class MainWindowViewModel
     [ObservableProperty] private string _safetyGuardBadgeText = "GUARD ARMED";
     [ObservableProperty] private string _safetyGuardDetailText = "Multi-Layer Safety Guard armed · Min spin floor 25% · CPU 95 °C · Board/VRM 82 °C · Pump Guard ON";
     [ObservableProperty] private string _boardCoolingActionStatus = "CPU & Motherboard cooling ready — unlock headers or pick a silicon cooling mode below.";
+
+    /// <summary>v15.4.6: the dashboard guard bar keeps only its main action visible; the rest is behind "More…".</summary>
+    [ObservableProperty] private bool _isBoardGuardMoreOpen;
+    [RelayCommand] private void ToggleBoardGuardMore() => IsBoardGuardMoreOpen = !IsBoardGuardMoreOpen;
 
     public string MinFanFloorLabel => $"{MinFanFloorPercent:F0}%";
     public string BoardSafetyCeilingLabel => $"{BoardSafetyCeilingC:F0}°C";

@@ -48,6 +48,23 @@ public partial class MainWindowViewModel
     private IAsyncRelayCommand? _saveDiagnosticsCommand;
     public IAsyncRelayCommand SaveDiagnosticsCommand => _saveDiagnosticsCommand ??= new AsyncRelayCommand(SaveDiagnosticsAsync);
 
+    private IAsyncRelayCommand? _coolingAutoFixCommand;
+    /// <summary>v15.4.6: one-click Auto-fix on the Cooling Fingerprint card - relearns the cooling baseline and runs the
+    /// Self-Doctor repairs (sensors, RGB link, MAXSUN service, memory) in one go.</summary>
+    public IAsyncRelayCommand CoolingAutoFixCommand => _coolingAutoFixCommand ??= new AsyncRelayCommand(CoolingAutoFixAsync);
+
+    private async Task CoolingAutoFixAsync()
+    {
+        RelearnCoolingCommand.Execute(null);
+        if (_doctor is not null)
+        {
+            try { ApplyDoctorChecks(await _doctor.RunAsync()); }
+            catch (Exception ex) { AppLog.Warn("Cooling Auto-fix: Self-Doctor failed", ex); }
+        }
+        StatusMessage = "Auto-fix: cooling baseline reset and Self-Doctor repairs run.";
+        AppLog.Info("Auto-fix: cooling baseline reset + Self-Doctor repairs run by the user.");
+    }
+
     private IRelayCommand? _relearnCoolingCommand;
     /// <summary>New cooler / case / repaste: forget the fingerprint and learn again.</summary>
     public IRelayCommand RelearnCoolingCommand => _relearnCoolingCommand ??= new RelayCommand(() =>
@@ -168,6 +185,20 @@ public partial class MainWindowViewModel
             IsDoctorRunning = false;
             RunDoctorCommand.NotifyCanExecuteChanged();
         }
+    }
+
+    private IAsyncRelayCommand? _doctorAutoFixCommand;
+    /// <summary>v15.4.6: Auto-fix on the Self-Doctor card - runs the checks and every safe repair in one click
+    /// (forgets the repair cooldowns first so a repair that failed earlier can be retried).</summary>
+    public IAsyncRelayCommand DoctorAutoFixCommand => _doctorAutoFixCommand ??= new AsyncRelayCommand(DoctorAutoFixAsync, () => !IsDoctorRunning);
+
+    private async Task DoctorAutoFixAsync()
+    {
+        if (_doctor is null) return;
+        _doctor.ResetCooldowns();
+        await RunDoctorNowAsync();
+        StatusMessage = "Auto-fix: Self-Doctor checked everything and repaired what it safely could.";
+        AppLog.Info("Auto-fix: Self-Doctor repairs run by the user.");
     }
 
     private async Task SaveDiagnosticsAsync()

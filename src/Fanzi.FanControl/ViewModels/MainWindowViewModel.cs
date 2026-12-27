@@ -2073,6 +2073,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         IReadOnlyList<Action> applies = pending.Status == TaskStatus.RanToCompletion ? pending.Result : Array.Empty<Action>();
         if (pending.IsFaulted) AppLog.Warn("Live sync collection failed", pending.Exception);
         LiveSyncHub.Shared.Commit(applies);
+        // v15.4.6: TaxPilot-style dashboard carousel auto-advances on the live sync cadence.
+        TickCarouselAutoAdvance();
     }
 
     private async Task RefreshAsync()

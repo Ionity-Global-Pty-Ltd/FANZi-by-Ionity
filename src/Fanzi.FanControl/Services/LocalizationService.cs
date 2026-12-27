@@ -493,7 +493,7 @@ public sealed class LocalizationService : ObservableObject
     private static readonly Dictionary<string, Dictionary<string, string>> Translations = new(StringComparer.OrdinalIgnoreCase)
     {
         ["en"] = MakeTable(
-            "AI THERMAL INTELLIGENCE", "Gear ▾", "Studios ▸",
+            "AI THERMAL INTELLIGENCE", "Gear", "Studios",
             "CPU TEMP", "GPU TEMP", "CPU LOAD", "GPU LOAD", "CPU FAN", "RAM", "HEALTH", "PROFILE",
             "Dashboard", "Fans", "Sensors", "RGB", "Tasks", "Network", "Power", "Cleaner", "Tools", "Bench", "Alerts", "Settings",
             "AUTOPILOT", "Quiet", "Balanced", "Cool", "GAME MODE AI", "AI THERMAL COACH", "AEDI COOLING FINGERPRINT", "AEDI SELF-DOCTOR",
@@ -529,7 +529,7 @@ public sealed class LocalizationService : ObservableObject
             "Umphathi Wenethiwekhi", "Amandla Nokulala", "Isihlanzi Sesistimu", "Isikhungo Samathuluzi", "Ukuhlolwa Kokupholisa", "Umphathi Wemisebenzi", "Isitudiyo Se-RGB", "Iziteshi Zamafeni", "Imephu Yokushisa"),
 
         ["de"] = MakeTable(
-            "KI-THERMALINTELLIGENZ", "Menü ▾", "Studios ▸",
+            "KI-THERMALINTELLIGENZ", "Menü ▾", "Studios",
             "CPU-TEMP", "GPU-TEMP", "CPU-LAST", "GPU-LAST", "CPU-LÜFTER", "RAM", "ZUSTAND", "PROFIL",
             "Übersicht", "Lüfter", "Sensoren", "RGB", "Prozesse", "Netzwerk", "Energie", "Reiniger", "Werkzeuge", "Benchmark", "Warnungen", "Einstellungen",
             "AUTOPILOT", "Leise", "Ausgewogen", "Kühl", "SPIELMODUS-KI", "KI-THERMAL-COACH", "AEDI-KÜHLPROFIL", "AEDI-SELBSTDIAGNOSE",
@@ -541,7 +541,7 @@ public sealed class LocalizationService : ObservableObject
             "Netzwerk-Manager & Bandbreitenbegrenzer", "Energie-, Ruhe- & Akku-Zentrale", "Systemreiniger & Optimierer", "Werkzeug- & Wartungszentrale", "Thermischer Kühlungs-Benchmark", "Task- & Prozess-Manager", "Universelles RGB-Studio", "Lüfter- & Pumpenkanäle", "Thermische Heatmap & Sensoren"),
 
         ["fr"] = MakeTable(
-            "INTELLIGENCE THERMIQUE IA", "Options ▾", "Studios ▸",
+            "INTELLIGENCE THERMIQUE IA", "Options ▾", "Studios",
             "TEMP CPU", "TEMP GPU", "CHARGE CPU", "CHARGE GPU", "VENTILO CPU", "RAM", "SANTÉ", "PROFIL",
             "Tableau", "Ventilos", "Capteurs", "RGB", "Tâches", "Réseau", "Énergie", "Nettoyeur", "Outils", "Bench", "Alertes", "Paramètres",
             "AUTOPILOTE", "Silencieux", "Équilibré", "Frais", "IA MODE JEU", "COACH THERMIQUE IA", "EMPREINTE THERMIQUE AEDI", "AUTO-DIAGNOSTIC AEDI",

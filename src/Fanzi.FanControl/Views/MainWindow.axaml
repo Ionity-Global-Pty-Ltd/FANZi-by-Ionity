@@ -479,7 +479,8 @@
                                                                   OnContent="On" OffContent="Off" AutomationProperties.Name="AEDi Autopilot"
                                                                   ToolTip.Tip="AEDi sets the CPU fan and system fans for what the PC is doing. It never drives a pump, and it leaves BIOS-owned headers alone."/>
                                                 </StackPanel>
-                                                <CheckBox x:Name="AutopilotQuietHoursCheck" Content="Auto quiet hours 22:00 - 07:00" IsChecked="{Binding AutopilotQuietHours}" FontSize="10.5" HorizontalAlignment="Right"
+                                                <!-- v15.4.6: one compact tickbox -->
+                                                <CheckBox x:Name="AutopilotQuietHoursCheck" Content="Quiet hours 22:00-07:00" IsChecked="{Binding AutopilotQuietHours}" FontSize="10.5" HorizontalAlignment="Right"
                                                           ToolTip.Tip="At night Autopilot uses the Silent curve automatically unless a game or heavy work is running"/>
                                             </StackPanel>
                                         </Grid>
@@ -831,15 +832,22 @@
                                                 <TextBlock Text="{Binding CoolingCycleStatus}" FontSize="10.5" Foreground="#7DD3FC" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{Binding CoolingCycleNextText}" FontSize="9.5" Foreground="#5A7899" TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <Button Grid.Column="1" Content="{Binding CoolingCycleButtonText}" Command="{Binding RunCoolingCycleCommand}" IsEnabled="{Binding !IsCoolingCycleRunning}"
-                                                    Classes="primary" Padding="14,8" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"
-                                                    ToolTip.Tip="Runs every controllable fan at 100% for 20 s - including headers currently on the BIOS Smart Fan curve - then restores your settings / BIOS control. Pumps stay on BIOS/firmware."/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                                <!-- v15.4.6: Auto-fix next to the purge button - runs the 20 s purge + Self-Doctor repairs -->
+                                                <Button x:Name="CoolingCycleAutoFixButton" Content="Auto-fix" Command="{Binding CoolingAutoFixCommand}" IsEnabled="{Binding !IsCoolingCycleRunning}"
+                                                        Classes="ghost" Padding="11,8" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"
+                                                        ToolTip.Tip="Auto-fix: run a 20 s cooling purge, relearn the cooling baseline and run the Self-Doctor repairs"/>
+                                                <Button x:Name="CoolingCycleRunButton" Content="{Binding CoolingCycleButtonText}" Command="{Binding RunCoolingCycleCommand}" IsEnabled="{Binding !IsCoolingCycleRunning}"
+                                                        Classes="primary" Padding="14,8" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"
+                                                        ToolTip.Tip="Runs every controllable fan at 100% for 20 s - including headers currently on the BIOS Smart Fan curve - then restores your settings / BIOS control. Pumps stay on BIOS/firmware."/>
+                                            </StackPanel>
                                         </Grid>
                                         <ProgressBar Minimum="0" Maximum="100" Value="{Binding CoolingCycleProgress}" Height="6" Foreground="#38BDF8" Background="#0D1B2E" CornerRadius="3" IsVisible="{Binding IsCoolingCycleRunning}"/>
                                         <WrapPanel Orientation="Horizontal">
                                             <TextBlock Text="SCHEDULE:" Classes="label-caps" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                             <ComboBox ItemsSource="{Binding CoolingCycleIntervalOptions}" SelectedIndex="{Binding CoolingCycleIntervalIndex, Mode=TwoWay}" MinWidth="130" FontSize="10.5" Padding="8,3" Margin="0,0,10,4"/>
-                                            <CheckBox Content="As needed (CPU ≥ 82°C / GPU ≥ 80°C)" IsChecked="{Binding CoolingCycleAsNeeded, Mode=TwoWay}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                                            <CheckBox Content="As needed" IsChecked="{Binding CoolingCycleAsNeeded, Mode=TwoWay}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="0,0,10,4"
+                                                      ToolTip.Tip="Run a 20 s cooling cycle when CPU ≥ 82 °C or GPU ≥ 80 °C"/>
                                             <TextBlock Text="Pumps are never driven; every fan returns to its previous speed / BIOS curve after 20 s." FontSize="9.5" Foreground="#5A7899" VerticalAlignment="Center"/>
                                         </WrapPanel>
                                     </StackPanel>
@@ -889,8 +897,13 @@
                                                 </StackPanel>
                                             </Grid>
                                             <TextBlock Text="{Binding CoolingDetail}" FontSize="11" Foreground="#98B8DC" TextWrapping="Wrap"/>
-                                            <Button Content="Re-learn (new cooler / repaste)" Command="{Binding RelearnCoolingCommand}" Padding="10,4" FontSize="10.5" HorizontalAlignment="Left"
-                                                    ToolTip.Tip="Forget the learned fingerprint and learn this cooler again"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Content="Re-learn (new cooler / repaste)" Command="{Binding RelearnCoolingCommand}" Padding="10,4" FontSize="10.5" HorizontalAlignment="Left"
+                                                        ToolTip.Tip="Forget the learned fingerprint and learn this cooler again"/>
+                                                <!-- v15.4.6: one-click auto-fix next to Re-learn - runs the Self-Doctor repairs + relearn -->
+                                                <Button x:Name="CoolingAutoFixButton" Content="Auto-fix" Command="{Binding CoolingAutoFixCommand}" Classes="primary" Padding="10,4" FontSize="10.5" FontWeight="Bold"
+                                                        ToolTip.Tip="Relearn the cooling baseline and run every safe Self-Doctor repair now (sensors, RGB link, MAXSUN service, memory)"/>
+                                            </StackPanel>
                                             </StackPanel>
                                         </Panel>
                                     </Border>
@@ -925,6 +938,9 @@
                                             </ItemsControl>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <Button Content="Run checks now" Command="{Binding RunDoctorCommand}" Padding="10,4" FontSize="10.5"/>
+                                                <!-- v15.4.6: second Auto-fix - run the checks and every safe repair in one click -->
+                                                <Button x:Name="DoctorAutoFixButton" Content="Auto-fix" Command="{Binding DoctorAutoFixCommand}" Classes="primary" Padding="10,4" FontSize="10.5" FontWeight="Bold"
+                                                        ToolTip.Tip="Auto-fix: checks the sensors, fans, RGB link, MAXSUN service, memory, UI and error log and repairs what it safely can"/>
                                                 <Button Content="Save diagnostics" Command="{Binding SaveDiagnosticsCommand}" Classes="ghost" Padding="10,4" FontSize="10.5"
                                                         ToolTip.Tip="Zip logs, crash logs, redacted settings and the Self-Doctor report to Documents\FANZi\Diagnostics"/>
                                             </StackPanel>
@@ -933,56 +949,33 @@
                                     </Border>
                                 </Grid>
 
-                                <!-- v7.2 USER-FRIENDLY INTERACTIVE 5-SLIDE SMART QUICK-START CAROUSEL -->
+                                <!-- v15.4.6 TAXPILOT-STYLE CAROUSEL: title + subtitle, dot indicators, prev/next, auto-advance, 5 hero slides -->
                                 <Border x:Name="SmartStudioCarouselCard" Classes="card" Padding="16,13">
                                     <StackPanel Spacing="10">
-                                        <!-- Carousel Header + Controls -->
-                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                                 <Image Source="/Assets/Icons/ionity-aedi.png" Width="22" Height="22" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                                 <StackPanel Spacing="1">
-                                                    <TextBlock Text="{Binding Loc.QuickStartCarouselTitle}" Classes="label-caps" FontSize="10.5" Foreground="#38BDF8"/>
+                                                    <TextBlock Text="Quick actions" Classes="label-caps" FontSize="10.5" Foreground="#38BDF8"/>
                                                     <TextBlock Text="{Binding SmartCarouselSubtitle}" FontSize="11" Foreground="#B8D2F0" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
                                             </StackPanel>
-                                            <Button Grid.Column="1" Content="◀" Command="{Binding PrevCarouselSlideCommand}" Classes="ghost" Padding="9,4" FontSize="11" FontWeight="Black" VerticalAlignment="Center" ToolTip.Tip="Previous Carousel Slide"/>
-                                            <Border Grid.Column="2" CornerRadius="7" Background="#0C1B33" BorderBrush="#234070" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding SmartCarouselCounterText}" FontSize="10.5" FontWeight="Black" Foreground="#93C5FD"/>
-                                            </Border>
-                                            <Button Grid.Column="3" Content="▶" Command="{Binding NextCarouselSlideCommand}" Classes="ghost" Padding="9,4" FontSize="11" FontWeight="Black" VerticalAlignment="Center" ToolTip.Tip="Next Carousel Slide"/>
-                                            <ToggleSwitch Grid.Column="4" IsChecked="{Binding AutoProfilesEnabled, Mode=TwoWay}" OnContent="Auto-Profiles" OffContent="Manual" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                                            <Button Grid.Column="5" Command="{Binding OmniVm.ToggleSidebarCommand}" Classes="primary" Padding="10,5" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                                    <Image Source="/Assets/Icons/ionity-tools.png" Width="12" Height="12" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                                    <TextBlock Text="{Binding Loc.AllStudiosButton}" VerticalAlignment="Center"/>
-                                                </StackPanel>
-                                            </Button>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <Button Grid.Column="1" Content="◀" Command="{Binding PrevCarouselSlideCommand}" Classes="ghost" Padding="9,4" FontSize="11" FontWeight="Black" ToolTip.Tip="Previous slide"/>
+                                                <Button Content="▶" Command="{Binding NextCarouselSlideCommand}" Classes="ghost" Padding="9,4" FontSize="11" FontWeight="Black" ToolTip.Tip="Next slide"/>
+                                                <ToggleSwitch IsChecked="{Binding CarouselAutoAdvance, Mode=TwoWay}" OnContent="Auto" OffContent="Manual" VerticalAlignment="Center" Margin="4,0,0,0" ToolTip.Tip="Auto-advance the carousel every few seconds"/>
+                                            </StackPanel>
                                         </Grid>
 
-                                        <!-- v9.0 Master Automation Scenario Dropdown + Running Border Line Quick Selector -->
-                                        <Grid ColumnDefinitions="Auto,*,Auto,160" ColumnSpacing="8">
-                                            <TextBlock Grid.Column="0" Text="AUTO SCENARIO:" FontSize="10" FontWeight="Black" Foreground="#38BDF8" VerticalAlignment="Center"/>
-                                            <ComboBox Grid.Column="1" ItemsSource="{Binding DashboardAutomationPresets}" SelectedIndex="{Binding SelectedDashboardPresetIndex, Mode=TwoWay}"
-                                                      HorizontalAlignment="Stretch" FontSize="11" Padding="10,4"/>
-                                            <TextBlock Grid.Column="2" Text="BORDER LINE:" FontSize="10" FontWeight="Black" Foreground="#93C5FD" VerticalAlignment="Center"/>
-                                            <ComboBox Grid.Column="3" ItemsSource="{Binding NeonFrameStyles}" SelectedItem="{Binding NeonFrameStyle, Mode=TwoWay}"
-                                                      HorizontalAlignment="Stretch" FontSize="11" Padding="9,4"/>
-                                        </Grid>
-
-                                        <!-- Slide Category Pills -->
+                                        <!-- Dot indicators: click a dot to jump to its slide (replaces the row of 10 pill buttons) -->
                                         <WrapPanel Orientation="Horizontal">
-                                            <Button Content="01 · Boost &amp; Quiet" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="0" Classes="primary" IsVisible="{Binding IsCarouselSlide0}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5" FontWeight="Bold"/>
-                                            <Button Content="01 · Boost &amp; Quiet" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="0" Classes="ghost" IsVisible="{Binding !IsCarouselSlide0}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5"/>
-                                            <Button Content="02 · Internet &amp; Wi-Fi" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="1" Classes="primary" IsVisible="{Binding IsCarouselSlide1}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5" FontWeight="Bold"/>
-                                            <Button Content="02 · Internet &amp; Wi-Fi" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="1" Classes="ghost" IsVisible="{Binding !IsCarouselSlide1}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5"/>
-                                            <Button Content="03 · Disk, USB &amp; Screen" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="2" Classes="primary" IsVisible="{Binding IsCarouselSlide2}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5" FontWeight="Bold"/>
-                                            <Button Content="03 · Disk, USB &amp; Screen" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="2" Classes="ghost" IsVisible="{Binding !IsCarouselSlide2}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5"/>
-                                            <Button Content="04 · PC Doctor &amp; Security" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="3" Classes="primary" IsVisible="{Binding IsCarouselSlide3}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5" FontWeight="Bold"/>
-                                            <Button Content="04 · PC Doctor &amp; Security" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="3" Classes="ghost" IsVisible="{Binding !IsCarouselSlide3}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5"/>
-                                            <Button Content="05 · Phone, Vault &amp; Power" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="4" Classes="primary" IsVisible="{Binding IsCarouselSlide4}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5" FontWeight="Bold"/>
-                                            <Button Content="05 · Phone, Vault &amp; Power" Command="{Binding SelectCarouselSlideCommand}" CommandParameter="4" Classes="ghost" IsVisible="{Binding !IsCarouselSlide4}" Padding="10,4" Margin="0,0,6,4" FontSize="10.5"/>
+                                            <Button Command="{Binding SelectCarouselSlideCommand}" CommandParameter="0" Classes="carousel-dot" Classes.active="{Binding IsCarouselSlide0}" ToolTip.Tip="01 · Boost &amp; Quiet" AutomationProperties.Name="Slide 1 Boost and Quiet"/>
+                                            <Button Command="{Binding SelectCarouselSlideCommand}" CommandParameter="1" Classes="carousel-dot" Classes.active="{Binding IsCarouselSlide1}" ToolTip.Tip="02 · Internet &amp; Wi-Fi" AutomationProperties.Name="Slide 2 Internet and Wi-Fi"/>
+                                            <Button Command="{Binding SelectCarouselSlideCommand}" CommandParameter="2" Classes="carousel-dot" Classes.active="{Binding IsCarouselSlide2}" ToolTip.Tip="03 · Disk, USB &amp; Screen" AutomationProperties.Name="Slide 3 Disk USB and Screen"/>
+                                            <Button Command="{Binding SelectCarouselSlideCommand}" CommandParameter="3" Classes="carousel-dot" Classes.active="{Binding IsCarouselSlide3}" ToolTip.Tip="04 · PC Doctor &amp; Security" AutomationProperties.Name="Slide 4 PC Doctor and Security"/>
+                                            <Button Command="{Binding SelectCarouselSlideCommand}" CommandParameter="4" Classes="carousel-dot" Classes.active="{Binding IsCarouselSlide4}" ToolTip.Tip="05 · Phone, Vault &amp; Power" AutomationProperties.Name="Slide 5 Phone Vault and Power"/>
+                                            <TextBlock Text="{Binding SmartCarouselCounterText}" FontSize="10" FontWeight="Black" Foreground="#93C5FD" VerticalAlignment="Center" Margin="6,0,0,0"/>
                                         </WrapPanel>
-
                                         <!-- Animated Avalonia Carousel Viewport -->
                                         <Carousel SelectedIndex="{Binding SmartCarouselIndex}">
                                             <Carousel.PageTransition>
@@ -1501,24 +1494,30 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- v7.3: Streamlined CPU + Motherboard Cooling & Safety Guard Quick Bar (separate card below CoolingCard) -->
-                                <Border x:Name="DashboardBoardGuardCard" Classes="card" Padding="16,10">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <Border CornerRadius="6" Background="#0D291E" BorderBrush="#22C55E" BorderThickness="1" Padding="7,2">
-                                                <TextBlock Text="{Binding SafetyGuardBadgeText}" FontSize="9.5" FontWeight="Black" Foreground="#4ADE80"/>
-                                            </Border>
-                                            <TextBlock FontSize="11.5" FontWeight="Bold" Foreground="#CBD5E1" VerticalAlignment="Center">
-                                                <Run Text="BOARD / VRM: "/><Run Text="{Binding MotherboardMaxTempText}" Foreground="#38BDF8"/><Run Text=" · MIN SPIN "/><Run Text="{Binding MinFanFloorLabel}" Foreground="#A78BFA"/>
-                                            </TextBlock>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding BoardCoolingActionStatus}" FontSize="10.5" Foreground="#7EA3CC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                            <Button Content="Unlock OEM &amp; Fans" Command="{Binding UnlockAllCoolingAndOemCommand}" Padding="9,4" FontSize="10.5" FontWeight="Bold"/>
-                                            <Button Content="Quiet Cool (-15°C)" Command="{Binding SetCoolingBoostModeCommand}" CommandParameter="QuietCool" Padding="9,4" FontSize="10.5" ToolTip.Tip="Disables CPU turbo voltage spikes to cool CPU &amp; Motherboard VRMs by ~10–18 °C"/>
-                                            <Button Content="Cool CPU &amp; Board" Classes="primary" Command="{Binding CoolCpuAndBoardNowCommand}" Padding="10,4" FontSize="10.5" FontWeight="Bold"/>
-                                        </StackPanel>
-                                    </Grid>
+                                <!-- v15.4.6: simplified guard bar - badge + temps + the one main action, the rest behind "More…" -->
+                                <Border x:Name="DashboardBoardGuardCard" Classes="card" Padding="14,9">
+                                    <StackPanel Spacing="7">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <Border CornerRadius="6" Background="#0D291E" BorderBrush="#22C55E" BorderThickness="1" Padding="7,2">
+                                                    <TextBlock Text="{Binding SafetyGuardBadgeText}" FontSize="9.5" FontWeight="Black" Foreground="#4ADE80"/>
+                                                </Border>
+                                                <TextBlock FontSize="11.5" FontWeight="Bold" Foreground="#CBD5E1" VerticalAlignment="Center"
+                                                           ToolTip.Tip="{Binding BoardCoolingActionStatus}">
+                                                    <Run Text="BOARD / VRM: "/><Run Text="{Binding MotherboardMaxTempText}" Foreground="#38BDF8"/><Run Text=" · MIN SPIN "/><Run Text="{Binding MinFanFloorLabel}" Foreground="#A78BFA"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="More…" Command="{Binding ToggleBoardGuardMoreCommand}" Classes="ghost" Padding="9,4" FontSize="10.5"
+                                                    ToolTip.Tip="Unlock OEM fans, Quiet Cool (-15 °C) and Cool CPU &amp; Board"/>
+                                            <Button Grid.Column="3" Content="Cool CPU &amp; Board" Classes="primary" Command="{Binding CoolCpuAndBoardNowCommand}" Padding="10,4" FontSize="10.5" FontWeight="Bold"
+                                                    ToolTip.Tip="Apply a 100% CPU + board cooling sweep now"/>
+                                        </Grid>
+                                        <WrapPanel Orientation="Horizontal" IsVisible="{Binding IsBoardGuardMoreOpen}">
+                                            <Button Content="Unlock OEM &amp; Fans" Command="{Binding UnlockAllCoolingAndOemCommand}" Padding="9,4" FontSize="10.5" FontWeight="Bold" Margin="0,0,6,4"/>
+                                            <Button Content="Quiet Cool (-15°C)" Command="{Binding SetCoolingBoostModeCommand}" CommandParameter="QuietCool" Padding="9,4" FontSize="10.5" Margin="0,0,6,4"
+                                                    ToolTip.Tip="Disables CPU turbo voltage spikes to cool CPU &amp; Motherboard VRMs by ~10–18 °C"/>
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </Border>
 
                             </StackPanel>
@@ -3209,8 +3208,9 @@
                     </Border>
 
                     <CheckBox Grid.Row="2" IsChecked="{Binding TermsAcceptedCheck}"
-                              Content="I understand and accept these Terms &amp; Conditions (Use at my own risk — Ionity Global is not liable for changes)."
-                              Foreground="#E8F0FF" FontSize="12" FontWeight="SemiBold"/>
+                              Content="I accept the Terms &amp; Conditions"
+                              Foreground="#E8F0FF" FontSize="12" FontWeight="SemiBold"
+                              ToolTip.Tip="Use at your own risk — Ionity Global is not liable for changes"/>
 
                     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
                         <Button Content="Exit" Command="{Binding DeclineTermsCommand}" Classes="ghost" Padding="16,7"/>
@@ -3408,7 +3408,7 @@
                                                         <CheckBox Content="Quick scan at startup" IsChecked="{Binding MaintenanceAtStartup, Mode=TwoWay}" FontSize="11" Margin="0,0,12,0"/>
                                                         <CheckBox Content="Registry &amp; startup watch" IsChecked="{Binding RegistryStartupWatch, Mode=TwoWay}" FontSize="11" Margin="0,0,12,0"/>
                                                         <CheckBox Content="Mario warning sound at CPU alert" IsChecked="{Binding MarioAlertSoundEnabled, Mode=TwoWay}" FontSize="11" Margin="0,0,12,0"/>
-                                                        <CheckBox Content="Share anonymous usage telemetry (legal: user count + basic hardware/app stats only; off = nothing sent)" IsChecked="{Binding ShareUsageTelemetry, Mode=TwoWay}" FontSize="11"/>
+                                                        <CheckBox Content="Share anonymous usage telemetry" IsChecked="{Binding ShareUsageTelemetry, Mode=TwoWay}" FontSize="11"/>
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                                             <TextBlock Text="RAM trim:" FontSize="10.5" Foreground="#7A9EC6" VerticalAlignment="Center"/>
                                                             <ComboBox x:Name="RamTrimCombo" Width="150" ItemsSource="{Binding RamTrimIntervalChoices}" SelectedIndex="{Binding RamTrimIntervalIndex, Mode=TwoWay}" FontSize="11" Padding="8,4" AutomationProperties.Name="Scheduled RAM trim"/>
@@ -3584,6 +3584,20 @@
                                     </StackPanel>
                                 </Border>
 
+
+                                <!-- v15.4.6: most-used cards above stay visible; the rest is one collapsed "Advanced settings" toggle -->
+                                <Border Classes="card" Padding="14,10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Advanced settings" FontSize="13" FontWeight="Black" Foreground="#E8F0FF"/>
+                                            <TextBlock Text="Startup &amp; tray · Overlay Studio · AiP · Watchman · Logs · About" FontSize="10.5" Foreground="#6F93BD" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Command="{Binding ToggleSettingsAdvanced}" Classes="ghost" Padding="12,5" FontSize="11" FontWeight="Bold"
+                                                Content="{Binding IsSettingsAdvancedOpen, Converter={x:Static conv:ChevronConverter.Instance}}"
+                                                ToolTip.Tip="Show / hide the advanced settings cards"/>
+                                    </Grid>
+                                </Border>
+                                <StackPanel Spacing="10" IsVisible="{Binding IsSettingsAdvancedOpen}">
                                 <!-- Startup & Tray -->
                                 <Border Classes="card">
                                     <StackPanel Spacing="14">
@@ -3710,10 +3724,10 @@
                                         </Grid>
 
                                         <WrapPanel Orientation="Horizontal">
-                                            <CheckBox x:Name="AipDiagnosticsOnlyCheckBox" Content="Diagnostics only (read-only scan: crashes, drivers, DWM signature, live holders - no fixes)" IsChecked="{Binding AipDiagnosticsOnly, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}"
+                                            <CheckBox x:Name="AipDiagnosticsOnlyCheckBox" Content="Diagnostics only" IsChecked="{Binding AipDiagnosticsOnly, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}"
                                                       FontSize="11" Foreground="#7DD3FC" Margin="0,0,14,0"
                                                       ToolTip.Tip="Runs the diagnostics scan only: no registry writes, no repairs, no DISM/SFC, no VRAM hardening. Perfect for 'show me what is wrong right now'."/>
-                                            <CheckBox Content="Deep Windows repair (DISM component store + SFC /scannow, 5-20 min)" IsChecked="{Binding AipDeepScan, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}"
+                                            <CheckBox Content="Deep Windows repair (5-20 min)" IsChecked="{Binding AipDeepScan, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}"
                                                       FontSize="11" Foreground="#C8E0FA" Margin="0,0,14,0"/>
                                             <CheckBox x:Name="AipVramHardeningCheckBox" Content="HARDEN VRAM (HwSchMode=1, TDR 10 s, MPO off, transparency off, block WU drivers; closes NVIDIA Overlay &amp; restarts Explorer)"
                                                       IsChecked="{Binding AipVramHardening, Mode=TwoWay}" IsEnabled="{Binding !IsAipRunning}" FontSize="11" Foreground="#FBBF24" Margin="0,0,14,0"
@@ -3963,7 +3977,7 @@
                                                     <ComboBox Grid.Column="1" ItemsSource="{Binding DiagnosticsRetentionChoices}" SelectedIndex="{Binding DiagnosticsRetentionIndex, Mode=TwoWay}"
                                                               MinWidth="150" FontSize="11" Padding="8,4" AutomationProperties.Name="Metric history retention"/>
                                                     <WrapPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                                                        <CheckBox Content="Record network usage history (what / when / where)" IsChecked="{Binding NetworkUsageHistoryEnabled, Mode=TwoWay}"
+                                                        <CheckBox Content="Record network usage history" IsChecked="{Binding NetworkUsageHistoryEnabled, Mode=TwoWay}"
                                                                   FontSize="11" Foreground="#C8E0FA" VerticalAlignment="Center"/>
                                                         <CheckBox Content="Record GPU process history" IsChecked="{Binding GpuUsageHistoryEnabled, Mode=TwoWay}"
                                                                   FontSize="11" Foreground="#C8E0FA" VerticalAlignment="Center"/>
@@ -4137,6 +4151,7 @@
                                                    Text="Powered by LibreHardwareMonitor, OpenRGB, Avalonia UI, and custom Ionity Global AI thermal intelligence."/>
                                     </StackPanel>
                                 </Border>
+                                </StackPanel>
 
                             </StackPanel>
                         </ScrollViewer>
@@ -4146,164 +4161,101 @@
         </Border>
 
         <!-- v15.0.8: compact tabbed GEAR panel - Tools / Aura & SFX / Language / System (no wall of text) -->
+        <!-- v15.4.6: GEAR - simplified to one flat panel (no tab wall): quick tools, language, appearance, toggles -->
         <Border x:Name="QuickSettingsGearPanel" IsVisible="{Binding ShowSettingsGearPopup}" ZIndex="272"
-                HorizontalAlignment="Right" VerticalAlignment="Top" Width="400" MaxHeight="620" Margin="0,66,14,0"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Width="360" MaxHeight="560" Margin="0,66,14,0"
                 Classes="card-accent" Padding="12,11"
                 BoxShadow="0 18 44 6 #EE000000, 0 0 28 2 #4838BDF8">
             <StackPanel Spacing="9">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                     <Image Grid.Column="0" Source="/Assets/Icons/ionity-settings.png" Width="20" Height="20" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="{Binding Loc.GearHeaderTitle}" FontSize="11.5" FontWeight="Black" LetterSpacing="0.9" Foreground="#7DD3FC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="1" Text="Gear" FontSize="12" FontWeight="Black" LetterSpacing="0.9" Foreground="#7DD3FC" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Content="✕" Command="{Binding ToggleSettingsGearCommand}" Classes="ghost" Padding="8,2" FontSize="11"/>
                 </Grid>
 
-                <!-- Compact internal tabs: only one group is visible at a time -->
-                <Border Background="#060F1E" BorderBrush="#1A2C4A" BorderThickness="1" CornerRadius="10" Padding="4,3">
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
-                        <Grid Grid.Column="0">
-                            <Button Content="Tools" Command="{Binding SelectGearTabCommand}" CommandParameter="0" Classes="primary" IsVisible="{Binding IsGearToolsTab}" Padding="8,5" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Stretch"/>
-                            <Button Content="Tools" Command="{Binding SelectGearTabCommand}" CommandParameter="0" Classes="ghost" IsVisible="{Binding !IsGearToolsTab}" Padding="8,5" FontSize="10.5" HorizontalAlignment="Stretch"/>
-                        </Grid>
-                        <Grid Grid.Column="1">
-                            <Button Content="Aura &amp; SFX" Command="{Binding SelectGearTabCommand}" CommandParameter="1" Classes="primary" IsVisible="{Binding IsGearAuraTab}" Padding="8,5" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Stretch"/>
-                            <Button Content="Aura &amp; SFX" Command="{Binding SelectGearTabCommand}" CommandParameter="1" Classes="ghost" IsVisible="{Binding !IsGearAuraTab}" Padding="8,5" FontSize="10.5" HorizontalAlignment="Stretch"/>
-                        </Grid>
-                        <Grid Grid.Column="2">
-                            <Button Content="Language" Command="{Binding SelectGearTabCommand}" CommandParameter="2" Classes="primary" IsVisible="{Binding IsGearLanguageTab}" Padding="8,5" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Stretch"/>
-                            <Button Content="Language" Command="{Binding SelectGearTabCommand}" CommandParameter="2" Classes="ghost" IsVisible="{Binding !IsGearLanguageTab}" Padding="8,5" FontSize="10.5" HorizontalAlignment="Stretch"/>
-                        </Grid>
-                        <Grid Grid.Column="3">
-                            <Button Content="System" Command="{Binding SelectGearTabCommand}" CommandParameter="3" Classes="primary" IsVisible="{Binding IsGearSystemTab}" Padding="8,5" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Stretch"/>
-                            <Button Content="System" Command="{Binding SelectGearTabCommand}" CommandParameter="3" Classes="ghost" IsVisible="{Binding !IsGearSystemTab}" Padding="8,5" FontSize="10.5" HorizontalAlignment="Stretch"/>
-                        </Grid>
-                    </Grid>
-                </Border>
-
-                <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer MaxHeight="430" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="8">
-                        <!-- TOOLS TAB -->
-                        <StackPanel Spacing="7" IsVisible="{Binding IsGearToolsTab}">
-                            <ComboBox ItemsSource="{Binding GearQuickLaunchItems}" SelectedIndex="{Binding SelectedGearQuickLaunchIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11.5" Padding="10,5"/>
-                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
-                                <Button Grid.Row="0" Grid.Column="0" Command="{Binding LaunchFromGearCommand}" CommandParameter="palette" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6">
-                                    <TextBlock Text="Command Palette (Ctrl+K)" FontSize="11" FontWeight="Bold" Foreground="#93C5FD"/>
-                                </Button>
-                                <Button Grid.Row="0" Grid.Column="1" Command="{Binding LaunchFromGearCommand}" CommandParameter="hud" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6">
-                                    <TextBlock Text="Live Gaming HUD" FontSize="11" FontWeight="Bold" Foreground="#34D399"/>
-                                </Button>
-                                <Button Grid.Row="1" Grid.Column="0" Command="{Binding LaunchFromGearCommand}" CommandParameter="tour" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6">
-                                    <TextBlock Text="4-Step Visual Tour" FontSize="11" FontWeight="Bold" Foreground="#A78BFA"/>
-                                </Button>
-                                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="5">
-                                    <Button Grid.Column="0" Command="{Binding LaunchFromGearCommand}" CommandParameter="overlay" Classes="primary" HorizontalAlignment="Stretch" Padding="8,6">
-                                        <TextBlock Text="Overlay" FontSize="11" FontWeight="Bold"/>
-                                    </Button>
-                                    <Button Grid.Column="1" Command="{Binding LaunchFromGearCommand}" CommandParameter="ball" Classes="ghost" HorizontalAlignment="Stretch" Padding="8,6">
-                                        <TextBlock Text="Ball" FontSize="11" FontWeight="Bold" Foreground="#7DD3FC"/>
-                                    </Button>
+                        <!-- Quick tools: 4 buttons -->
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+                            <Button Grid.Row="0" Grid.Column="0" Command="{Binding LaunchFromGearCommand}" CommandParameter="palette" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,7">
+                                <TextBlock Text="Command Palette  Ctrl+K" FontSize="11" FontWeight="Bold" Foreground="#93C5FD"/>
+                            </Button>
+                            <Button Grid.Row="0" Grid.Column="1" Command="{Binding LaunchFromGearCommand}" CommandParameter="hud" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,7">
+                                <TextBlock Text="Gaming HUD  Ctrl+G" FontSize="11" FontWeight="Bold" Foreground="#34D399"/>
+                            </Button>
+                            <Button Grid.Row="1" Grid.Column="0" Command="{Binding LaunchFromGearCommand}" CommandParameter="overlay" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,7">
+                                <TextBlock Text="Overlay  Ctrl+O" FontSize="11" FontWeight="Bold" Foreground="#7DD3FC"/>
+                            </Button>
+                            <Button Grid.Row="1" Grid.Column="1" Command="{Binding LaunchFromGearCommand}" CommandParameter="tour" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,7">
+                                <TextBlock Text="Visual Tour" FontSize="11" FontWeight="Bold" Foreground="#A78BFA"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- Language: one dropdown + auto button -->
+                        <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="LANGUAGE" Classes="label-caps" FontSize="9.5"/>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <ComboBox x:Name="GearLanguageComboBox" Grid.Column="0" ItemsSource="{Binding SupportedLanguages}" SelectedItem="{Binding SelectedLanguageOption, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11" Padding="9,4">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="services:LanguageOption">
+                                                <TextBlock Text="{Binding DisplayName}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Grid.Column="1" Content="Auto" Command="{Binding UseSystemLanguageCommand}" Classes="ghost" Padding="9,4" FontSize="10.5" FontWeight="Bold" Foreground="#7DD3FC"
+                                            ToolTip.Tip="Follow the Windows system language"/>
                                 </Grid>
-                            </Grid>
-                        </StackPanel>
+                            </StackPanel>
+                        </Border>
 
-                        <!-- AURA & SFX TAB -->
-                        <StackPanel Spacing="8" IsVisible="{Binding IsGearAuraTab}">
-                            <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="10,8">
-                                <StackPanel Spacing="6">
-                                    <TextBlock Text="MARIO SFX &amp; MOUSE AURA" Classes="label-caps" FontSize="9.5"/>
-                                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
-                                        <CheckBox Grid.Column="0" Content="Mario SFX" IsChecked="{Binding MarioSoundEnabled, Mode=TwoWay}" FontSize="11"/>
-                                        <CheckBox Grid.Column="1" Content="Hover Coin" IsChecked="{Binding MarioHoverCoinEnabled, Mode=TwoWay}" FontSize="11"/>
-                                        <CheckBox Grid.Column="2" Content="Mouse Aura" IsChecked="{Binding MouseFollowAuraEnabled, Mode=TwoWay}" FontSize="11"/>
-                                    </Grid>
-                                    <ComboBox ItemsSource="{Binding MarioSoundPackOptions}" SelectedIndex="{Binding MarioSoundPackIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11"/>
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                        <TextBlock Grid.Column="0" Text="Volume" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                                        <Slider Grid.Column="1" Minimum="0" Maximum="1.0" Value="{Binding MarioSoundVolume, Mode=TwoWay}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding MarioSoundVolumeText}" FontSize="10.5" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center"/>
-                                    </Grid>
-                                    <WrapPanel Orientation="Horizontal">
-                                        <Button Content="Coin" Command="{Binding PlayMarioSampleCommand}" CommandParameter="coin" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,5,2"/>
-                                        <Button Content="Power-Up" Command="{Binding PlayMarioSampleCommand}" CommandParameter="powerup" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,5,2"/>
-                                        <Button Content="1-Up" Command="{Binding PlayMarioSampleCommand}" CommandParameter="1up" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,5,2"/>
-                                        <Button Content="Pipe" Command="{Binding PlayMarioSampleCommand}" CommandParameter="pipe" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,5,2"/>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="10,8">
-                                <StackPanel Spacing="6">
-                                    <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
-                                        <TextBlock Grid.Column="0" Text="{Binding Loc.EdgeAuraLabel}" FontSize="11" FontWeight="Bold" Foreground="#E8F0FF" VerticalAlignment="Center"/>
-                                        <ComboBox Grid.Column="1" ItemsSource="{Binding NeonFrameStyles}" SelectedItem="{Binding NeonFrameStyle, Mode=TwoWay}" FontSize="10.5" HorizontalAlignment="Stretch"/>
-                                    </Grid>
-                                    <WrapPanel Orientation="Horizontal">
-                                        <Button Content="Light Blue" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="LightBlue" Classes="ghost" BorderBrush="#38BDF8" Foreground="#E0F2FE" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
-                                        <Button Content="Neon RGB" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="NeonRGB" Classes="ghost" BorderBrush="#A855F7" Foreground="#F3E8FF" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
-                                        <Button Content="Violet" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#8B5CF6" Classes="ghost" BorderBrush="#8B5CF6" Foreground="#EDE9FE" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
-                                        <Button Content="Emerald" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#10B981" Classes="ghost" BorderBrush="#10B981" Foreground="#D1FAE5" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
-                                        <Button Content="Gold" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#F59E0B" Classes="ghost" BorderBrush="#F59E0B" Foreground="#FEF3C7" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
-                                        <Button Content="Crimson" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#EF4444" Classes="ghost" BorderBrush="#EF4444" Foreground="#FEE2E2" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
-                                    </WrapPanel>
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                        <TextBlock Grid.Column="0" Text="{Binding Loc.LineSpeedLabel}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                                        <Slider Grid.Column="1" Minimum="0" Maximum="0.80" Value="{Binding NeonFrameSpeed, Mode=TwoWay}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding NeonFrameSpeedText}" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
+                        <!-- Appearance: edge aura style + 6 colour dots -->
+                        <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="APPEARANCE" Classes="label-caps" FontSize="9.5"/>
+                                <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0" Text="{Binding Loc.EdgeAuraLabel}" FontSize="11" FontWeight="Bold" Foreground="#E8F0FF" VerticalAlignment="Center"/>
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding NeonFrameStyles}" SelectedItem="{Binding NeonFrameStyle, Mode=TwoWay}" FontSize="10.5" HorizontalAlignment="Stretch"/>
+                                </Grid>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Content="Light Blue" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="LightBlue" Classes="ghost" BorderBrush="#38BDF8" Foreground="#E0F2FE" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
+                                    <Button Content="Neon RGB" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="NeonRGB" Classes="ghost" BorderBrush="#A855F7" Foreground="#F3E8FF" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
+                                    <Button Content="Violet" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#8B5CF6" Classes="ghost" BorderBrush="#8B5CF6" Foreground="#EDE9FE" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
+                                    <Button Content="Emerald" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#10B981" Classes="ghost" BorderBrush="#10B981" Foreground="#D1FAE5" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
+                                    <Button Content="Gold" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#F59E0B" Classes="ghost" BorderBrush="#F59E0B" Foreground="#FEF3C7" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
+                                    <Button Content="Crimson" Command="{Binding ApplyBorderColorPresetCommand}" CommandParameter="#EF4444" Classes="ghost" BorderBrush="#EF4444" Foreground="#FEE2E2" Padding="7,3" FontSize="9.5" Margin="0,0,4,3"/>
+                                </WrapPanel>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0" Text="{Binding Loc.LineSpeedLabel}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="0.80" Value="{Binding NeonFrameSpeed, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding NeonFrameSpeedText}" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                                </Grid>
+                                <WrapPanel Orientation="Horizontal">
+                                    <CheckBox Content="Mario SFX" IsChecked="{Binding MarioSoundEnabled, Mode=TwoWay}" FontSize="10.5" Margin="0,0,10,0"/>
+                                    <CheckBox Content="Mouse Aura" IsChecked="{Binding MouseFollowAuraEnabled, Mode=TwoWay}" FontSize="10.5"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
 
-                        <!-- LANGUAGE TAB -->
-                        <StackPanel Spacing="7" IsVisible="{Binding IsGearLanguageTab}">
-                            <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="10,8">
-                                <StackPanel Spacing="6">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                        <ComboBox x:Name="GearLanguageComboBox" Grid.Column="0" ItemsSource="{Binding SupportedLanguages}" SelectedItem="{Binding SelectedLanguageOption, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11" Padding="9,4">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate x:DataType="services:LanguageOption">
-                                                    <TextBlock Text="{Binding DisplayName}"/>
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                        <Button Grid.Column="1" Content="Auto" Command="{Binding UseSystemLanguageCommand}" Classes="ghost" Padding="9,4" FontSize="10.5" FontWeight="Bold" Foreground="#7DD3FC"/>
-                                    </Grid>
-                                    <WrapPanel Orientation="Horizontal">
-                                        <Button Content="English" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="en" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="Afrikaans" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="af" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="isiZulu" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="zu" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="Deutsch" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="de" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="Français" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="fr" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="Español" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="es" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="中文" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="zh-CN" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="日本語" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="ja" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="Português" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="pt" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="Nederlands" Command="{Binding SelectLanguageCodeCommand}" CommandParameter="nl" Classes="ghost" Padding="8,3" FontSize="10" Margin="0,0,4,3"/>
-                                        <Button Content="More languages in Settings →" Command="{Binding OpenFullSettingsFromGearCommand}" Classes="ghost" Padding="8,3" FontSize="10" Foreground="#7DD3FC" Margin="0,0,4,3"/>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-
-                        <!-- SYSTEM TAB -->
-                        <StackPanel Spacing="7" IsVisible="{Binding IsGearSystemTab}">
-                            <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="10,8">
-                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
+                        <!-- Toggles: 4 most used -->
+                        <Border Background="#071122" BorderBrush="#1E3860" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="SYSTEM" Classes="label-caps" FontSize="9.5"/>
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                     <CheckBox Grid.Row="0" Grid.Column="0" Content="{Binding Loc.SafetyGuardLabel}" IsChecked="{Binding SafetyGuardEnabled, Mode=TwoWay}" FontSize="11"/>
-                                    <CheckBox Grid.Row="0" Grid.Column="1" Content="AEDi Autopilot" IsChecked="{Binding AutopilotEnabled, Mode=TwoWay}" FontSize="11"/>
-                                    <CheckBox Grid.Row="1" Grid.Column="0" Content="{Binding Loc.AutoProfilesLabel}" IsChecked="{Binding AutoProfilesEnabled, Mode=TwoWay}" FontSize="11"/>
-                                    <CheckBox Grid.Row="1" Grid.Column="1" Content="{Binding Loc.GlobalRgbLabel}" IsChecked="{Binding RgbControl.GlobalAnyBoardSyncEnabled, Mode=TwoWay}" FontSize="11"/>
-                                    <CheckBox Grid.Row="2" Grid.Column="0" Content="{Binding Loc.CloseToTrayLabel}" IsChecked="{Binding CloseToTray, Mode=TwoWay}" FontSize="11"/>
-                                    <CheckBox Grid.Row="2" Grid.Column="1" Content="{Binding Loc.ToastAlertsLabel}" IsChecked="{Binding ToastNotificationsEnabled, Mode=TwoWay}" FontSize="11"/>
+                                    <CheckBox Grid.Row="0" Grid.Column="1" Content="Autopilot" IsChecked="{Binding AutopilotEnabled, Mode=TwoWay}" FontSize="11"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="0" Content="{Binding Loc.CloseToTrayLabel}" IsChecked="{Binding CloseToTray, Mode=TwoWay}" FontSize="11"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="1" Content="{Binding Loc.ToastAlertsLabel}" IsChecked="{Binding ToastNotificationsEnabled, Mode=TwoWay}" FontSize="11"/>
                                 </Grid>
-                            </Border>
-                        </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- One clean footer line -->
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="FANZi IO-nity · Ionity Global (Pty) Ltd" FontSize="9.5" Foreground="#5A7899" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    <Button Grid.Column="1" Content="{Binding Loc.SaveVaultLabel}" Command="{Binding SaveLocalProfileVaultCommand}" Classes="ghost" Padding="9,4" FontSize="10"/>
-                    <Button Grid.Column="2" Content="{Binding Loc.AllSettingsButton}" Command="{Binding OpenFullSettingsFromGearCommand}" Classes="primary" Padding="11,4" FontSize="10.5" FontWeight="Bold"/>
+                <!-- One clean footer -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBlock Grid.Column="0" Text="Ionity Global (Pty) Ltd" FontSize="9.5" Foreground="#5A7899" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="All Settings" Command="{Binding OpenFullSettingsFromGearCommand}" Classes="primary" Padding="12,5" FontSize="10.5" FontWeight="Bold"/>
                 </Grid>
             </StackPanel>
         </Border>

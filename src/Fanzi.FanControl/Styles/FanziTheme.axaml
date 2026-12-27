@@ -289,6 +289,33 @@
         </ResourceDictionary>
     </Styles.Resources>
 
+    <!-- v15.4.6 TaxPilot-style carousel dot indicators (click a dot to jump to its slide) -->
+    <Style Selector="Button.carousel-dot">
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="8"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0,0,5,0"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Background" Value="#1B3157"/>
+        <Setter Property="BorderBrush" Value="#2B4C7E"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.2"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.carousel-dot.active">
+        <Setter Property="Background" Value="#38BDF8"/>
+        <Setter Property="BorderBrush" Value="#7DD3FC"/>
+    </Style>
+    <Style Selector="Button.carousel-dot:pointerover">
+        <Setter Property="Background" Value="#2B6BB8"/>
+    </Style>
+
     <!-- ═══ CARD STYLES ═══ -->
     <Style Selector="Border.card">
         <Setter Property="CornerRadius" Value="18"/>

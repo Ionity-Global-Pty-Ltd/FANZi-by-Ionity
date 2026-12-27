@@ -164,6 +164,9 @@ public sealed class ScreenshotTests
             scope.Vm.SelectedTabIndex = TabSettings;
             Capture(window, "settings.png", 1400, 960);
             AssertUpdatesCard(window, scope.Vm);
+            // v15.4.6: Startup / Overlay Studio / AiP / Watchman / Logs / About live behind the "Advanced settings" toggle.
+            scope.Vm.ToggleSettingsAdvancedCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
             window.FindControl<Border>("OverlayStudioCard")!.BringIntoView();
             Dispatcher.UIThread.RunJobs();
             Capture(window, "settings-overlay-studio.png", 1400, 960);
@@ -1504,6 +1507,86 @@ public sealed class ScreenshotTests
             cacheCombos[0].BringIntoView();
             Dispatcher.UIThread.RunJobs();
             Capture(window, "v153-cache-network-ports.png", 1400, 960);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>v15.4.6: the simplified UI renders - TaxPilot-style carousel dots, flat Gear panel, compact guard bar,
+    /// simplified Browser launcher + profiles, Auto-fix buttons, and the collapsed Settings "Advanced settings" toggle.</summary>
+    [RenderFact]
+    public void V15_4_6_Simplified_RendersCarouselGearBrowserAndSettings()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using var scope = CreateScope(SampleState.Normal);
+        var window = new MainWindow { DataContext = scope.Vm, Width = 1400, Height = 960 };
+        window.Show();
+        try
+        {
+            var vm = scope.Vm;
+            vm.SelectedTabIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+
+            // Carousel: 5 dots, active dot follows the slide, counter text.
+            var carousel = window.FindControl<Border>("SmartStudioCarouselCard")!;
+            carousel.BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            var dots = carousel.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("carousel-dot")).ToList();
+            Assert.Equal(5, dots.Count);
+            Assert.Single(dots, d => d.Classes.Contains("active"));
+            vm.SelectCarouselSlideCommand.Execute("3");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("4 / 5", vm.SmartCarouselCounterText);
+            Capture(window, "v1546-carousel-dots.png", 1400, 960);
+
+            // Gear: one flat panel (no tabs), has the language combo.
+            ScrollDashboardToEnd(window, toTop: true);
+            vm.ShowSettingsGearPopup = true;
+            Dispatcher.UIThread.RunJobs();
+            var gear = window.FindControl<Border>("QuickSettingsGearPanel")!;
+            Assert.True(gear.IsEffectivelyVisible);
+            Assert.NotNull(gear.GetVisualDescendants().OfType<ComboBox>().FirstOrDefault(c => c.Name == "GearLanguageComboBox"));
+            Capture(window, "v1546-gear.png", 1400, 960);
+            vm.ShowSettingsGearPopup = false;
+            Dispatcher.UIThread.RunJobs();
+
+            // Dashboard guard bar: secondary buttons hidden behind More… until opened.
+            vm.SelectedTabIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            var guard = window.FindControl<Border>("DashboardBoardGuardCard")!;
+            guard.BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(vm.IsBoardGuardMoreOpen);
+            vm.ToggleBoardGuardMoreCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsBoardGuardMoreOpen);
+            Capture(window, "v1546-guard-more.png", 1400, 960);
+            vm.ToggleBoardGuardMoreCommand.Execute(null);
+
+            // Browser tab: secondary launcher controls + folders + extensions start collapsed.
+            vm.SelectedTabIndex = MainWindowViewModel.BrowserTabIndex;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(vm.BrowserVm.IsBrowserLauncherMoreOpen);
+            Assert.False(vm.BrowserVm.IsBrowserExtensionsOpen);
+            Capture(window, "v1546-browser-simple.png", 1400, 960);
+            vm.BrowserVm.ToggleBrowserLauncherMoreCommand.Execute(null);
+            vm.BrowserVm.ToggleBrowserExtensionsCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.BrowserVm.IsBrowserLauncherMoreOpen);
+            Capture(window, "v1546-browser-more.png", 1400, 960);
+
+            // Settings drawer: Advanced settings collapsed by default, opens on toggle.
+            vm.SelectedTabIndex = MainWindowViewModel.SettingsTabIndex;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(vm.IsSettingsAdvancedOpen);
+            Capture(window, "v1546-settings-simple.png", 1400, 960);
+            vm.ToggleSettingsAdvancedCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsSettingsAdvancedOpen);
+            Assert.True(window.FindControl<Border>("OverlayStudioCard")!.IsEffectivelyVisible);
         }
         finally
         {
