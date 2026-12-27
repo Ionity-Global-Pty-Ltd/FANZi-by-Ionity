@@ -16,7 +16,7 @@ internal readonly record struct SensorMatchKey(string HardwareId, int Index, str
 public sealed class HardwareMonitorService : IHardwareMonitorService
 {
     private readonly object _syncRoot = new();
-    private readonly Computer? _computer;
+    private Computer? _computer;
     private readonly Dictionary<string, IControl> _controlMap = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
     private volatile bool _biosFanControl;
@@ -99,47 +99,60 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     private static bool IsBoardHeader(IHardware? hardware) =>
         hardware is not null && IsBoardHeader(hardware.HardwareType, hardware.Parent?.HardwareType);
 
+    private bool _opened;
+    private readonly object _openLock = new();
+
+    /// <summary>
+    /// v15.4.2 HARD TERMS GATE: the sensor driver is NOT opened in the constructor any more - FANZi must not touch
+    /// hardware before the Terms are accepted. <see cref="EnsureOpen"/> runs on the first snapshot (after the gate).
+    /// </summary>
     public HardwareMonitorService()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
+    }
 
-        var computer = new Computer
+    /// <summary>Opens the LibreHardwareMonitor driver once (idempotent, thread-safe). Called after the Terms gate.</summary>
+    public void EnsureOpen()
+    {
+        if (_opened || !OperatingSystem.IsWindows()) return;
+        lock (_openLock)
         {
-            IsCpuEnabled = true,
-            IsMotherboardEnabled = true,
-            IsControllerEnabled = true,
-            IsGpuEnabled = true,
-            IsMemoryEnabled = false,
-            // 4.7: drive temperatures (NVMe / SSD / HDD) for the System monitor. Memory (SPD) stays off: reading DIMM
-            // sensors goes over the same SMBus the RAM lighting uses.
-            IsStorageEnabled = true,
-            IsBatteryEnabled = true,
-            IsNetworkEnabled = true,
-            IsPsuEnabled = true,
-            IsPowerMonitorEnabled = true,
-        };
+            if (_opened) return;
+            var computer = new Computer
+            {
+                IsCpuEnabled = true,
+                IsMotherboardEnabled = true,
+                IsControllerEnabled = true,
+                IsGpuEnabled = true,
+                IsMemoryEnabled = false,
+                // 4.7: drive temperatures (NVMe / SSD / HDD) for the System monitor. Memory (SPD) stays off: reading DIMM
+                // sensors goes over the same SMBus the RAM lighting uses.
+                IsStorageEnabled = true,
+                IsBatteryEnabled = true,
+                IsNetworkEnabled = true,
+                IsPsuEnabled = true,
+                IsPowerMonitorEnabled = true,
+            };
 
-        try
-        {
-            computer.Open();
-            _computer = computer;
-            AppLog.Info("Hardware monitor opened (LibreHardwareMonitor).");
-        }
-        catch (Exception ex)
-        {
-            // A broken/blocked ring-0 driver must not take the whole app down.
-            InitializationError = $"Hardware monitor failed to start ({ex.GetType().Name}: {ex.Message}). " +
-                                  "Run FANZi as Administrator and check that no other tool is blocking the sensor driver.";
-            AppLog.Error("Hardware monitor failed to open", ex);
-            try { computer.Close(); } catch { }
+            try
+            {
+                computer.Open();
+                _computer = computer;
+                _opened = true;
+                AppLog.Info("Hardware monitor opened (LibreHardwareMonitor).");
+            }
+            catch (Exception ex)
+            {
+                // A broken/blocked ring-0 driver must not take the whole app down.
+                InitializationError = $"Hardware monitor failed to start ({ex.GetType().Name}: {ex.Message}). " +
+                                      "Run FANZi as Administrator and check that no other tool is blocking the sensor driver.";
+                AppLog.Error("Hardware monitor failed to open", ex);
+                try { computer.Close(); } catch { }
+            }
         }
     }
 
     /// <summary>Set when LibreHardwareMonitor could not be opened; null when sensors are available.</summary>
-    public string? InitializationError { get; }
+    public string? InitializationError { get; private set; }
 
     public void Dispose()
     {
@@ -168,6 +181,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     private HardwareSnapshot GetSnapshotCore(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        EnsureOpen(); // v15.4.2: lazy driver open after the Terms gate
 
         if (!OperatingSystem.IsWindows() || _computer is null)
         {
@@ -482,6 +496,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     public Task<SetFanControlResult> SetFanControlAsync(string channelId, double percent, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        EnsureOpen();
 
         return Task.Run(() =>
         {
@@ -552,6 +567,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     public Task<SetFanControlResult> RestoreAutomaticControlAsync(string channelId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        EnsureOpen();
 
         return Task.Run(() =>
         {
@@ -772,6 +788,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     /// </summary>
     public async Task<CoolingCycleResult> RunCoolingCycleAsync(TimeSpan duration, CancellationToken cancellationToken = default)
     {
+        EnsureOpen();
         var saved = new List<(string Id, IControl Control, bool WasSoftware, float Previous, string Name)>();
         lock (_syncRoot)
         {

@@ -389,11 +389,16 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     // ── Constructor ────────────────────────────────────��──────────────────────
 
     public MainWindowViewModel(IHardwareMonitorService hardwareMonitorService, IRgbService rgbService, ISettingsService settingsService)
-        : this(hardwareMonitorService, settingsService, new RgbControlViewModel(rgbService))
+        : this(hardwareMonitorService, settingsService, CreateLiveRgbControl(rgbService))
     {
-        // v15.4.0: defer the update checks + AEDi self-doctor until the Terms gate is accepted (StartRuntimeLoopsAsync).
+        // v15.4.0/v15.4.2: defer the update checks, AEDi self-doctor AND the RGB timer/OpenRGB auto-start until the
+        // Terms gate is accepted (StartRuntimeLoopsAsync) - nothing may run while FANZi is locked.
         _rgbServiceForGate = rgbService;
     }
+
+    /// <summary>v15.4.2: the live RGB view model WITHOUT background work; StartBackgroundWork is called after the Terms gate.</summary>
+    private static RgbControlViewModel CreateLiveRgbControl(IRgbService rgbService)
+        => new(rgbService, new OpenRgbServerManager(), utcClock: null, startBackgroundWork: false);
 
     private IRgbService? _rgbServiceForGate;
 
@@ -1302,8 +1307,17 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (_runtimeLoopsStarted) return Task.CompletedTask;
         _runtimeLoopsStarted = true;
-        // v15.4.0: background services only start after the Terms are accepted.
-        if (_rgbServiceForGate is not null) InitializeAedi(_rgbServiceForGate);
+        // v15.4.0/v15.4.2: background services only start after the Terms are accepted.
+        // Open the sensor driver now (it is opened lazily - never before the gate). Run on a thread-pool thread: the
+        // LibreHardwareMonitor driver start takes a few seconds and must not freeze the window.
+        if (_hardwareMonitorService is HardwareMonitorService hw)
+            _ = Task.Run(() => { try { hw.EnsureOpen(); } catch (Exception ex) { AppLog.Warn("Hardware monitor open failed", ex); } });
+        if (_rgbServiceForGate is not null)
+        {
+            InitializeAedi(_rgbServiceForGate);
+            // RGB frame timer + OpenRGB auto-start (deferred from the constructor so OpenRGB never boots while locked).
+            RgbControl.StartBackgroundWork();
+        }
         StartUpdateChecks();
         return RunRuntimeLoopsAsync();
     }
@@ -1604,7 +1618,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         // v15.4.0 HARD GATE: stamp + persist the acceptance FIRST (synchronously, on disk), then unlock and start
         // the runtime. If the app dies before the save lands, the gate comes back on next start - never the reverse.
         _appSettings.AcceptedTermsVersion = TermsGateService.Accept(AppVersion.Display);
-        try { _settingsService.SaveAsync(_appSettings, CancellationToken.None).GetAwaiter().GetResult(); }
+        // v15.4.2: save on a THREAD-POOL thread - calling SaveAsync().GetAwaiter().GetResult() on the UI thread
+        // captured the Avalonia synchronization context inside SaveAsync and DEADLOCKED the window (froze on Accept).
+        try { Task.Run(() => _settingsService.SaveAsync(_appSettings, CancellationToken.None)).GetAwaiter().GetResult(); }
         catch (Exception ex) { AppLog.Warn("Saving accepted Terms failed", ex); }
         ShowTermsGate = false;
         if (!_appSettings.HasCompletedVisualTour)

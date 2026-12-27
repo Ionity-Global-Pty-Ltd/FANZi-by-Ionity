@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.1-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.2-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,10 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.2 - Terms gate freeze fixed + nothing runs before acceptance
+
+- **Fixed the freeze on "Accept & Enter FANZi":** the acceptance save was awaited synchronously on the UI thread and deadlocked against the Avalonia synchronization context; it now runs on a thread-pool thread.
+- **Nothing activates before the Terms are accepted:** the LibreHardwareMonitor driver is opened lazily (no kernel driver before the gate) and the RGB frame timer + OpenRGB auto-start are deferred until the gate is passed (RgbControlViewModel.StartBackgroundWork).
 ### What's new in v15.4.1 - Tab segments dropdown, minimised dashboard stats, Energy Today fix, section backdrops, Folder-Tree empty states, cleaner Utilities
 
 - **Right-side pill is now a segments dropdown on every tab:** clicking the floating pill opens a list of every segment of the open tab (Tools studio sections, Network Traffic/Advisor/Radios, Care Analytics/Duplicates/Antivirus/NetGuard/Utilities, Power presets, AEDi modes, Cache scan/connections/DNS, fan modes, RGB apply/revert, email test, ...).

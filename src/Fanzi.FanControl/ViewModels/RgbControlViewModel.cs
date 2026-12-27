@@ -422,8 +422,20 @@ public sealed partial class RgbControlViewModel : ViewModelBase, IDisposable
         _timer.Elapsed += OnTimerTick;
         _timer.AutoReset = true;
         if (!startBackgroundWork) return;
-        _timer.Start();
+        StartBackgroundWork();
+    }
 
+    private bool _backgroundWorkStarted;
+
+    /// <summary>
+    /// v15.4.2: starts the RGB frame timer and the OpenRGB auto-start. Deferred until the Terms gate is accepted -
+    /// the live constructor is created with startBackgroundWork:false so OpenRGB never launches while FANZi is locked.
+    /// </summary>
+    public void StartBackgroundWork()
+    {
+        if (_backgroundWorkStarted) return;
+        _backgroundWorkStarted = true;
+        try { _timer.Start(); } catch { }
         // Auto-start OpenRGB server in the background and auto-connect.
         // No user action needed — server boots silently with FANZI.
         _ = AutoStartOpenRgbAsync();
