@@ -88,6 +88,10 @@ public sealed class ScreenshotTests
             var hoveredName = trayTab.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("tab-name"));
             Assert.True(hoveredName.IsEffectivelyVisible, $"tab name should appear on mouse over (pointerOver={trayTab.IsPointerOver}, bounds={trayTab.Bounds}, at={trayCentre}, nameVisible={hoveredName.IsVisible})");
             Assert.Equal("Fans", hoveredName.Text);
+            // v15.4.5: the hover tooltip is the plain tab name (no HeaderTemplate inside the popup -> no white box / broken image).
+            Assert.Equal("Fans", ToolTip.GetTip(trayTab) as string);
+            Assert.All(window.GetVisualDescendants().OfType<TabItem>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Header as string)),
+                t => Assert.Equal(t.Header as string, ToolTip.GetTip(t) as string));
             Capture(window, "tabs-hover.png", 1400, 960);
             window.MouseMove(new Point(2, 2));
             Dispatcher.UIThread.RunJobs();
@@ -449,8 +453,9 @@ public sealed class ScreenshotTests
         if (!OperatingSystem.IsWindows()) return;
 
         using var scope = CreateScope(SampleState.Hot);
-        // The first hot poll ran before any window existed, so its alert went to the tray tooltip.
-        Assert.Contains("⚠ CPU temperature high", scope.Vm.TrayTooltip);
+        // v15.4.5: the Watchman already raised its GPU alert on the first hot frame, so it owns the single tray-tooltip
+        // alert slot (the CPU temperature alert becomes a toast once the window shows, asserted below).
+        Assert.Contains("⚠ Watchman", scope.Vm.TrayTooltip);
         var window = new MainWindow { DataContext = scope.Vm, Width = 1400, Height = 960 };
         window.Show();
         try
@@ -468,15 +473,24 @@ public sealed class ScreenshotTests
             AssertHeroTextNotTrimmed(window);
             window.Width = 1400;
 
-            // The next poll over the threshold raises the real temperature toast (the first one, raised
-            // before this window existed, went to the tray and is rate-limited — reset that for the render).
+            // The next poll over the threshold raises the real temperature toast (the first one was raised
+            // before this window existed and rate-limited — reset that for the render).
             Assert.Null(scope.Vm.TrayAlert); // showing the window cleared the tray alert
+            scope.Vm.WatchmanEnabled = false; // the Watchman GPU alert would otherwise take the single toast card
+            scope.Vm.WatchmanLog.Clear();
             scope.Vm.Alerts.Limiter.Reset();
             scope.Vm.RefreshCommand.Execute(null);
             PumpUntil(() => window.GetVisualDescendants().OfType<Avalonia.Controls.Notifications.NotificationCard>().Any(),
                 TimeSpan.FromSeconds(10), "temperature toast");
-            Capture(window, "toast-hot.png", 1400, 960);
+            // v15.4.5: the toast slides in over ~0.3 s; wait for it to settle inside the window, assert it, then take a
+            // short capture (a normal Capture settles for several seconds and the Warning toast expires after 8 s).
+            PumpUntil(() =>
+            {
+                var c = window.GetVisualDescendants().OfType<Avalonia.Controls.Notifications.NotificationCard>().FirstOrDefault();
+                return c is not null && c.TranslatePoint(default, window) is { } p && new Rect(0, 0, window.Width, window.Height).Contains(new Rect(p, c.Bounds.Size));
+            }, TimeSpan.FromSeconds(3), "temperature toast to settle inside the window");
             AssertToastDrawn(window, "CPU temperature high");
+            CaptureToast(window, "toast-hot.png", 1400, 960);
         }
         finally
         {
@@ -985,6 +999,9 @@ public sealed class ScreenshotTests
     private static void AssertKeyboardShortcuts(Window window, Scope scope)
     {
         var vm = scope.Vm;
+        // v15.4.5: the shortcut tab map covers all 16 main tabs (Settings is a side section; Browser..Models included).
+        Assert.Equal(16, vm.TabVisibility.Count);
+        Assert.Equal(vm.ShowModelsTab, vm.TabVisibility[MainWindowViewModel.ModelsTabIndex]);
         const Avalonia.Input.RawInputModifiers ctrl = Avalonia.Input.RawInputModifiers.Control;
         vm.SelectedTabIndex = TabDashboard;
         Dispatcher.UIThread.RunJobs();
@@ -1017,6 +1034,7 @@ public sealed class ScreenshotTests
         Assert.Equal(TabSensors, vm.SelectedTabIndex);
         Press(window, Avalonia.Input.Key.D9, ctrl);
         Assert.True(vm.IsSettingsOpen, "Ctrl+9 opens the Settings side section"); // v15.0.8: Settings is a side section, not a tab
+        Assert.NotEqual(MainWindowViewModel.SettingsTabIndex, vm.SelectedTabIndex); // stays on the last content tab
         Assert.True(window.FindControl<Border>("SettingsDrawer")!.IsEffectivelyVisible);
         Press(window, Avalonia.Input.Key.D1, ctrl);
         Assert.Equal(TabDashboard, vm.SelectedTabIndex);
@@ -1323,6 +1341,29 @@ public sealed class ScreenshotTests
     }
 
     /// <summary>Lets layout, bindings and the ~0.6 s gauge/brush transitions finish, then saves a frame.</summary>
+    /// <summary>v15.4.5: a short capture for transient overlays (toasts expire after a few seconds).</summary>
+    private static void CaptureToast(TopLevel topLevel, string fileName, int expectedWidth, int expectedHeight)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Thread.Sleep(16);
+        }
+        Dispatcher.UIThread.RunJobs();
+        var frame = topLevel.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        using (frame)
+        {
+            Assert.Equal(expectedWidth, frame!.PixelSize.Width);
+            Assert.Equal(expectedHeight, frame.PixelSize.Height);
+            string path = Path.Combine(ScreensDirectory, fileName);
+            frame.Save(path);
+            var info = new FileInfo(path);
+            Assert.True(info.Exists && info.Length > 2_000, $"{fileName} was not written (or is empty)");
+        }
+    }
+
     private static void Capture(TopLevel topLevel, string fileName, int expectedWidth, int expectedHeight)
     {
         for (int i = 0; i < 70; i++)

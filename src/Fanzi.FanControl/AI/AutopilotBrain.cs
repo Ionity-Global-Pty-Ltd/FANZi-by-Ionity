@@ -43,6 +43,7 @@ public readonly record struct AutopilotInputs(
 /// <param name="CurveName">Name of the built-in curve in use ("Silent", "Gaming", …).</param>
 /// <param name="CpuCurve">Curve the CPU fan follows (fed to <see cref="SmartFanCurveEngine"/>).</param>
 /// <param name="SystemFanPercent">Smoothed duty for the system / case fans.</param>
+/// <param name="GpuFanPercent">v15.4.5: duty for writable GPU fans - scaled up the moment a game is entered.</param>
 /// <param name="Headline">Short status, e.g. "Gaming — Cyberpunk2077".</param>
 /// <param name="Reason">One sentence on why.</param>
 public sealed record AutopilotDecision(
@@ -50,6 +51,7 @@ public sealed record AutopilotDecision(
     string CurveName,
     List<FanCurvePoint> CpuCurve,
     double SystemFanPercent,
+    double GpuFanPercent,
     string Headline,
     string Reason);
 
@@ -91,6 +93,15 @@ public sealed class AutopilotBrain
     /// <summary>Case fans carry heat out, they do not sit on the die: they run at this share of the curve result.</summary>
     public const double SystemFanShare = 0.85;
 
+    /// <summary>v15.4.5: when a game is entered the GPU fans start at this duty (scaled up on the spot, not after the dwell).</summary>
+    public const double GameGpuFanFloorPercent = 60;
+
+    /// <summary>v15.4.5: GPU-fan duty never drops below this (0 RPM / fan-stop hysteresis on many cards).</summary>
+    public const double MinGpuFanPercent = 30;
+
+    /// <summary>v15.4.5: true while a game is running (drives the instant GPU-fan scale-up).</summary>
+    private bool _inGame;
+
     private const double LoadEmaAlpha = 0.15;       // ≈ 12-sample window at 1 poll / s
     private const double RampUpPerSecond = 5.0;     // % per second
     private const double RampDownPerSecond = 2.0;
@@ -103,6 +114,7 @@ public sealed class AutopilotBrain
     private double _cpuLoadEma = double.NaN;
     private double _gpuLoadEma = double.NaN;
     private double _systemPercent = double.NaN;
+    private double _gpuPercent = double.NaN;
     private bool _started;
 
     public AutopilotGoal Goal { get; set; } = AutopilotGoal.Balanced;
@@ -124,12 +136,38 @@ public sealed class AutopilotBrain
 
         UpdateScene(input);
 
+        // v15.4.5: a game is entered -> the GPU fans scale up at once (the "Gaming" scene itself, without the 20 s
+        // dwell), so the card never sits at desktop fan speeds for the first seconds of a game.
+        bool gameOn = input.GameMode;
+        bool enteringGame = gameOn && !_inGame;
+        _inGame = gameOn;
+
         var (curveName, curve) = CurveFor(Goal, _scene);
         double target = SystemTarget(curve, input.CpuTempC, input.GpuTempC, _scene);
         // Protect is not eased in: full airflow on the same poll.
         _systemPercent = _scene == AutopilotScene.Protect ? 100 : Slew(_systemPercent, target, dt);
 
-        return new AutopilotDecision(_scene, curveName, curve, _systemPercent,
+        double gpuTarget = GpuFanTarget(curve, input.GpuTempC, _scene);
+        double gpuDuty;
+        if (_scene == AutopilotScene.Protect) gpuDuty = 100;
+        else if (gameOn)
+        {
+            // Game running: the GPU fan scales up straight away and then ramps with the GPU temperature.
+            double gameCurveDuty = GpuFanTarget(CurveFor(Goal, AutopilotScene.Gaming).Curve, input.GpuTempC, AutopilotScene.Gaming);
+            double gameTarget = Math.Max(gameCurveDuty, GameGpuFanFloorPercent);
+            gpuDuty = enteringGame ? gameTarget : Slew(_gpuPercent, gameTarget, dt);
+            if (enteringGame && gpuDuty < GameGpuFanFloorPercent) gpuDuty = GameGpuFanFloorPercent;
+        }
+        else if (_scene == AutopilotScene.Gaming)
+        {
+            // Still inside the scene-dwell window after the game closed: hold the live GPU duty.
+            gpuDuty = double.IsNaN(_gpuPercent) ? Math.Max(gpuTarget, GameGpuFanFloorPercent) : _gpuPercent;
+        }
+        else
+            gpuDuty = Slew(_gpuPercent, gpuTarget, dt);
+        _gpuPercent = gpuDuty;
+
+        return new AutopilotDecision(_scene, curveName, curve, _systemPercent, _gpuPercent,
             Headline(_scene, input.GameName), Reason(_scene, curveName, input));
     }
 
@@ -137,7 +175,8 @@ public sealed class AutopilotBrain
     {
         _scene = _candidate = AutopilotScene.Everyday;
         _candidateSince = _lastTick = DateTime.MinValue;
-        _cpuLoadEma = _gpuLoadEma = _systemPercent = double.NaN;
+        _cpuLoadEma = _gpuLoadEma = _systemPercent = _gpuPercent = double.NaN;
+        _inGame = false;
         _started = false;
     }
 
@@ -251,6 +290,22 @@ public sealed class AutopilotBrain
         double duty = FanCurveMath.Interpolate(points, heat);
         if (!double.IsFinite(duty)) return 50;
         return Math.Clamp(duty * SystemFanShare, MinSystemFanPercent, 100);
+    }
+
+    /// <summary>
+    /// v15.4.5: unsmoothed GPU-fan duty from the GPU temperature on the scene's curve. Protect = 100 %. A game
+    /// scene adds the GPU fan ramp (see <see cref="GameGpuFanFloorPercent"/>) so the card's own fans spin up when
+    /// a game starts, whatever the goal.
+    /// </summary>
+    internal static double GpuFanTarget(List<FanCurvePoint> curve, double? gpuTempC, AutopilotScene scene)
+    {
+        if (scene == AutopilotScene.Protect) return 100;
+        double heat = gpuTempC is double g && double.IsFinite(g) ? g : 40; // no reading: a safe low-middle
+        var points = curve.OrderBy(p => p.TemperatureC).Select(p => new CurvePoint(p.TemperatureC, p.FanPercent)).ToList();
+        double duty = FanCurveMath.Interpolate(points, heat);
+        if (!double.IsFinite(duty)) duty = 50;
+        if (scene == AutopilotScene.Gaming) duty = Math.Max(duty, GameGpuFanFloorPercent);
+        return Math.Clamp(duty, MinGpuFanPercent, 100);
     }
 
     private static double Slew(double current, double target, double dt)

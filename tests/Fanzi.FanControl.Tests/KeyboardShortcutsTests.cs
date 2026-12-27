@@ -65,6 +65,15 @@ public sealed class KeyboardShortcutsTests
     }
 
     [Fact]
+    public void V15_4_5_TabIndexFor_With16VisibleTabs_Ctrl9MapsToLastAnd1to8ToTheirPositions()
+    {
+        var all16 = Enumerable.Repeat(true, 16).ToArray();
+        Assert.Equal(0, KeyboardShortcuts.TabIndexFor(1, all16));
+        Assert.Equal(7, KeyboardShortcuts.TabIndexFor(8, all16));
+        Assert.Equal(15, KeyboardShortcuts.TabIndexFor(9, all16)); // last visible tab (Models)
+    }
+
+    [Fact]
     public void HelpEntries_ListEveryShortcut()
     {
         string keys = string.Join(" | ", KeyboardShortcuts.HelpEntries.Select(e => e.Keys));

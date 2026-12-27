@@ -203,15 +203,21 @@ public partial class MainWindowViewModel
         if (_coolingEmergency) return; // 4.7: the cooling guard holds the fans at full speed
         var followers = FanChannels
             .Where(c => !c.IsPump && c.CanControl
-                        && (c.Role == CoolingRole.SystemFan || c.Role == CoolingRole.CpuFan)
+                        && (c.Role == CoolingRole.SystemFan || c.Role == CoolingRole.CpuFan || c.Role == CoolingRole.GpuFan)
                         && !string.Equals(c.Id, _cpuFanChannelId, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         foreach (var channel in followers)
         {
-            // An extra CPU header (CPU_OPT, second tower fan) follows the CPU fan; case fans follow the system duty.
-            double target = channel.Role == CoolingRole.CpuFan && cpuFanPercent is double cpu ? cpu : decision.SystemFanPercent;
-            target = Math.Clamp(Math.Round(target), AutopilotBrain.MinSystemFanPercent, 100);
+            // An extra CPU header (CPU_OPT, second tower fan) follows the CPU fan; GPU fans scale up with the game
+            // GPU fan duty (v15.4.5); case fans follow the system duty.
+            double target = channel.Role switch
+            {
+                CoolingRole.CpuFan when cpuFanPercent is double cpu => cpu,
+                CoolingRole.GpuFan => decision.GpuFanPercent,
+                _ => decision.SystemFanPercent,
+            };
+            target = Math.Clamp(Math.Round(target), channel.Role == CoolingRole.GpuFan ? AutopilotBrain.MinGpuFanPercent : AutopilotBrain.MinSystemFanPercent, 100);
 
             if (_autopilotApplied.TryGetValue(channel.Id, out double last) && Math.Abs(target - last) < AutopilotWriteStepPercent)
                 continue;
@@ -243,8 +249,9 @@ public partial class MainWindowViewModel
             _ => $"Driving {driven} fans",
         };
         string cpuText = drivesCpu && cpuFanPercent is double cp ? $" · CPU fan {cp:F0}%" : "";
-        string sysText = followers.Count > 0 ? $" · system {decision.SystemFanPercent:F0}%" : "";
-        AutopilotDetail = $"{doing}{cpuText}{sysText}. {decision.Reason}";
+        string gpuText = followers.Any(c => c.Role == CoolingRole.GpuFan) ? $" · GPU {decision.GpuFanPercent:F0}%" : "";
+        string sysText = followers.Any(c => c.Role == CoolingRole.SystemFan) ? $" · system {decision.SystemFanPercent:F0}%" : "";
+        AutopilotDetail = $"{doing}{cpuText}{gpuText}{sysText}. {decision.Reason}";
 
         if (biosLocked > 0)
         {

@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.4-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.5-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,13 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.5 - game GPU fan scale-up, tooltip fix, Terms gate + shortcuts
+
+- **Game GPU fan scale-up:** when a game is entered AEDi Autopilot scales the GPU fans up **at once** (60 % floor, then the Gaming curve on GPU temperature) on top of the CPU/case fans - whatever the goal. Writable GPU-fan channels are driven while the game runs and handed back on Autopilot off; pumps are never touched.
+- **Tooltip fix ("a border and nothing"):** tab hover tooltips are now the plain tab name in a dark glass pill - the old header-template tooltip (which broke with a white box + broken-image glyph) is gone.
+- **Ctrl+9 opens Settings again:** the shortcut tab map now covers all 16 tabs (Browser / Care / Cache / Models were missing), so Ctrl+9 returns to the Settings side section.
+- **Never an empty dropdown:** the right-side segments dropdown always has at least one action.
+- **Tests:** game GPU fan scaling (4 tests) + hot-state toast render test stabilised.
 ### What's new in v15.4.4 - Google sub-profile dropdown, small Autopilot dial on the dashboard, per-tab segment dropdown verified
 
 - **Google sub-profile dropdown:** the Google account card in Settings now lists your saved Google **sub-profiles** (anzi_sub_<name>.json in your private Drive appDataFolder) in a dropdown, with **Save** (save current profiles + Autopilot settings under a name), **Load selected**, **Refresh** and **Delete**. The list refreshes after sign-in and clears on sign-out.

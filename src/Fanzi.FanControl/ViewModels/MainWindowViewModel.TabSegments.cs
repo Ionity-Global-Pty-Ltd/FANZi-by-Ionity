@@ -153,5 +153,8 @@ public partial class MainWindowViewModel
                 Add("Scan models", "Measure the local AI model folders", ModelsVm.ScanCachesCommand);
                 break;
         }
+        // v15.4.5: the dropdown is never an empty bordered box - always has at least the refresh action.
+        if (TabSegments.Count == 0)
+            Add("Refresh", "Read all sensors now (F5)", RefreshCommand);
     }
 }

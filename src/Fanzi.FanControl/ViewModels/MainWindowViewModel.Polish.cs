@@ -70,13 +70,13 @@ public partial class MainWindowViewModel
 
     /// <summary>
     /// Visibility of each main tab in order (Dashboard, Fans, Sensors, RGB, Tasks, Network, Power, Cleaner,
-    /// Tools, Bench, Alerts, Settings) — the optional modules can be hidden in Settings.
+    /// Tools, Bench, Alerts, Settings, Browser, Care, Cache, Models) — the optional modules can be hidden in Settings.
     /// </summary>
     internal IReadOnlyList<bool> TabVisibility => new[]
     {
         true, true, true, true,
         ShowTaskManagerTab, ShowNetworkManagerTab, ShowPowerMonitorTab, ShowSystemCleanerTab, ShowToolsTab, ShowBenchTab,
-        true, true, true, true, ShowModelsTab,
+        true, true, true, true, true, ShowModelsTab,
     };
 
     /// <summary>Runs a keyboard shortcut; false when it did nothing (e.g. Ctrl+7 with only six tabs visible).</summary>
@@ -87,6 +87,12 @@ public partial class MainWindowViewModel
         switch (command.Action)
         {
             case ShortcutAction.SwitchTab:
+                // v15.4.5: Ctrl+9 is always the Settings side section (browser convention; Settings is no longer a tab).
+                if (command.TabNumber == 9)
+                {
+                    SelectedTabIndex = SettingsTabIndex;
+                    return true;
+                }
                 if (KeyboardShortcuts.TabIndexFor(command.TabNumber, TabVisibility) is not int index) return false;
                 SelectedTabIndex = index;
                 return true;

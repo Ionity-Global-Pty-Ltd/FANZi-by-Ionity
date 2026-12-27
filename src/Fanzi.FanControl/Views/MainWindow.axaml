@@ -411,7 +411,7 @@
                 <TabControl SelectedIndex="{Binding SelectedTabIndex}">
 
                     <!-- ══ TAB: DASHBOARD ═══════════════════════════ -->
-                    <TabItem Classes="grp-monitor grp-start" Header="{Binding Loc.TabDashboard, FallbackValue=Dashboard}"
+                    <TabItem Classes="grp-monitor grp-start" Header="{Binding Loc.TabDashboard, FallbackValue=Dashboard}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-dashboard.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-dashboard.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -1531,7 +1531,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: FAN CONTROL ═══════════════════════ -->
-                    <TabItem Classes="grp-monitor" Header="{Binding Loc.TabFans, FallbackValue=Fans}"
+                    <TabItem Classes="grp-monitor" Header="{Binding Loc.TabFans, FallbackValue=Fans}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-fans.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-fans.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -1994,7 +1994,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: SENSORS ═══════════════════════════ -->
-                    <TabItem Classes="grp-monitor" Header="{Binding Loc.TabSensors, FallbackValue=Sensors}"
+                    <TabItem Classes="grp-monitor" Header="{Binding Loc.TabSensors, FallbackValue=Sensors}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-sensors.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-sensors.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2178,7 +2178,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: RGB ════════════════════════════════ -->
-                    <TabItem Classes="grp-control grp-start" Header="{Binding Loc.TabRgb, FallbackValue=RGB}"
+                    <TabItem Classes="grp-control grp-start" Header="{Binding Loc.TabRgb, FallbackValue=RGB}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-rgb.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-rgb.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2191,7 +2191,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: TASK MANAGER ══════════════════════ -->
-                    <TabItem Classes="grp-tools grp-start" Header="{Binding Loc.TabTasks, FallbackValue=Tasks}" IsVisible="{Binding ShowTaskManagerTab}"
+                    <TabItem Classes="grp-tools grp-start" Header="{Binding Loc.TabTasks, FallbackValue=Tasks}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" IsVisible="{Binding ShowTaskManagerTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-tasks.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-tasks.png" Stretch="UniformToFill" Opacity="0.58" IsHitTestVisible="False"/>
@@ -2204,7 +2204,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: NETWORK MANAGER ═══════════════════ -->
-                    <TabItem Classes="grp-tools" Header="{Binding Loc.TabNetwork, FallbackValue=Network}" IsVisible="{Binding ShowNetworkManagerTab}"
+                    <TabItem Classes="grp-tools" Header="{Binding Loc.TabNetwork, FallbackValue=Network}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" IsVisible="{Binding ShowNetworkManagerTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-network.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-network.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2217,7 +2217,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: POWER MONITOR ═════════════════════ -->
-                    <TabItem Classes="grp-control" Header="{Binding Loc.TabPower, FallbackValue=Power}" IsVisible="{Binding ShowPowerMonitorTab}"
+                    <TabItem Classes="grp-control" Header="{Binding Loc.TabPower, FallbackValue=Power}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" IsVisible="{Binding ShowPowerMonitorTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-power.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-power.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2230,7 +2230,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: SYSTEM CLEANER ════════════════════ -->
-                    <TabItem Classes="grp-tools" Header="{Binding Loc.TabCleaner, FallbackValue=Cleaner}" IsVisible="{Binding ShowSystemCleanerTab}"
+                    <TabItem Classes="grp-tools" Header="{Binding Loc.TabCleaner, FallbackValue=Cleaner}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" IsVisible="{Binding ShowSystemCleanerTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-cleaner.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-cleaner.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2243,7 +2243,7 @@
                     </TabItem>
 
                     <!-- v4.1.0 TAB: TOOLS (disk optimiser, drive health, repair, network / quick fixes, power & gaming) -->
-                    <TabItem Classes="grp-tools" Header="{Binding Loc.TabTools, FallbackValue=Tools}" IsVisible="{Binding ShowToolsTab}"
+                    <TabItem Classes="grp-tools" Header="{Binding Loc.TabTools, FallbackValue=Tools}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" IsVisible="{Binding ShowToolsTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-tools.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-tools.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2256,7 +2256,7 @@
                     </TabItem>
 
                     <!-- 4.3 TAB: THERMAL BENCH (repeatable all-core cooling benchmark with a score) -->
-                    <TabItem Classes="grp-monitor" Header="{Binding Loc.TabBench, FallbackValue=Bench}" IsVisible="{Binding ShowBenchTab}"
+                    <TabItem Classes="grp-monitor" Header="{Binding Loc.TabBench, FallbackValue=Bench}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" IsVisible="{Binding ShowBenchTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-bench.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-bench.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2269,7 +2269,7 @@
                     </TabItem>
 
                     <!-- ══ TAB: NOTIFICATIONS ═════════════════════ -->
-                    <TabItem Classes="grp-system grp-start" Header="{Binding Loc.TabAlerts, FallbackValue=Alerts}"
+                    <TabItem Classes="grp-system grp-start" Header="{Binding Loc.TabAlerts, FallbackValue=Alerts}" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-alerts.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-alerts.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2393,10 +2393,10 @@
                         </Panel>
                     </TabItem>
                     <!-- v15.0.8: Settings moved into the slide-out side section; this hidden placeholder keeps Browser=12 and Care=13 stable -->
-                    <TabItem IsVisible="False" Header="" />
+                    <TabItem IsVisible="False" Header="" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" />
 
                     <!-- ══ TAB: BROWSER & NETWORK CARE (v13.0) ══════ -->
-                    <TabItem Header="Browser" Classes="grp-system" IsVisible="{Binding ShowBrowserTab}"
+                    <TabItem Header="Browser" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" Classes="grp-system" IsVisible="{Binding ShowBrowserTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-network.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-network.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2409,7 +2409,7 @@
                     </TabItem>
 
                     <!-- TAB: DUPLICATES & SECURITY (v15.0.8) -->
-                    <TabItem Header="Care" Classes="grp-system" IsVisible="{Binding ShowCareTab}"
+                    <TabItem Header="Care" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" Classes="grp-system" IsVisible="{Binding ShowCareTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-cleaner.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-cleaner.png" Stretch="UniformToFill" Opacity="0.56" IsHitTestVisible="False"/>
@@ -2421,7 +2421,7 @@
                     </TabItem>
 
                     <!-- TAB: CACHE X-RAY (v15.1.0) -->
-                    <TabItem Header="Cache" Classes="grp-system" IsVisible="{Binding ShowCacheTab}"
+                    <TabItem Header="Cache" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" Classes="grp-system" IsVisible="{Binding ShowCacheTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-tools.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-tools.png" Stretch="UniformToFill" Opacity="0.45" IsHitTestVisible="False"/>
@@ -2432,7 +2432,7 @@
                         </Panel>
                     </TabItem>
                     <!-- TAB: AI MODELS (v15.4.0) - local AI/ML model folders moved out of Cache X-Ray so clearing cookies/caches can never touch them -->
-                    <TabItem Header="Models" Classes="grp-system" IsVisible="{Binding ShowModelsTab}"
+                    <TabItem Header="Models" ToolTip.Tip="{Binding Header, RelativeSource={RelativeSource Self}}" Classes="grp-system" IsVisible="{Binding ShowModelsTab}"
                              controls:TabIcon.Image="/Assets/Icons/ionity-aedi.png">
                         <Panel ClipToBounds="True">
                             <Image Source="/Assets/Backdrops/backdrop-tools.png" Stretch="UniformToFill" Opacity="0.45" IsHitTestVisible="False"/>

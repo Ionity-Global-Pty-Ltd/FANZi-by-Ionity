@@ -375,6 +375,54 @@ public sealed class V46AutopilotBrainTests
         brain.Reset();
         Assert.Equal(AutopilotScene.Idle, brain.Decide(In(Noon.AddSeconds(1))).Scene);
     }
+
+    [Fact]
+    public void V15_4_5_GameEntered_GpuFanScalesUpAtOnce()
+    {
+        // v15.4.5: a game is entered -> the GPU fan leaves desktop speed on the very first game poll (no 20 s dwell).
+        var brain = new AutopilotBrain();
+        double desktop = brain.Decide(In(Noon, cpu: 45, gpu: 40)).GpuFanPercent;
+        Assert.True(desktop <= 40, $"desktop GPU fan should stay low, was {desktop:F0}%");
+
+        var game = brain.Decide(In(Noon.AddSeconds(1), cpu: 50, gpu: 58, game: true, name: "cs2"));
+        Assert.True(game.GpuFanPercent >= AutopilotBrain.GameGpuFanFloorPercent,
+            $"entering a game must scale the GPU fan to at least {AutopilotBrain.GameGpuFanFloorPercent}%, was {game.GpuFanPercent:F0}%");
+        Assert.True(game.GpuFanPercent > desktop);
+        Assert.Equal(AutopilotScene.Idle, game.Scene); // the scene itself still honours the dwell
+    }
+
+    [Fact]
+    public void V15_4_5_GameWithQuietGoal_StillScalesTheGpuFan()
+    {
+        var brain = new AutopilotBrain { Goal = AutopilotGoal.Quiet };
+        var game = brain.Decide(In(Noon, cpu: 48, gpu: 52, game: true, name: "cs2"));
+        Assert.True(game.GpuFanPercent >= AutopilotBrain.GameGpuFanFloorPercent);
+    }
+
+    [Fact]
+    public void V15_4_5_GameEnded_GpuFanReturnsToDesktopDuty()
+    {
+        var brain = new AutopilotBrain();
+        brain.Decide(In(Noon));
+        brain.Decide(In(Noon.AddSeconds(1), game: true, name: "cs2"));
+        var t = Noon.AddSeconds(2);
+        double duty = 100;
+        for (int i = 0; i < 120; i++)
+        {
+            t = t.AddSeconds(1);
+            duty = brain.Decide(In(t, cpu: 45, gpu: 40)).GpuFanPercent;
+        }
+        Assert.True(duty <= 45, $"after the game the GPU fan should settle low, was {duty:F0}%");
+    }
+
+    [Fact]
+    public void V15_4_5_GpuFanProtect_IsFullSpeed()
+    {
+        var brain = new AutopilotBrain();
+        var hot = brain.Decide(In(Noon, cpu: 95, gpu: 40, game: true));
+        Assert.Equal(AutopilotScene.Protect, hot.Scene);
+        Assert.Equal(100, hot.GpuFanPercent);
+    }
 }
 
 /// <summary>4.6: settings that used to be lost or could break loading.</summary>

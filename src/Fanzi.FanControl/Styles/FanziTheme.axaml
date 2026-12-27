@@ -279,6 +279,10 @@
             <Thickness x:Key="TabItemPadding">0</Thickness>
             <Thickness x:Key="TabViewItemHeaderPadding">0</Thickness>
             <Thickness x:Key="TabItemHeaderMargin">0</Thickness>
+            <!-- v15.4.5: dark glass tooltips everywhere (Fluent defaults are white) - fixes the white box / broken-image tooltip -->
+            <SolidColorBrush x:Key="ToolTipBackground" Color="#0C1A30"/>
+            <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#2B4C7E"/>
+            <SolidColorBrush x:Key="ToolTipForeground" Color="#EAF3FF"/>
             <conv:TemperatureToBrushConverter x:Key="TemperatureToBrush"/>
             <conv:TemperatureToGradientConverter x:Key="TemperatureToGradient"/>
             <conv:TemperatureToBoxShadowConverter x:Key="TemperatureToBoxShadow"/>
@@ -1382,8 +1386,9 @@
         <Setter Property="BorderBrush" Value="#2F5C9E"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="ZIndex" Value="0"/>
-        <!-- HeaderTemplate IS the hover tooltip: it shows the big tray icon + the tab name as a clean pill
-             (tooltip-tab-* styles below). The tab face itself is icon-only. -->
+        <!-- v15.4.5: HeaderTemplate is ONLY the tab face (big tray icon, name on hover). The tooltip is a plain text
+             ToolTip.Tip bound to Header on each TabItem - it never renders this template, so the old
+             broken-image / white box tooltip can't come back. -->
         <Setter Property="HeaderTemplate">
             <DataTemplate>
                 <StackPanel Classes="tab-header" Orientation="Horizontal" VerticalAlignment="Center" Spacing="9">
@@ -1482,29 +1487,9 @@
         <Setter Property="Background" Value="Transparent"/>
     </Style>
 
-    <!-- Hover tooltip: the header template rendered as a clean dark glass pill (big icon + tab name) -->
-    <Style Selector="ToolTip">
-        <Setter Property="CornerRadius" Value="10"/>
-        <Setter Property="Padding" Value="0"/>
-    </Style>
-    <Style Selector="ToolTip StackPanel.tab-header">
-        <Setter Property="Spacing" Value="9"/>
-    </Style>
-    <Style Selector="ToolTip Image.tab-icon-img">
-        <Setter Property="Width" Value="22"/>
-        <Setter Property="Height" Value="22"/>
-        <Setter Property="Opacity" Value="1"/>
-    </Style>
-    <Style Selector="ToolTip PathIcon.tab-icon">
-        <Setter Property="Width" Value="18"/>
-        <Setter Property="Height" Value="18"/>
-        <Setter Property="Opacity" Value="1"/>
-    </Style>
-    <Style Selector="ToolTip TextBlock.tab-name">
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Foreground" Value="#EAF3FF"/>
-    </Style>
+    <!-- v15.4.5: hover tooltip = the tab name only (set explicitly as ToolTip.Tip on every TabItem). A plain ToolTip string is
+         rendered by Fluent with the ToolTipBackground palette above - no HeaderTemplate, so the old white box with a
+         broken image (the TabItem-relative icon binding fails inside the tooltip popup) can never appear. -->
 
     <!-- v15.2.0 COMPACT TABS (window narrower than 1360 px): same round tray scaled down so all 14 stay on one row at 1100 px -->
     <Style Selector="Window.compact-tabs TabItem">
