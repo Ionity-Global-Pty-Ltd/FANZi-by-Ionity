@@ -853,6 +853,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 {
                     GoogleSyncStatus = $"Synced · {Profiles.Count} profile(s) backed up to your Google Drive";
                     UpdateGoogleAutoSyncText();
+                    // v15.4.4: sub-profile dropdown - list the saved Google sub-profiles right after sign-in.
+                    _ = RefreshGoogleSubProfilesAsync();
                 }
             }
             catch (OperationCanceledException) { }
@@ -869,6 +871,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         GoogleStatus = "Signed out";
         GoogleCardMessage = "";
         GoogleSyncStatus = "";
+        ResetGoogleSubProfiles(); // v15.4.4
         UpdateGoogleAutoSyncText();
     }
 

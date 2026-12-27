@@ -30,13 +30,37 @@ public partial class MainWindowViewModel
     private bool _suppressAutopilotSync;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FanCurveStatus), nameof(AutopilotSwitchLabel))]
+    [NotifyPropertyChangedFor(nameof(FanCurveStatus), nameof(AutopilotSwitchLabel), nameof(AutopilotDialValue), nameof(AutopilotDialValueText), nameof(AutopilotDialLabel), nameof(AutopilotGoalLabel))]
     private bool _autopilotEnabled;
 
     /// <summary>0 = Quiet, 1 = Balanced, 2 = Cool.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAutopilotQuiet), nameof(IsAutopilotBalanced), nameof(IsAutopilotCool))]
+    [NotifyPropertyChangedFor(nameof(IsAutopilotQuiet), nameof(IsAutopilotBalanced), nameof(IsAutopilotCool), nameof(AutopilotDialValue), nameof(AutopilotDialValueText), nameof(AutopilotDialLabel), nameof(AutopilotGoalLabel))]
     private int _autopilotGoalIndex = 1;
+
+    /// <summary>v15.4.4: small Autopilot dial on the dashboard - 0 when Off, otherwise the goal as an autocool "calmness"
+    /// arc: Quiet 100, Balanced 65, Cool 30 (ThermalGauge Scale=Load style colours).</summary>
+    public double AutopilotDialValue => AutopilotEnabled ? AutopilotGoalIndex switch { 0 => 100, 2 => 30, _ => 65 } : 0;
+
+    /// <summary>Centre readout: the goal word (Auto-Off when disabled).</summary>
+    public string AutopilotDialValueText => AutopilotEnabled ? AutopilotGoalLabel.ToUpperInvariant() : "OFF";
+
+    /// <summary>Dial caption label: "AUTOPILOT".</summary>
+    public string AutopilotDialLabel => "AUTOPILOT";
+
+    /// <summary>Goal name for the dropdown / dial: Quiet · Balanced · Cool.</summary>
+    public string AutopilotGoalLabel => AutopilotGoalIndex switch { 0 => "Quiet", 2 => "Cool", _ => "Balanced" };
+
+    /// <summary>v15.4.4: goal dropdown options for the compact Autopilot card.</summary>
+    public IReadOnlyList<string> AutopilotGoalOptions { get; } = new[] { "Quiet - noise first", "Balanced - quiet desk, firm load", "Cool - temperature first" };
+
+    /// <summary>Bound to the goal dropdown (SelectedIndex of AutopilotGoalOptions).</summary>
+    public int AutopilotGoalDropdownIndex
+    {
+        get => AutopilotGoalIndex;
+        set { if (value >= 0 && value <= 2) AutopilotGoalIndex = value; }
+    }
+
 
     [ObservableProperty] private bool _autopilotQuietHours = true;
 
@@ -105,6 +129,7 @@ public partial class MainWindowViewModel
     partial void OnAutopilotGoalIndexChanged(int value)
     {
         _autopilot.Goal = GoalFromIndex(value);
+        OnPropertyChanged(nameof(AutopilotGoalDropdownIndex)); // v15.4.4
         if (_suppressAutopilotSync) return;
         _appSettings.AutopilotGoal = _autopilot.Goal.ToString();
         _ = SaveSettingsAsync();

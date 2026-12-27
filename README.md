@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.3-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.4-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,11 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.4 - Google sub-profile dropdown, small Autopilot dial on the dashboard, per-tab segment dropdown verified
+
+- **Google sub-profile dropdown:** the Google account card in Settings now lists your saved Google **sub-profiles** (anzi_sub_<name>.json in your private Drive appDataFolder) in a dropdown, with **Save** (save current profiles + Autopilot settings under a name), **Load selected**, **Refresh** and **Delete**. The list refreshes after sign-in and clears on sign-out.
+- **Small Autopilot dial on the dashboard:** the Autopilot card is compact - a **74 px round dial** (Off 0 · Cool 30 · Balanced 65 · Quiet 100), headline + detail, a **goal dropdown** (Quiet / Balanced / Cool) instead of 3 segment buttons, the On/Off switch and the "Auto quiet hours 22:00-07:00" toggle. The small dial scales its readout font so "BALANCED" fits inside.
+- **Per-page segment dropdown:** the floating right-side pill on every tab drops down the full list of that page's segments (sections / presets / quick actions) - Dashboard, Fans, Sensors, RGB, Tasks, Network, Power, Cleaner, Tools (16 sections), Bench, Alerts (Google email), Settings, Browser, Care (5 sections), Cache X-Ray (scan / check connections / DNS read / flush), Models.
 ### What's new in v15.4.3 - Power tab: free CPU power slider removed (no overclocking) - safe CAP presets only
 
 - The free 50-100 % "CPU Max Power Cap" slider is **gone**. It now is a **CPU power CAP preset dropdown** (No cap - Windows default / 50 % / 60 % / 70 % / 80 % / 90 %) and is labelled "CAP only - never above the stock maximum (no overclocking)".

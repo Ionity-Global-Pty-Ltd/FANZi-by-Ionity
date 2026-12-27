@@ -286,6 +286,11 @@ public sealed class ScreenshotTests
             window.Width = window.MinWidth;
             Capture(window, "dashboard-autopilot-1100.png", 1100, 960);
             window.Width = 1400;
+            // v15.4.5: force the layout pass after the width change so card.Bounds reflect the 1400 px window
+            // (the compact Autopilot card no longer stretches the stale 1100 px measurement on its own).
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
 
             // 4.6 / v15.0.8: the AEDi side bar is tucked away (44 px rail) by default; expand opens it, collapse tucks it back.
             var sidebar = window.FindControl<Grid>("AediSidebar")!;

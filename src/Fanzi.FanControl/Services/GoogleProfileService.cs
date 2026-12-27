@@ -280,6 +280,26 @@ public sealed class GoogleProfileService : IDisposable
         }
     }
 
+    /// <summary>v15.4.4: deletes a file from the user's private Drive appDataFolder (Google sub-profile delete).</summary>
+    public async Task<bool> DeleteCloudFileAsync(string fileName, CancellationToken ct = default)
+    {
+        if (!IsLoggedIn) return false;
+        try
+        {
+            string? fileId = await FindFileAsync(fileName, ct);
+            if (fileId is null) { Status = $"{fileName} not found in Google Drive"; return false; }
+            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Delete, $"{DriveListEndpoint}/{fileId}"), ct);
+            if (response?.IsSuccessStatusCode == true) { Status = $"Deleted {fileName} from Google Drive"; return true; }
+            Status = $"Delete failed: {await DescribeErrorAsync(response, ct)}";
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Status = $"Delete error: {ex.Message}";
+            return false;
+        }
+    }
+
     public async Task<IReadOnlyList<string>> ListCloudProfilesAsync(CancellationToken ct = default)
     {
         if (!IsLoggedIn) return Array.Empty<string>();

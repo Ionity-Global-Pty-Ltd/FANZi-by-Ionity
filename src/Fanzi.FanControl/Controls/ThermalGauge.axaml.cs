@@ -172,11 +172,26 @@ public partial class ThermalGauge : UserControl
         PART_Glow.Margin = new Thickness(-thickness * 1.5);
         PART_Aura.Margin = new Thickness(-thickness * 0.9);
 
-        PART_ValueText.FontSize = Math.Max(10, size * 0.22);
-        PART_UnitText.FontSize = Math.Max(7, size * 0.085);
-        PART_UnitText.Margin = new Thickness(2, size * 0.04, 0, 0);
-        PART_LabelText.FontSize = Math.Max(8, size * 0.06);
-        PART_LabelText.MaxWidth = size - thickness * 4;
+        // v15.4.5: the small Autopilot dial (size < 90) shows a short readout (BALANCED / QUIET / COOL / OFF) that MUST fit
+        // inside the dial - scale the value font down relative to the inner radius so long words never clip.
+        if (size < 90)
+        {
+            PART_ValueText.FontSize = Math.Max(8, size * 0.125);
+            PART_UnitText.FontSize = Math.Max(6, size * 0.05);
+            PART_UnitText.Margin = new Thickness(1, size * 0.03, 0, 0);
+            PART_LabelText.FontSize = Math.Max(7, size * 0.08);
+            PART_LabelText.LetterSpacing = 0.6;
+            PART_LabelText.MaxWidth = Math.Max(20, size - thickness * 3);
+        }
+        else
+        {
+            PART_ValueText.FontSize = Math.Max(10, size * 0.22);
+            PART_UnitText.FontSize = Math.Max(7, size * 0.085);
+            PART_UnitText.Margin = new Thickness(2, size * 0.04, 0, 0);
+            PART_LabelText.FontSize = Math.Max(8, size * 0.06);
+            PART_LabelText.LetterSpacing = 2;
+            PART_LabelText.MaxWidth = size - thickness * 4;
+        }
 
         PART_DialFace.GaugeSize = size;
         PART_DialFace.GaugeThickness = thickness;

@@ -440,50 +440,48 @@
                                     <TextBlock Text="{Binding CpuTempWarningMessage}" Foreground="#FDE68A" FontSize="12" FontWeight="SemiBold"/>
                                 </Border>
 
-                                <!-- 4.6 AEDi Autopilot: one switch + one choice instead of profiles, curves and sliders -->
-                                <Border x:Name="AutopilotCard" Classes="card autopilot-card" Padding="14,9" ClipToBounds="True">
+                                <!-- v15.4.4 AEDi Autopilot: SMALL DIAL on the dashboard + compact automatic controls (goal dropdown, On/Off, auto quiet hours) -->
+                                <Border x:Name="AutopilotCard" Classes="card autopilot-card" Padding="10,7" ClipToBounds="True">
                                     <Panel>
-                                        <Image Source="/Assets/Icons/ionity-autopilot.png" Width="116" Height="116"
-                                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-24,180,-24"
-                                               Opacity="0.075" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                            <Border Grid.Column="0" CornerRadius="10" Background="#0A2419" BorderBrush="#1C6E4E" BorderThickness="1"
-                                                    Padding="9,5" VerticalAlignment="Center" BoxShadow="0 0 14 0 #2610B981">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <Image Source="/Assets/Icons/ionity-autopilot.png" Width="18" Height="18" VerticalAlignment="Center"
-                                                           RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                                    <TextBlock Text="{Binding Loc.AutopilotBadge}" FontSize="11" FontWeight="Black" LetterSpacing="1" Foreground="#34D399" VerticalAlignment="Center"/>
-                                                </StackPanel>
+                                        <Image Source="/Assets/Icons/ionity-autopilot.png" Width="96" Height="96"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-20,180,-20"
+                                               Opacity="0.06" IsHitTestVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                            <!-- v15.4.4: small Autopilot dial (Quiet 100 / Balanced 65 / Cool 30 / Off 0) -->
+                                            <Border x:Name="AutopilotDialHost" Grid.Column="0" CornerRadius="12" Background="#0A1626" BorderBrush="#1C3359" BorderThickness="1" Padding="4,2" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Autopilot dial: Off = 0 · Cool = 30 · Balanced = 65 · Quiet = 100. AEDi drives the CPU fan and system fans automatically; pumps stay untouched.">
+                                                <controls:ThermalGauge x:Name="AutopilotDial" Value="{Binding AutopilotDialValue}" ValueText="{Binding AutopilotDialValueText}"
+                                                                       Minimum="0" Maximum="100" Scale="Load" Size="74" Thickness="7"
+                                                                       Label="AUTO"/>
                                             </Border>
-                                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                            <TextBlock x:Name="AutopilotHeadlineText" Text="{Binding AutopilotHeadline}" Classes="h2"/>
-                                            <TextBlock x:Name="AutopilotDetailText" Text="{Binding AutopilotDetail}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
-                                            <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasAutopilotHint}" Margin="0,4,0,0">
-                                                <TextBlock x:Name="AutopilotHintText" Text="{Binding AutopilotHint}" Foreground="#FDE68A" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="520"/>
-                                                <Button x:Name="AutopilotUnlockButton" Content="Let Autopilot set them" Command="{Binding AutopilotUnlockBoardFansCommand}"
-                                                        IsVisible="{Binding AutopilotCanUnlockBoardFans}" Padding="10,4" FontSize="11"
-                                                        ToolTip.Tip="Turns 'Use BIOS fan settings' off (Fans tab) so FANZi may set the motherboard fan headers. Pumps stay protected. Switch it back on any time."/>
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Margin="2,0,0,0">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <Image Source="/Assets/Icons/ionity-autopilot.png" Width="15" Height="15" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                                    <TextBlock Text="{Binding Loc.AutopilotBadge}" FontSize="10" FontWeight="Black" LetterSpacing="1" Foreground="#34D399" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="AutopilotHeadlineText" Text="{Binding AutopilotHeadline}" FontSize="14" FontWeight="Black" Foreground="#E8F0FF" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBlock x:Name="AutopilotDetailText" Text="{Binding AutopilotDetail}" Classes="muted" FontSize="10.5" TextWrapping="Wrap"/>
+                                                <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasAutopilotHint}" Margin="0,3,0,0">
+                                                    <TextBlock x:Name="AutopilotHintText" Text="{Binding AutopilotHint}" Foreground="#FDE68A" FontSize="10.5" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="520"/>
+                                                    <Button x:Name="AutopilotUnlockButton" Content="Let Autopilot set them" Command="{Binding AutopilotUnlockBoardFansCommand}"
+                                                            IsVisible="{Binding AutopilotCanUnlockBoardFans}" Padding="10,4" FontSize="10.5"
+                                                            ToolTip.Tip="Turns 'Use BIOS fan settings' off (Fans tab) so FANZi may set the motherboard fan headers. Pumps stay protected. Switch it back on any time."/>
+                                                </StackPanel>
                                             </StackPanel>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                                                <Border CornerRadius="12" Background="#88060E1C" BorderBrush="#192B4A" BorderThickness="1" Padding="3">
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <RadioButton Classes="segment" GroupName="AutopilotGoal" Content="{Binding Loc.QuietLabel}" IsChecked="{Binding IsAutopilotQuiet}"
-                                                                     ToolTip.Tip="Noise first: fans stay low and ramp only when they have to" AutomationProperties.Name="Autopilot goal: quiet"/>
-                                                        <RadioButton Classes="segment" GroupName="AutopilotGoal" Content="{Binding Loc.BalancedLabel}" IsChecked="{Binding IsAutopilotBalanced}"
-                                                                     ToolTip.Tip="Quiet at the desk, firm cooling under load" AutomationProperties.Name="Autopilot goal: balanced"/>
-                                                        <RadioButton Classes="segment" GroupName="AutopilotGoal" Content="{Binding Loc.CoolLabel}" IsChecked="{Binding IsAutopilotCool}"
-                                                                     ToolTip.Tip="Temperature first: fans ramp early" AutomationProperties.Name="Autopilot goal: cool"/>
-                                                    </StackPanel>
-                                                </Border>
-                                                <ToggleSwitch x:Name="AutopilotSwitch" IsChecked="{Binding AutopilotEnabled}" VerticalAlignment="Center" Margin="4,0,0,0"
-                                                              OnContent="On" OffContent="Off" AutomationProperties.Name="AEDi Autopilot"
-                                                              ToolTip.Tip="AEDi sets the CPU fan and system fans for what the PC is doing. It never drives a pump, and it leaves BIOS-owned headers alone."/>
+                                            <!-- compact automatic controls: goal dropdown + On/Off + auto quiet hours -->
+                                            <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                    <ComboBox x:Name="AutopilotGoalCombo" ItemsSource="{Binding AutopilotGoalOptions}" SelectedIndex="{Binding AutopilotGoalDropdownIndex, Mode=TwoWay}"
+                                                              MinWidth="190" FontSize="10.5" Padding="8,3" VerticalAlignment="Center"
+                                                              ToolTip.Tip="Autopilot goal: Quiet (noise first) · Balanced (quiet desk, firm under load) · Cool (temperature first)"
+                                                              AutomationProperties.Name="Autopilot goal"/>
+                                                    <ToggleSwitch x:Name="AutopilotSwitch" IsChecked="{Binding AutopilotEnabled}" VerticalAlignment="Center"
+                                                                  OnContent="On" OffContent="Off" AutomationProperties.Name="AEDi Autopilot"
+                                                                  ToolTip.Tip="AEDi sets the CPU fan and system fans for what the PC is doing. It never drives a pump, and it leaves BIOS-owned headers alone."/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="AutopilotQuietHoursCheck" Content="Auto quiet hours 22:00 - 07:00" IsChecked="{Binding AutopilotQuietHours}" FontSize="10.5" HorizontalAlignment="Right"
+                                                          ToolTip.Tip="At night Autopilot uses the Silent curve automatically unless a game or heavy work is running"/>
                                             </StackPanel>
-                                            <CheckBox Content="Quiet hours 22:00 – 07:00" IsChecked="{Binding AutopilotQuietHours}" FontSize="11" HorizontalAlignment="Right"
-                                                      ToolTip.Tip="At night Autopilot uses the Silent curve unless a game or heavy work is running"/>
-                                        </StackPanel>
                                         </Grid>
                                     </Panel>
                                 </Border>
@@ -2718,6 +2716,29 @@
                                      v15.0.1: the "Auto-sync daily at 12:00 · last · next" line is no longer written on the card. -->
                                 <TextBlock Text="{Binding GoogleSyncStatus}" FontSize="9.5" Foreground="#688CB5" TextWrapping="Wrap"
                                            IsVisible="{Binding GoogleSyncStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <!-- v15.4.4: Google sub-profile dropdown - saved cloud profiles (fanzi_sub_<name>.json) in the user's Drive -->
+                                <StackPanel x:Name="GoogleSubProfilesPanel" Spacing="5">
+                                    <TextBlock Text="GOOGLE SUB-PROFILES" FontSize="9" FontWeight="Black" LetterSpacing="1.1" Foreground="#7A9EC6"/>
+                                    <ComboBox x:Name="GoogleSubProfileCombo" ItemsSource="{Binding GoogleSubProfiles}" SelectedIndex="{Binding SelectedGoogleSubProfileIndex, Mode=TwoWay}"
+                                              HorizontalAlignment="Stretch" FontSize="10.5" Padding="8,3" PlaceholderText="No saved sub-profiles yet"
+                                              ToolTip.Tip="Pick a saved Google sub-profile to load it. Sub-profiles are stored in your private Google Drive (appDataFolder)."/>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                        <TextBox Grid.Column="0" Text="{Binding NewGoogleSubProfileName, Mode=TwoWay}" FontSize="10.5" Padding="7,4" Background="#060C14" Foreground="#E8F0FF" BorderBrush="#142238" CornerRadius="7"
+                                                 Watermark="New sub-profile name (e.g. Gaming)" ToolTip.Tip="Name for a new Google sub-profile - saves the current profiles + Autopilot settings as fanzi_sub_&lt;name&gt;.json"/>
+                                        <Button Grid.Column="1" Content="Save" Command="{Binding SaveGoogleSubProfileCommand}" Classes="ghost" Padding="9,4" FontSize="10"
+                                                ToolTip.Tip="Save the current profiles as a named sub-profile to your Google Drive"/>
+                                    </Grid>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Content="Load selected" Command="{Binding LoadGoogleSubProfileCommand}" IsEnabled="{Binding CanLoadGoogleSubProfile}" Classes="primary" Padding="9,4" FontSize="10" FontWeight="Bold" Margin="0,0,5,0"
+                                                ToolTip.Tip="Load the picked sub-profile from Google Drive and apply it"/>
+                                        <Button Content="Refresh" Command="{Binding RefreshGoogleSubProfilesCommand}" Classes="ghost" Padding="9,4" FontSize="10" Margin="0,0,5,0"
+                                                ToolTip.Tip="Refresh the list of saved sub-profiles from Google Drive"/>
+                                        <Button Content="Delete" Command="{Binding DeleteGoogleSubProfileCommand}" IsEnabled="{Binding CanLoadGoogleSubProfile}" Classes="danger" Padding="9,4" FontSize="10"
+                                                ToolTip.Tip="Delete the picked sub-profile from Google Drive"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding GoogleSubProfileStatus}" FontSize="9.5" Foreground="#7EA3CC" TextWrapping="Wrap"
+                                               IsVisible="{Binding GoogleSubProfileStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </Border>
