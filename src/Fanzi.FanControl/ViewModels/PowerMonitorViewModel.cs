@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fanzi.FanControl.Services;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -123,17 +124,68 @@ public sealed partial class PowerMonitorViewModel : ViewModelBase, IDisposable
             : "Hibernation OFF · 0 GB used on C:";
     }
 
+    /// <summary>
+    /// v15.4.3: the free 50-100 % "CPU Max Power Cap" slider was removed (it could raise the CPU to 100 % = overclocking
+    /// territory). A cap preset dropdown replaces it: index 0 = no cap (Windows stock default), then 50-90 % caps only.
+    /// </summary>
+    public IReadOnlyList<string> CpuCapPresetLabels { get; } = new[]
+    {
+        "No cap - Windows default (stock)",
+        "Max cool - cap CPU at 50%",
+        "Eco - cap CPU at 60%",
+        "Quiet - cap CPU at 70%",
+        "Balanced - cap CPU at 80%",
+        "Performance - cap CPU at 90%",
+    };
+    public IReadOnlyList<int> CpuCapPresetPercents { get; } = new[] { 0, 50, 60, 70, 80, 90 };
+
+    [ObservableProperty] private int _selectedCpuCapPresetIndex;
+
+    partial void OnSelectedCpuCapPresetIndexChanged(int value)
+    {
+        if (_suppressCapPreset) return;
+        if (value < 0 || value >= CpuCapPresetPercents.Count) return;
+        int pct = CpuCapPresetPercents[value];
+        if (pct == 0)
+        {
+            // "No cap" = Windows stock default (100 % maximum processor state). Never above stock.
+            bool ok = PowerMonitorService.ClearCpuCap();
+            CpuMaxPowerPercent = 100;
+            EcoStatus = ok ? "CPU cap removed - back to the Windows stock maximum." : "Could not remove the CPU cap (Administrator required).";
+        }
+        else
+        {
+            int safe = PowerMonitorService.ClampCpuCap(pct);
+            bool ok = PowerMonitorService.SetCpuMaxPercent(safe);
+            CpuMaxPowerPercent = safe;
+            EcoStatus = ok
+                ? $"CPU capped at {safe}% (PROCTHROTTLEMAX) - lowers heat and watts immediately."
+                : "Could not apply the CPU cap (Administrator required).";
+        }
+        ShowPopup("CPU Cap", pct == 0 ? "No cap" : $"{pct}% max", EcoStatus);
+    }
+
+    private void ApplyCpuCap() => OnSelectedCpuCapPresetIndexChanged(SelectedCpuCapPresetIndex);
+
     private void ApplyPowerPreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset)) return;
         bool ok = PowerMonitorService.ApplyPowerPreset(preset);
-        if (preset == "UltraEco") { CpuMaxPowerPercent = 70; DisplayTimeoutMin = 5; SleepTimeoutMin = 15; HibernateTimeoutMin = 45; }
-        else if (preset is "Balanced" or "HighPerf" or "Ultimate") { CpuMaxPowerPercent = 100; }
+        if (preset == "UltraEco")
+        {
+            DisplayTimeoutMin = 5; SleepTimeoutMin = 15; HibernateTimeoutMin = 45;
+            SetCapPresetSilently(70);
+        }
+        else if (preset is "Balanced" or "HighPerf" or "Ultimate")
+        {
+            // Presets clear FANZi's cap back to the stock default - never an overclock.
+            SetCapPresetSilently(0);
+        }
 
         string label = preset switch
         {
             "UltraEco" => "Ultra Eco Saver (70% CPU cap)",
-            "Balanced" => "Balanced Eco (100% CPU)",
+            "Balanced" => "Balanced Eco (stock CPU)",
             "HighPerf" => "High Performance",
             "Ultimate" => "Ultimate Performance",
             _ => preset,
@@ -142,13 +194,14 @@ public sealed partial class PowerMonitorViewModel : ViewModelBase, IDisposable
         ShowPopup("Power Mode", ok ? label : "Locked", EcoStatus);
     }
 
-    private void ApplyCpuCap()
+    private bool _suppressCapPreset;
+    private void SetCapPresetSilently(int percent)
     {
-        bool ok = PowerMonitorService.SetCpuMaxPercent(CpuMaxPowerPercent);
-        EcoStatus = ok
-            ? $"CPU Max Power State set to {CpuMaxPowerPercent}% (reduces heat & watts immediately)."
-            : "Could not apply CPU power cap (Administrator required).";
-        ShowPopup("CPU Eco Cap", $"{CpuMaxPowerPercent}% Max", EcoStatus);
+        int idx = 0;
+        for (int i = 0; i < CpuCapPresetPercents.Count; i++) if (CpuCapPresetPercents[i] == percent) { idx = i; break; }
+        _suppressCapPreset = true;
+        try { CpuMaxPowerPercent = percent == 0 ? 100 : percent; SelectedCpuCapPresetIndex = idx; }
+        finally { _suppressCapPreset = false; }
     }
 
     private void ToggleHibernation(bool enable, bool reduced)

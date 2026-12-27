@@ -140,11 +140,15 @@
                         <Button Content="High Performance" Command="{Binding ApplyPowerPresetCommand}" CommandParameter="HighPerf" Classes="ghost" Padding="11,5" Margin="0,0,8,4" FontSize="10.5"/>
                         <Button Content="Ultimate Performance" Command="{Binding ApplyPowerPresetCommand}" CommandParameter="Ultimate" Classes="ghost" Padding="11,5" Margin="0,0,8,4" FontSize="10.5"/>
                     </WrapPanel>
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                        <TextBlock Grid.Column="0" Text="CPU Max Power Cap" Foreground="#98B8DC" FontSize="11" VerticalAlignment="Center"/>
-                        <Slider Grid.Column="1" Minimum="50" Maximum="100" Value="{Binding CpuMaxPowerPercent, Mode=TwoWay}" TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="2" Text="{Binding CpuMaxPowerPercent, StringFormat='{}{0}%'}" FontSize="12" FontWeight="Black" Foreground="#38BDF8" Width="44" VerticalAlignment="Center"/>
-                        <Button Grid.Column="3" Content="Apply Cap" Command="{Binding ApplyCpuCapCommand}" Classes="primary" Padding="10,4" FontSize="10.5" FontWeight="Bold"/>
+                    <!-- v15.4.3 SAFETY: no free CPU power slider - a CAP preset dropdown only (never above stock; no overclocking) -->
+                    <Grid ColumnDefinitions="Auto,280,*" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0" Text="CPU power CAP (safe only)" Foreground="#98B8DC" FontSize="11" VerticalAlignment="Center"
+                                   ToolTip.Tip="Caps the CPU's maximum processor state (PROCTHROTTLEMAX). FANZi never raises it above the Windows stock default - pick 'No cap' to restore stock."/>
+                        <ComboBox Grid.Column="1" x:Name="CpuCapPresetCombo" ItemsSource="{Binding CpuCapPresetLabels}" SelectedIndex="{Binding SelectedCpuCapPresetIndex, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" FontSize="11" Padding="8,4"
+                                  AutomationProperties.Name="CPU power cap preset"
+                                  ToolTip.Tip="Safe CPU power CAP presets: 50% / 60% / 70% / 80% / 90%, or No cap (Windows stock). No overclocking."/>
+                        <TextBlock Grid.Column="2" Text="CAP only - never above the stock maximum (no overclocking)" Foreground="#6A8AAF" FontSize="10.5" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     </Grid>
                 </StackPanel>
             </Border>

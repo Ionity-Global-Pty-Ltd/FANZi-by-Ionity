@@ -220,33 +220,53 @@ public sealed class PowerMonitorService
         return (ok, reclaimed, msg);
     }
 
+    /// <summary>v15.4.3 SAFETY: the CPU power limit is a CAP ONLY - 50..99 %. 100 % is never written by a cap / preset
+    /// (no overclocking: boosting above the stock maximum processor state is not something FANZi does).</summary>
+    public const int CpuCapMinPercent = 50;
+
+    /// <summary>Highest cap FANZi will write (99 % keeps the CPU one notch below uncapped boost).</summary>
+    public const int CpuCapMaxPercent = 99;
+
+    /// <summary>Pure clamp used by <see cref="SetCpuMaxPercent"/> - always within [50, 99]. Unit-tested.</summary>
+    public static int ClampCpuCap(int percent) => Math.Clamp(percent, CpuCapMinPercent, CpuCapMaxPercent);
+
     public static bool ApplyPowerPreset(string preset)
     {
         if (!OperatingSystem.IsWindows()) return false;
         return preset switch
         {
+            // Ultra Eco caps the CPU at 70 % (safe). The other presets only switch the Windows power plan and
+            // clear any cap we set (back to the default) - they never raise the CPU above stock.
             "UltraEco" =>
                 RunPowerCfg("/setactive a1841308-3541-4fab-bc81-f71556f20b4a")
                 && SetCpuMaxPercent(70)
                 && SetSleepTimersAc(5, 15, 45),
             "Balanced" =>
-                RunPowerCfg("/setactive 381b4222-f694-41f0-9685-ff5bb260df2e")
-                && SetCpuMaxPercent(100),
+                RunPowerCfg("/setactive 381b4222-f694-41f0-9685-ff5bb260df2e") && ClearCpuCap(),
             "HighPerf" =>
-                RunPowerCfg("/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c")
-                && SetCpuMaxPercent(100),
+                RunPowerCfg("/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c") && ClearCpuCap(),
             "Ultimate" =>
                 (RunPowerCfg("/setactive e9a42b02-d5df-448d-aa00-03f14749eb61")
-                 || (RunPowerCfg("-duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61") && SetCpuMaxPercent(100))),
+                 || (RunPowerCfg("-duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61") && ClearCpuCap())),
             _ => false,
         };
     }
 
+    /// <summary>v15.4.3: writes a CPU power CAP (50..99 %) via PROCTHROTTLEMAX - never 0/100 (no uncapped boost).</summary>
     public static bool SetCpuMaxPercent(int percent)
     {
         if (!OperatingSystem.IsWindows()) return false;
-        int clamped = Math.Clamp(percent, 50, 100);
+        int clamped = ClampCpuCap(percent);
         bool ok = RunPowerCfg($"/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMAX {clamped}");
+        if (ok) RunPowerCfg("/setactive SCHEME_CURRENT");
+        return ok;
+    }
+
+    /// <summary>v15.4.3: removes FANZi's CPU cap by restoring the Windows default maximum processor state (100 % = stock, not overclock).</summary>
+    public static bool ClearCpuCap()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        bool ok = RunPowerCfg("/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMAX 100");
         if (ok) RunPowerCfg("/setactive SCHEME_CURRENT");
         return ok;
     }

@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.2-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.3-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,10 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.3 - Power tab: free CPU power slider removed (no overclocking) - safe CAP presets only
+
+- The free 50-100 % "CPU Max Power Cap" slider is **gone**. It now is a **CPU power CAP preset dropdown** (No cap - Windows default / 50 % / 60 % / 70 % / 80 % / 90 %) and is labelled "CAP only - never above the stock maximum (no overclocking)".
+- PowerMonitorService.ClampCpuCap clamps the cap to **50-99 %** - 100 % (uncapped boost) is never written by a cap; "No cap" restores the Windows stock default (ClearCpuCap), and the power presets only switch the Windows power plan. Tests in V15_4_3_PowerCapSafetyTests.
 ### What's new in v15.4.2 - Terms gate freeze fixed + nothing runs before acceptance
 
 - **Fixed the freeze on "Accept & Enter FANZi":** the acceptance save was awaited synchronously on the UI thread and deadlocked against the Avalonia synchronization context; it now runs on a thread-pool thread.
