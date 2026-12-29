@@ -47,12 +47,31 @@ public partial class MainWindowViewModel
 
     public bool CanInstallUpdate => IsUpdateAvailable && !IsInstallingUpdate && !IsCheckingForUpdate;
 
-    /// <summary>In-place update exists on Windows; elsewhere the button opens the download page.</summary>
-    public static bool SelfUpdateSupported => OperatingSystem.IsWindows();
+    /// <summary>In-place update exists on Windows; elsewhere the button opens the download page.
+    /// v15.4.7: an MSIX / Store install lives under WindowsApps (read-only) and is updated by the Store, so the
+    /// in-place exe swap is disabled there and the button opens the Store / release page instead.</summary>
+    public static bool SelfUpdateSupported => OperatingSystem.IsWindows() && !IsMsixInstall;
+
+    /// <summary>True when the running exe sits in the read-only WindowsApps package folder (Store MSIX).</summary>
+    public static bool IsMsixInstall
+    {
+        get
+        {
+            try
+            {
+                string path = Environment.ProcessPath ?? string.Empty;
+                return path.Length > 0 &&
+                       (path.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)
+                        || path.StartsWith(@"C:\Program Files\WindowsApps", StringComparison.OrdinalIgnoreCase));
+            }
+            catch { return false; }
+        }
+    }
 
     public string UpdateButtonText => IsInstallingUpdate ? "Updating…"
         : !IsUpdateAvailable ? "Up to date"
         : SelfUpdateSupported ? $"Update now to v{_updateService.LatestVersion}"
+        : IsMsixInstall ? $"Update in Store (v{_updateService.LatestVersion})"
         : $"Get v{_updateService.LatestVersion}";
 
     private IRelayCommand? _openUpdatePageCommand;
@@ -223,9 +242,13 @@ public partial class MainWindowViewModel
     {
         try
         {
+            // v15.4.7: a Store / MSIX install is updated by the Microsoft Store, not by an exe swap.
+            string target = IsMsixInstall
+                ? "ms-windows-store://downloadsandupdates"
+                : _updateService.ReleasePageUrl;
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = _updateService.ReleasePageUrl,
+                FileName = target,
                 UseShellExecute = true,
             });
         }

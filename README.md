@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.6-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.7-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,10 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.7 - Store / MSIX update path (Partner Center)
+
+- **Microsoft Store (MSIX) installs update via the Store:** when FANZi runs from the Store package (WindowsApps, read-only), the in-app updater no longer tries to swap the exe — the button reads **Update in Store (vX)** and opens the Store's Downloads & updates page (`ms-windows-store://downloadsandupdates`). Portable / Setup installs keep the in-place GitHub self-update.
+- Builds for Partner Center: `FANZi-by-Ionity-v15.4.7.0-win-x64.msixupload` (upload to the FANZi by Ionity Partner Center product `9mw490nddhh6`), plus `.msix`, signed `.sideload.msix`, the Setup installer and the portable `Fanzi.FanControl.exe`.
 ### What's new in v15.4.6 - whole-app simplification: Gear, Browser, guard bar, TaxPilot-style carousel, Auto-fix buttons
 
 - **Simplified Gear panel:** one flat, short panel (Quick tools 4 buttons · Language dropdown + Auto · Appearance style + 6 colour chips · 4 system toggles · All Settings) - no 4-tab wall, no Mario sound-pack wall of options.
