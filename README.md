@@ -13,7 +13,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-blue?logo=windows"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet"/>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green"/>
-  <img alt="Version" src="https://img.shields.io/badge/version-15.4.7-green"/>
+  <img alt="Version" src="https://img.shields.io/badge/version-15.4.8-green"/>
 </p>
 
 <p align="center">
@@ -79,6 +79,12 @@ The UI is built with [Avalonia](https://avaloniaui.net/) so the rendering layer 
 | 💽 **Format Master - IONITY native (15.0.8)** | In-house removable USB/SD formatter and bootable ISO writer: FAT32 / exFAT / NTFS, MBR / GPT, cluster size, quick or full format, custom label, ISO copy + MBR bootsect; system/internal disks locked out; two-step destructive confirmation; no third-party Rufus dependency |
 | 📊 **Care analytics, metrics & dials (15.0.8)** | Care tab metric strip (duplicates found, reclaimable space, security score, firewall dials + live connections) and a 5th dashboard pulse tile **Care & Security**; Care tab main action pill follows the open section |
 
+### What's new in v15.4.8 - GPU fan safety fix (MSi 3070), shorter pump text, compact Autopilot buttons, dashboard section dropdowns
+
+- **GPU fan bounce-back fixed (e.g. MSi RTX 3070):** the start-up "stopped channel" guards and the exit hold no longer touch GPU fan channels - the card's own firmware manages fan-stop. A GPU fan is never raised to the 75 % motherboard floor, never handed back at start-up, and the cooling-cycle restore sets it straight back to its own firmware curve (`SetDefault`) instead of the rescue floor.
+- **Shorter pump text:** the pump row now shows "Pump protected - BIOS speed" instead of the long paragraph (the full explanation is on hover). The Pump protection card status line is short too.
+- **Compact Autopilot card:** the goal dropdown was replaced by three compact **Quiet · Balanced · Cool** buttons, the On/Off toggle and a tiny quiet-hours tick with no text - same functions, much less space.
+- **Dashboard section dropdowns:** the big dashboard cards now have chevron drop-down headers (open by default) - CPU & GPU panels, temperature history, CPU cooling fan list, AEDi cards (Cooling Fingerprint + Self-Doctor), Quick actions carousel and the Cooling Cycles schedule.
 ### What's new in v15.4.7 - Store / MSIX update path (Partner Center)
 
 - **Microsoft Store (MSIX) installs update via the Store:** when FANZi runs from the Store package (WindowsApps, read-only), the in-app updater no longer tries to swap the exe — the button reads **Update in Store (vX)** and opens the Store's Downloads & updates page (`ms-windows-store://downloadsandupdates`). Portable / Setup installs keep the in-place GitHub self-update.

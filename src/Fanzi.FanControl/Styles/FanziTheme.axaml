@@ -931,6 +931,16 @@
         <Setter Property="BorderBrush" Value="{StaticResource FanziAccentHoverBrush}"/>
         <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
+    <!-- v15.4.8: selected state for compact ghost buttons (Autopilot goal: Quiet / Balanced / Cool) -->
+    <Style Selector="Button.ghost.active">
+        <Setter Property="Background" Value="#1B3A66"/>
+        <Setter Property="BorderBrush" Value="#38BDF8"/>
+        <Setter Property="Foreground" Value="#E0F2FE"/>
+    </Style>
+    <Style Selector="Button.ghost.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="#1B3A66"/>
+        <Setter Property="BorderBrush" Value="#38BDF8"/>
+    </Style>
 
     <!-- Titlebar window control buttons -->
     <Style Selector="Button.win-ctrl">

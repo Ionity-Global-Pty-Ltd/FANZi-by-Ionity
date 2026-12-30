@@ -264,8 +264,11 @@ public static class PumpProtection
         return Math.Clamp(requested, MinPercent, max);
     }
 
-    public const string ProtectedMessage =
-        "Pump protection — this pump stays on its BIOS / firmware speed. FANZi reads it but never drives it (no AI Auto-Fan, no curve, no profile).";
+    // v15.4.8: short label shown on the channel row; the full explanation lives in ProtectedDetail (tooltip).
+    public const string ProtectedMessage = "Pump protected - BIOS speed";
+
+    public const string ProtectedDetail =
+        "Pump protection - this pump stays on its BIOS / firmware speed. FANZi reads it but never drives it (no AI Auto-Fan, no curve, no profile). Runs fast and steady whatever the load - that is how a pump behaves.";
 
     public static string UnlockedMessage(double max) =>
         $"Pump unlocked by you — fixed duty only, kept between {MinPercent:F0}% and {Math.Clamp(max, MinPercent, 100):F0}%. Auto hands it back to the BIOS.";

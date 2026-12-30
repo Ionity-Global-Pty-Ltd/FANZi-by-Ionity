@@ -130,9 +130,19 @@ public partial class MainWindowViewModel
     {
         _autopilot.Goal = GoalFromIndex(value);
         OnPropertyChanged(nameof(AutopilotGoalDropdownIndex)); // v15.4.4
+        OnPropertyChanged(nameof(IsAutopilotQuiet));
+        OnPropertyChanged(nameof(IsAutopilotBalanced));
+        OnPropertyChanged(nameof(IsAutopilotCool));
         if (_suppressAutopilotSync) return;
         _appSettings.AutopilotGoal = _autopilot.Goal.ToString();
         _ = SaveSettingsAsync();
+    }
+
+    /// <summary>v15.4.8: compact Autopilot goal buttons (Quiet / Balanced / Cool) on the dashboard card.</summary>
+    [RelayCommand]
+    private void SetAutopilotGoal(string? index)
+    {
+        if (int.TryParse(index, out int i)) AutopilotGoalIndex = Math.Clamp(i, 0, 2);
     }
 
     partial void OnAutopilotQuietHoursChanged(bool value)

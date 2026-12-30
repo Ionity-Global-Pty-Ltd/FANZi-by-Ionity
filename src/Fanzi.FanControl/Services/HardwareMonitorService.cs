@@ -686,13 +686,20 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         return Math.Clamp(wanted, min, max);
     }
 
-    /// <summary>First snapshot after start-up: a channel left in software control at ~0 % (crashed session / bad hand-back) is raised to a safe duty.</summary>
+    /// <summary>v15.4.8: GPU fans are owned by the card's own firmware (0 % fan-stop at idle is normal on e.g. MSi
+    /// RTX 3070). The motherboard "stopped channel" safety guards must never raise or hand-back a GPU fan.</summary>
+    private static bool IsGpuControl(ISensor? sensor) =>
+        sensor?.Hardware?.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel;
+
+    /// <summary>First snapshot after start-up: a channel left in software control at ~0 % (crashed session / bad hand-back) is raised to a safe duty.
+    /// v15.4.8: GPU fan channels are skipped - their firmware manages fan-stop, FANZi must not bounce them to 75 %.</summary>
     private static void GuardStoppedSoftwareChannels(List<ISensor> sensors)
     {
         foreach (ISensor sensor in sensors)
         {
             IControl? control = sensor.Control;
             if (control is null) continue;
+            if (IsGpuControl(sensor)) continue; // v15.4.8: never touch a GPU fan at start-up
             try
             {
                 if (control.ControlMode != ControlMode.Software || control.SoftwareValue >= 20f) continue;
@@ -729,6 +736,8 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                     {
                         // Not under software control (BIOS / auto): do not touch it on exit.
                         if (control.ControlMode != ControlMode.Software) continue;
+                        // v15.4.8: a GPU fan is the card's own firmware's business - never raise it to the 75 % floor on exit.
+                        if (IsGpuControl(control.Sensor)) continue;
                         float floor = SafeHoldDuty(id, control);
                         if (control.SoftwareValue >= floor - 0.5f)
                         {
@@ -762,6 +771,8 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         foreach (var (id, control) in _controlMap.ToList())
         {
             if (control.ControlMode != ControlMode.Software) continue;
+            // v15.4.8: GPU fans are managed by the card's own firmware (fan-stop at idle); never hand them back here.
+            if (IsGpuControl(control.Sensor)) continue;
             // Only clean up channels sitting at/below the safe-hold floor (the old exit bug pinned them at 75 %);
             // anything faster was chosen on purpose - never lower it.
             if (control.SoftwareValue > SafeHoldDuty(id, control) + 0.5f) continue;
@@ -834,6 +845,12 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                             {
                                 float max = Math.Max(t.Control.MinSoftwareValue, t.Control.MaxSoftwareValue);
                                 t.Control.SetSoftware((float)Math.Clamp(t.Previous, t.Control.MinSoftwareValue, max));
+                            }
+                            else if (IsGpuControl(t.Control.Sensor))
+                            {
+                                // v15.4.8: GPU fan - hand it straight back to the card's own firmware (fan-stop / curve),
+                                // never leave it parked at the 75 % motherboard rescue floor.
+                                try { t.Control.SetDefault(); } catch { }
                             }
                             else
                             {
@@ -1027,7 +1044,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         FanDeviceKind deviceKind = classification.Kind;
 
         string capabilityMessage = pumpProtected
-            ? PumpProtection.ProtectedMessage + " " + classification.Reason
+            ? PumpProtection.ProtectedMessage // v15.4.8: short - the long explanation is in the tooltip
             : classification.IsPump && control is not null && !biosOwned
             ? PumpProtection.UnlockedMessage(_pumpMaxPercent)
             : biosOwned

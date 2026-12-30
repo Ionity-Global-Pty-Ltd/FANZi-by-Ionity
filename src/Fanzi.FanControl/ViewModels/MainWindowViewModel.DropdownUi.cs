@@ -22,6 +22,21 @@ public partial class MainWindowViewModel
     [RelayCommand] private void ToggleHudSystem() => IsHudSystemExpanded = !IsHudSystemExpanded;
     [RelayCommand] private void ToggleHudHealth() => IsHudHealthExpanded = !IsHudHealthExpanded;
 
+    // ── v15.4.8: Dashboard section dropdowns - every big dashboard card gets a chevron header (open by default) ──
+    [ObservableProperty] private bool _isHardwarePanelsOpen = true;
+    [ObservableProperty] private bool _isThermalHistoryOpen = true;
+    [ObservableProperty] private bool _isCoolingCardOpen = true;
+    [ObservableProperty] private bool _isAediCardsOpen = true;
+    [ObservableProperty] private bool _isCarouselOpen = true;
+    [ObservableProperty] private bool _isCoolingCyclesOpen = true;
+
+    [RelayCommand] private void ToggleHardwarePanels() => IsHardwarePanelsOpen = !IsHardwarePanelsOpen;
+    [RelayCommand] private void ToggleThermalHistory() => IsThermalHistoryOpen = !IsThermalHistoryOpen;
+    [RelayCommand] private void ToggleCoolingCard() => IsCoolingCardOpen = !IsCoolingCardOpen;
+    [RelayCommand] private void ToggleAediCards() => IsAediCardsOpen = !IsAediCardsOpen;
+    [RelayCommand] private void ToggleCarousel() => IsCarouselOpen = !IsCarouselOpen;
+    [RelayCommand] private void ToggleCoolingCycles() => IsCoolingCyclesOpen = !IsCoolingCyclesOpen;
+
     // ── Dropdown 1: Auto cooling (auto / cooling mode presets) ─────────────
     /// <summary>v15.3.0: what the Auto Cooling dropdown currently points at - index 0 is "Auto (AEDi)"; 1..4 are the presets.</summary>
     public IReadOnlyList<string> CoolingModeOptions { get; } = new[]

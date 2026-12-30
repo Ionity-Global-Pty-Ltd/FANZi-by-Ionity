@@ -35,9 +35,10 @@ public partial class MainWindowViewModel
 
     [ObservableProperty] private bool _hasPump;
 
+    // v15.4.8: short status line (the full wording is on the toggle tooltip).
     public string PumpProtectionStatus => PumpProtectionEnabled
-        ? "On — a pump is never driven by FANZi: no AI Auto-Fan, no curve, no profile. It stays on its BIOS / firmware speed. " + PumpSummary
-        : $"Off — you may set a fixed pump duty between {PumpProtection.MinPercent:F0}% and {PumpMaxPercent:F0}%. Automatic control still never touches a pump. " + PumpSummary;
+        ? "On - pumps stay on BIOS / firmware speed."
+        : $"Off - pump duty is limited to {PumpProtection.MinPercent:F0}-{PumpMaxPercent:F0}%.";
 
     partial void OnPumpProtectionEnabledChanged(bool value)
     {

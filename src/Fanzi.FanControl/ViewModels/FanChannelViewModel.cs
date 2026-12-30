@@ -30,6 +30,10 @@ public partial class FanChannelViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private string _capabilityMessage;
 
+    /// <summary>v15.4.8: full explanation on hover (the row shows the short capability message).</summary>
+    [ObservableProperty]
+    private string _capabilityTooltip = string.Empty;
+
     [ObservableProperty]
     private bool _canControl;
 
@@ -133,6 +137,9 @@ public partial class FanChannelViewModel : ViewModelBase, IDisposable
         SpeedLabel = snapshot.SpeedRpm.HasValue ? $"{snapshot.SpeedRpm.Value:F0} RPM" : "No RPM reading";
         CurrentControlLabel = snapshot.CurrentControlPercent.HasValue ? $"{snapshot.CurrentControlPercent.Value:F0}%" : "Auto/BIOS";
         CapabilityMessage = snapshot.CapabilityMessage;
+        CapabilityTooltip = snapshot.LockReason == FanLockReason.PumpProtected
+            ? PumpProtection.ProtectedDetail
+            : snapshot.CapabilityMessage;
         CanControl = snapshot.CanControl;
         Role = snapshot.Role;
         IsPump = snapshot.IsPump;
@@ -187,6 +194,7 @@ public partial class FanChannelViewModel : ViewModelBase, IDisposable
     public void ApplyResult(SetFanControlResult result)
     {
         CapabilityMessage = result.Message;
+        CapabilityTooltip = result.Message;
         HasPendingChange = false;
     }
 
